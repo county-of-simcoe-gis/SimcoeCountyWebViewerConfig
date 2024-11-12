@@ -1,0 +1,84 @@
+// app/components/JSONEditor.tsx
+import React, { useState } from "react";
+import { toast, ToastContainer } from "react-toastify";
+
+interface JSONEditorProps {
+  json: object;
+  onUpdate: (updatedJson: object) => void;
+}
+
+const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
+  const [jsonString, setJsonString] = useState(JSON.stringify(json, null, 2));
+  const [isModified, setIsModified] = useState(false);
+  const originalJsonString = JSON.stringify(json, null, 2); // Store the original JSON string
+
+  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setJsonString(event.target.value);
+    setIsModified(true);
+  };
+
+  const handleSave = () => {
+    try {
+      const updatedJson = JSON.parse(jsonString);
+      onUpdate(updatedJson);
+      setIsModified(false);
+    } catch (error) {
+      toast.error(`Invalid JSON: ${error.message}`);
+      console.error("Invalid JSON:", error);
+    }
+  };
+
+  const minifyJson = () => {
+    try {
+      const updatedJson = JSON.parse(jsonString);
+      setJsonString(JSON.stringify(updatedJson));
+    } catch (error) {
+      toast.error(`Invalid JSON: ${error.message}`);
+
+      console.error("Invalid JSON:", error);
+    }
+  };
+
+  const prettyPrintJson = () => {
+    try {
+      const updatedJson = JSON.parse(jsonString);
+      setJsonString(JSON.stringify(updatedJson, null, 2));
+    } catch (error) {
+      toast.error(`Invalid JSON: ${error.message}`);
+
+      console.error("Invalid JSON:", error);
+    }
+  };
+
+  const handleReset = () => {
+    setJsonString(originalJsonString); // Reset to the original JSON string
+    setIsModified(false); // Reset the modified state
+  };
+
+  return (
+    <>
+      <ToastContainer />
+      <label htmlFor="json-editor" className="sr-only">
+        JSON Editor
+      </label>
+      <textarea id="json-editor" value={jsonString} onChange={handleChange} rows={10} className="w-full p-2 border border-gray-300" placeholder="Enter your JSON here" />
+      <div className="mt-2">
+        <button onClick={handleSave} className={`mr-2 p-2 ${isModified ? "bg-yellow-500" : "bg-gray-300"} text-white`} disabled={!isModified}>
+          Save
+        </button>
+        <button onClick={minifyJson} className="mr-2 p-2 bg-blue-500 text-white">
+          Minify JSON
+        </button>
+        <button onClick={prettyPrintJson} className="mr-2 p-2 bg-green-500 text-white">
+          Pretty Print JSON
+        </button>
+        <button onClick={handleReset} className="mr-2 p-2 bg-red-500 text-white">
+          Reset
+        </button>
+      </div>
+      <ToastContainer />
+    </>
+  );
+};
+
+export default JSONEditor;

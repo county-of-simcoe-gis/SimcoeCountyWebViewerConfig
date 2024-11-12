@@ -10,6 +10,8 @@ import JSONViewer from "./JSONViewer";
 import { SidebarThemeComponent, SidebarToolComponent, Source, BaseMapServices, SearchConfig } from "@/interfaces/MapConfigDetails";
 import { v4 as uuidv4 } from "uuid";
 import CollapsiblePanel from "./CollapsiblePanel";
+import JSONEditor from "./JSONEditor";
+
 interface MapConfigProps {
   mapConfig: MapConfigType;
 }
@@ -51,6 +53,10 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
     setSearchConfig(updatedConfig);
   };
 
+  const handleUpdateJson = (updatedJson: object) => {
+    console.log("Updated JSON:", updatedJson);
+  };
+
   return (
     <div className="p-4 bg-base-200">
       <h1 className="text-2xl font-bold mb-4">Map Name: {mapConfig.name}</h1>
@@ -76,6 +82,9 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
       </CollapsiblePanel>
       <CollapsiblePanel title={"View JSON Object"} defaultOpen={false}>
         <JSONViewer json={config} />
+      </CollapsiblePanel>
+      <CollapsiblePanel title={"Edit JSON"} defaultOpen={false}>
+        <JSONEditor json={config} onUpdate={handleUpdateJson} />
       </CollapsiblePanel>
     </div>
   );
