@@ -3,6 +3,7 @@ import Providers from "@/providers";
 import { Inter } from "next/font/google";
 
 import AuthProvider from "@/auth/Provider";
+import Header from "@/components/Header";
 import { authOptions } from "@/auth/authOptions";
 import { getServerSession } from "next-auth";
 import "./globals.css";
@@ -24,6 +25,8 @@ export default async function RootLayout({
       <body className={inter.className}>
         <AuthProvider>
           <Providers>
+            <Header />
+
             {session && (
               <span className="text-green">
                 Welcome, {session?.user?.name}
