@@ -1,9 +1,10 @@
 "use client";
-import MapConfig from "@/components/MapConfig";
 import React, { useEffect, useState } from "react";
 import axiosInstance from "@/lib/axiosInstance";
 import { MapConfigType } from "@/interfaces/MapConfig";
-export default function Home() {
+import Link from "next/link";
+
+export default function Page() {
   const [mapConfigs, setMapConfigs] = useState<MapConfigType[]>([]);
   const fetchData = async () => {
     const response = await axiosInstance.get("/map");
@@ -13,15 +14,37 @@ export default function Home() {
     fetchData();
   }, []);
   return (
-    <div>
-      <ul>
-        {mapConfigs.map((mapConfig) => (
-          <li key={mapConfig.id}>
-            <MapConfig mapConfig={mapConfig} />
-            <hr />
-          </li>
-        ))}
-      </ul>
+    <div className="overflow-x-auto">
+      <table className="table w-full">
+        <thead>
+          <tr>
+            <th>Map</th>
+            <th>Date Created</th>
+            <th>Is Secured</th>
+            <th>Allowed Roles</th>
+            <th>Editor Roles</th>
+            <th>Author</th>
+            <th>Published</th>
+            <th>Version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mapConfigs.map((mapConfig) => (
+            <tr key={mapConfig.id}>
+              <td>
+                <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.name}</Link>
+              </td>
+              <td>{mapConfig.date_created}</td>
+              <td>{mapConfig.is_secured ? "Yes" : "No"}</td>
+              <td>{mapConfig.allowed_roles}</td>
+              <td>{mapConfig.editor_roles}</td>
+              <td>{mapConfig.author}</td>
+              <td>{mapConfig.published ? "Yes" : "No"}</td>
+              <td>{mapConfig.version}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

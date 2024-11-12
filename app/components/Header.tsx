@@ -29,12 +29,12 @@ const Header = () => {
               </svg>
             </button>
           </Link>
-          <Link href="/mapconfig" passHref>
+          <Link href="/" passHref>
             <h1 className="text-white text-lg font-bold ml-2">OpenGIS Map Config</h1>
           </Link>
         </div>
         <nav className="flex space-x-4">
-          <Link href="/mapconfig" passHref>
+          <Link href="/" passHref>
             <button className={`btn btn-link ${isActive("/")}`}>Map Config List</button>
           </Link>
 
