@@ -18,7 +18,7 @@ export default function MapConfigList() {
       <table className="table w-full">
         <thead>
           <tr>
-            <th>ID</th>
+            <th>Map</th>
             <th>Date Created</th>
             <th>Is Secured</th>
             <th>Allowed Roles</th>
@@ -26,14 +26,13 @@ export default function MapConfigList() {
             <th>Author</th>
             <th>Published</th>
             <th>Version</th>
-            <th>Name</th>
           </tr>
         </thead>
         <tbody>
           {mapConfigs.map((mapConfig) => (
             <tr key={mapConfig.id}>
               <td>
-                <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.id}</Link>
+                <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.name}</Link>
               </td>
               <td>{mapConfig.date_created}</td>
               <td>{mapConfig.is_secured ? "Yes" : "No"}</td>
@@ -42,7 +41,6 @@ export default function MapConfigList() {
               <td>{mapConfig.author}</td>
               <td>{mapConfig.published ? "Yes" : "No"}</td>
               <td>{mapConfig.version}</td>
-              <td>{mapConfig.name}</td>
             </tr>
           ))}
         </tbody>
