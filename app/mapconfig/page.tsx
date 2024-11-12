@@ -14,22 +14,39 @@ export default function MapConfigList() {
     fetchData();
   }, []);
   return (
-    <div>
-      <ul>
-        {mapConfigs.map((mapConfig) => (
-          <li key={mapConfig.id}>
-            <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.id}</Link>
-            <div>Date Created: {mapConfig.date_created}</div>
-            <div>Is Secured: {mapConfig.is_secured ? "Yes" : "No"}</div>
-            <div>Allowed Roles: {mapConfig.allowed_roles}</div>
-            <div>Editor Roles: {mapConfig.editor_roles}</div>
-            <div>Author: {mapConfig.author}</div>
-            <div>Published: {mapConfig.published ? "Yes" : "No"}</div>
-            <div>Version: {mapConfig.version}</div>
-            <div>Name: {mapConfig.name}</div>
-          </li>
-        ))}
-      </ul>
+    <div className="overflow-x-auto">
+      <table className="table w-full">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Date Created</th>
+            <th>Is Secured</th>
+            <th>Allowed Roles</th>
+            <th>Editor Roles</th>
+            <th>Author</th>
+            <th>Published</th>
+            <th>Version</th>
+            <th>Name</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mapConfigs.map((mapConfig) => (
+            <tr key={mapConfig.id}>
+              <td>
+                <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.id}</Link>
+              </td>
+              <td>{mapConfig.date_created}</td>
+              <td>{mapConfig.is_secured ? "Yes" : "No"}</td>
+              <td>{mapConfig.allowed_roles}</td>
+              <td>{mapConfig.editor_roles}</td>
+              <td>{mapConfig.author}</td>
+              <td>{mapConfig.published ? "Yes" : "No"}</td>
+              <td>{mapConfig.version}</td>
+              <td>{mapConfig.name}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
