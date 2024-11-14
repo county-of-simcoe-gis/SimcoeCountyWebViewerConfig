@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import axiosInstance from "@/lib/axiosInstance";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import Link from "next/link";
+import { FaLock, FaLockOpen, FaPlus } from "react-icons/fa";
 
 export default function Page() {
   const [mapConfigs, setMapConfigs] = useState<MapConfigType[]>([]);
@@ -63,50 +64,97 @@ export default function Page() {
   }, [mapConfigs, sortConfig, filters]);
 
   return (
-    <div className="overflow-x-auto">
-      <table className="table w-full">
-        <thead>
-          <tr>
-            {["name", "date_created", "is_secured", "allowed_roles", "editor_roles", "author", "published", "version"].map((key) => (
-              <th key={key}>
-                <div>
-                  <button onClick={() => handleSort(key as keyof MapConfigType)} className="font-bold">
-                    {key.replace(/_/g, " ").toUpperCase()}
-                    {sortConfig.key === key && <span className="ml-1">{sortConfig.direction === "asc" ? "↑" : sortConfig.direction === "desc" ? "↓" : ""}</span>}
-                  </button>
-                  <input
-                    type="text"
-                    placeholder="Filter..."
-                    className="block w-full mt-1 px-2 py-1 text-sm border rounded"
-                    onChange={(e) =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        [key]: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sortedAndFilteredData.map((mapConfig) => (
-            <tr key={mapConfig.id}>
-              <td>
-                <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.name}</Link>
-              </td>
-              <td>{mapConfig.date_created}</td>
-              <td>{mapConfig.is_secured ? "Yes" : "No"}</td>
-              <td>{mapConfig.allowed_roles}</td>
-              <td>{mapConfig.editor_roles}</td>
-              <td>{mapConfig.author}</td>
-              <td>{mapConfig.published ? "Yes" : "No"}</td>
-              <td>{mapConfig.version}</td>
+    <div>
+      <div className="mb-4 flex justify-end">
+        <Link href="/mapconfig/new" className="btn btn-primary">
+          <FaPlus className="mr-2" />
+          New Map
+        </Link>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="table w-full">
+          <thead>
+            <tr>
+              {["name", "date_created", "is_secured", "allowed_roles", "editor_roles", "author", "published", "version", "actions"].map((key) => (
+                <th key={key}>
+                  <div>
+                    {key !== "actions" ? (
+                      <>
+                        <button onClick={() => handleSort(key as keyof MapConfigType)} className="font-bold">
+                          {key.replace(/_/g, " ").toUpperCase()}
+                          {sortConfig.key === key && <span className="ml-1">{sortConfig.direction === "asc" ? "↑" : sortConfig.direction === "desc" ? "↓" : ""}</span>}
+                        </button>
+                        {key === "is_secured" || key === "published" ? (
+                          <select
+                            aria-label={`Filter by ${key.replace(/_/g, " ")}`}
+                            className="block w-full mt-1 px-2 py-1 text-sm border rounded"
+                            onChange={(e) =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                [key]: e.target.value,
+                              }))
+                            }
+                            value={filters[key as keyof MapConfigType] || ""}
+                          >
+                            <option value="">All</option>
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            placeholder="Filter..."
+                            className="block w-full mt-1 px-2 py-1 text-sm border rounded"
+                            onChange={(e) =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                [key]: e.target.value,
+                              }))
+                            }
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <span className="font-bold">ACTIONS</span>
+                    )}
+                  </div>
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sortedAndFilteredData.map((mapConfig) => (
+              <tr key={mapConfig.id}>
+                <td>
+                  <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.name}</Link>
+                </td>
+                <td>{new Date(mapConfig.date_created).toLocaleDateString()}</td>
+                <td>
+                  <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" /> : <FaLockOpen className="text-gray-400" />}</div>
+                </td>
+                <td>{mapConfig.allowed_roles}</td>
+                <td>{mapConfig.editor_roles}</td>
+                <td>{mapConfig.author}</td>
+                <td>{mapConfig.published ? "Yes" : "No"}</td>
+                <td>{mapConfig.version}</td>
+                <td>
+                  <div className="flex gap-2">
+                    <Link href={`/mapconfig/${mapConfig.id}`} className="btn btn-sm">
+                      Edit
+                    </Link>
+                    <button onClick={() => window.open(`https://${mapConfig.is_secured ? "opengis2" : "opengis"}.simcoe.ca?MAP_ID=${mapConfig.id}`, "_blank")} className="btn btn-sm">
+                      Preview
+                    </button>
+                    <button onClick={() => navigator.clipboard.writeText(JSON.stringify(mapConfig))} className="btn btn-sm">
+                      Copy
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

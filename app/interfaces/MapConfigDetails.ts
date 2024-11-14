@@ -35,6 +35,8 @@ interface BaseMapServices {
 interface SidebarToolComponent {
   id: number;
   name: string;
+  componentName: string;
+  description: string;
   config?: {
     mapTitle?: string;
   };
@@ -42,7 +44,9 @@ interface SidebarToolComponent {
 
 interface SidebarThemeComponent {
   id: number;
-  name?: string;
+  name: string;
+  componentName: string;
+  description: string;
   enabled: boolean;
 }
 
@@ -68,18 +72,58 @@ interface Source {
   urlType?: string;
 }
 
+interface Controls {
+  rotate: boolean;
+  fullScreen: boolean;
+  zoomInOut: boolean;
+  currentLocation: boolean;
+  zoomExtent: boolean;
+  scale: boolean;
+  scaleLine: boolean;
+  basemap: boolean;
+  gitHubButton: boolean;
+  scaleSelector: boolean;
+}
+
+interface RightClickMenuVisibility {
+  basic_mode: boolean;
+  property_click: boolean;
+  add_mymaps: boolean;
+  save_map_extent: boolean;
+  report_problem: boolean;
+  identify: boolean;
+  google_maps: boolean;
+  more: boolean;
+}
+
+interface DrawingOptionsToolsMenuVisibility {
+  feature_report: boolean;
+  buffer: boolean;
+  measure: boolean;
+  symbolizer: boolean;
+  zoomto: boolean;
+  delete: boolean;
+  geometry: boolean;
+  export: boolean;
+  export_kml: boolean;
+  export_esrijson: boolean;
+  export_geojson: boolean;
+  report_problem: boolean;
+  identify: boolean;
+}
+
 interface MapConfigDetails {
   title?: string;
   name?: string;
+  tocType?: "FOLDER" | "LIST";
   defaultZoom?: number;
-  zoom_level?: number;
   municipality?: string;
   viewerMode?: string;
   centerCoords?: [number, number];
-  center?: string;
   extent?: [number, number, number, number];
-  default_toc_style?: "FOLDER" | "LIST";
+  default_group?: string;
   default_theme?: string;
+  default_tool?: string;
   feedback_contact?: string;
   printLogo?: string;
   headerLogoImageName?: string;
@@ -91,8 +135,25 @@ interface MapConfigDetails {
   sidebarToolComponents?: SidebarToolComponent[];
   sidebarThemeComponents: SidebarThemeComponent[];
   sources: Source[];
-  default_group?: string;
+  controls?: Controls;
+  rightClickMenuVisibility?: RightClickMenuVisibility;
+  drawingOptionsToolsMenuVisibility?: DrawingOptionsToolsMenuVisibility;
+  toc?: {
+    sources: Source[];
+  };
 }
 
 // Exporting all interfaces
-export type { MainSidebarItems, SearchConfig, ImageryService, BaseMapServices, SidebarToolComponent, SidebarThemeComponent, Source, MapConfigDetails };
+export type {
+  MainSidebarItems,
+  SearchConfig,
+  ImageryService,
+  BaseMapServices,
+  SidebarToolComponent,
+  SidebarThemeComponent,
+  Source,
+  Controls,
+  RightClickMenuVisibility,
+  DrawingOptionsToolsMenuVisibility,
+  MapConfigDetails,
+};

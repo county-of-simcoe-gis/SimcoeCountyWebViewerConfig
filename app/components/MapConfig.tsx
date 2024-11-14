@@ -33,6 +33,20 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
     }
   );
 
+  const [editableConfig, setEditableConfig] = useState({
+    name: mapConfig.name,
+    is_secured: mapConfig.is_secured,
+    allowed_roles: mapConfig.allowed_roles,
+    editor_roles: mapConfig.editor_roles,
+  });
+
+  const handleConfigChange = (field: string, value: any) => {
+    setEditableConfig((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
   const handleUpdateSidebarThemes = (updatedItems: SidebarThemeComponent[]) => {
     setSidebarThemes(updatedItems);
   };
@@ -59,7 +73,55 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
 
   return (
     <div className="p-4 bg-base-200">
-      <h1 className="text-2xl font-bold mb-4">Map Name: {mapConfig.name}</h1>
+      <CollapsiblePanel title={`Map - ${mapConfig.published ? "Published" : "Draft"}`} defaultOpen={true}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="form-control">
+            <label className="label">
+              <span className="label-text">Name</span>
+            </label>
+            <input type="text" className="input input-bordered" value={editableConfig.name} onChange={(e) => handleConfigChange("name", e.target.value)} placeholder="Enter name" />
+          </div>
+          <div className="form-control">
+            <label className="label">
+              <span className="label-text">Version</span>
+            </label>
+            {mapConfig.version}
+          </div>
+          <div className="form-control">
+            <label className="label">
+              <span className="label-text">Allowed Roles</span>
+            </label>
+            <input
+              type="text"
+              className="input input-bordered"
+              value={editableConfig.allowed_roles}
+              onChange={(e) => handleConfigChange("allowed_roles", e.target.value)}
+              title="Allowed Roles"
+              placeholder="Enter allowed roles"
+            />
+          </div>
+          <div className="form-control">
+            <label className="label">
+              <span className="label-text">Editor Roles</span>
+            </label>
+            <input
+              type="text"
+              className="input input-bordered"
+              value={editableConfig.editor_roles}
+              onChange={(e) => handleConfigChange("editor_roles", e.target.value)}
+              title="Editor Roles"
+              placeholder="Enter editor roles"
+            />
+          </div>
+
+          <div className="form-control">
+            <label className="label cursor-pointer">
+              <span className="label-text">Is Secured</span>
+              <input type="checkbox" className="toggle" checked={editableConfig.is_secured} onChange={(e) => handleConfigChange("is_secured", e.target.checked)} />
+            </label>
+          </div>
+        </div>
+      </CollapsiblePanel>
       <CollapsiblePanel title={"Sidebar"} defaultOpen={false}>
         <SidebarConfig config={config} />
       </CollapsiblePanel>
@@ -71,7 +133,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
       </CollapsiblePanel>
       <CollapsiblePanel title={"Sources"} defaultOpen={false}>
         {sources.map((source) => (
-          <SourceEditor key={uuidv4()} source={source} onUpdate={handleUpdateSources} />
+          <SourceEditor key={uuidv4()} source={source} onUpdate={(updatedSource) => handleUpdateSources([updatedSource])} />
         ))}
       </CollapsiblePanel>
       <CollapsiblePanel title={"Base Map Services"} defaultOpen={false}>

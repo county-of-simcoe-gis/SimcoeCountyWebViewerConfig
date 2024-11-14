@@ -134,4 +134,41 @@ export default class PostgresClient {
       client.release();
     }
   }
+
+  // Add this new method
+  public async insertOneWait(sql: string, values: any[]): Promise<QueryResultRow> {
+    const client = await this.pool.connect();
+    try {
+      const res = await client.query(sql, values);
+      return res.rows[0];
+    } catch (err) {
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  public async updateOneWait(sql: string, values: any[]): Promise<QueryResultRow> {
+    const client = await this.pool.connect();
+    try {
+      const res = await client.query(sql, values);
+      return res.rows[0];
+    } catch (err) {
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  public async deleteOneWait(sql: string, values: any[]): Promise<QueryResultRow> {
+    const client = await this.pool.connect();
+    try {
+      const res = await client.query(sql, values);
+      return res.rows[0];
+    } catch (err) {
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
 }
