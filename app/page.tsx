@@ -71,8 +71,8 @@ export default function Page() {
           New Map
         </Link>
       </div>
-      <div className="overflow-x-auto">
-        <table className="table w-full">
+      <div className="max-h-[70vh] overflow-scroll border rounded-lg">
+        <table className="table w-full whitespace-nowrap">
           <thead>
             <tr>
               {["name", "date_created", "is_secured", "allowed_roles", "editor_roles", "author", "published", "version", "actions"].map((key) => (
