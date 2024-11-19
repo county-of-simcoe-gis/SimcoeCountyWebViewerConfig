@@ -139,9 +139,22 @@ export default class PostgresClient {
   public async insertOneWait(sql: string, values: any[]): Promise<QueryResultRow> {
     const client = await this.pool.connect();
     try {
+      // Validate required values
+      if (!values || values.some((v) => v === undefined)) {
+        throw new Error("Missing required values for insert");
+      }
+
       const res = await client.query(sql, values);
+      if (!res.rows || res.rows.length === 0) {
+        throw new Error("Insert failed - no rows returned");
+      }
       return res.rows[0];
     } catch (err) {
+      console.error("insertOneWait error:", {
+        sql,
+        values,
+        error: err instanceof Error ? err.message : err,
+      });
       throw err;
     } finally {
       client.release();

@@ -7,6 +7,7 @@ interface Params {
     id: string;
   };
 }
+
 export async function GET(req: NextRequest, { params }: Params) {
   const token = await getToken({ req: req });
   if (!token || !(token.locations as string[])) {
@@ -23,7 +24,14 @@ export async function GET(req: NextRequest, { params }: Params) {
 
   try {
     const client = new PostgresClient();
-    const result = await client.selectFirstWithValuesWait("SELECT * FROM public.tbl_map_settings WHERE id=$1", [id]);
+    const result = await client.selectFirstWithValuesWait(
+      `SELECT id, map_name, changed_date, changed_by, 
+              is_default, is_secured, allowed_roles, 
+              editor_roles, is_archived 
+       FROM public.tbl_map_settings 
+       WHERE id=$1`,
+      [id]
+    );
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
@@ -45,18 +53,16 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const client = new PostgresClient();
     const result = await client.updateOneWait(
       `UPDATE public.tbl_map_settings SET 
-        json=$1,
-        is_default=$2,
-        is_secured=$3,
-        allowed_roles=$4,
-        name=$5,
-        version=$6,
-        published=$7,
-        editor_roles=$8,
-        author=$9,
-        version_id=$10
-      WHERE id=$11 RETURNING *`,
-      [data.json, data.is_default, data.is_secured, data.allowed_roles, data.name, data.version, data.published, data.editor_roles, data.author, data.version_id, id]
+        map_name = $1,
+        changed_by = $2,
+        is_default = $3,
+        is_secured = $4,
+        allowed_roles = $5,
+        editor_roles = $6,
+        is_archived = $7,
+        changed_date = NOW()
+      WHERE id = $8 RETURNING *`,
+      [data.map_name, data.changed_by, data.is_default, data.is_secured, data.allowed_roles, data.editor_roles, data.is_archived, id]
     );
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
@@ -76,7 +82,14 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
   try {
     const client = new PostgresClient();
-    const result = await client.deleteOneWait("DELETE FROM public.tbl_map_settings WHERE id=$1 RETURNING *", [id]);
+    const result = await client.deleteOneWait(
+      `DELETE FROM public.tbl_map_settings 
+       WHERE id = $1 
+       RETURNING id, map_name, changed_date, changed_by, 
+                 is_default, is_secured, allowed_roles, 
+                 editor_roles, is_archived`,
+      [id]
+    );
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

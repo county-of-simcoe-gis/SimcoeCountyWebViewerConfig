@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MapConfigDetails, MainSidebarItems } from "@/interfaces/MapConfigDetails";
+import { MapConfigDetails, MainSidebarItems } from "@/interfaces/MapConfigJsonContent";
 
 const SidebarConfig: React.FC<{ config: MapConfigDetails }> = ({ config }) => {
   const [sidebarItems, setSidebarItems] = useState<MainSidebarItems>(config.mainSidebarItems!);

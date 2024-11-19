@@ -8,7 +8,7 @@ import { FaLock, FaLockOpen, FaPlus } from "react-icons/fa";
 export default function Page() {
   const [mapConfigs, setMapConfigs] = useState<MapConfigType[]>([]);
   const [sortConfig, setSortConfig] = useState<{ key: keyof MapConfigType; direction: "asc" | "desc" | null }>({
-    key: "name",
+    key: "map_name",
     direction: null,
   });
   const [filters, setFilters] = useState<Partial<Record<keyof MapConfigType, string>>>({});
@@ -75,7 +75,7 @@ export default function Page() {
         <table className="table w-full">
           <thead>
             <tr>
-              {["name", "date_created", "is_secured", "allowed_roles", "editor_roles", "author", "published", "version", "actions"].map((key) => (
+              {["map_name", "changed_date", "changed_by", "is_default", "is_secured", "allowed_roles", "editor_roles", "is_archived", "actions"].map((key) => (
                 <th key={key}>
                   <div>
                     {key !== "actions" ? (
@@ -84,7 +84,7 @@ export default function Page() {
                           {key.replace(/_/g, " ").toUpperCase()}
                           {sortConfig.key === key && <span className="ml-1">{sortConfig.direction === "asc" ? "↑" : sortConfig.direction === "desc" ? "↓" : ""}</span>}
                         </button>
-                        {key === "is_secured" || key === "published" ? (
+                        {key === "is_secured" || key === "is_default" || key === "is_archived" ? (
                           <select
                             aria-label={`Filter by ${key.replace(/_/g, " ")}`}
                             className="block w-full mt-1 px-2 py-1 text-sm border rounded"
@@ -126,17 +126,17 @@ export default function Page() {
             {sortedAndFilteredData.map((mapConfig) => (
               <tr key={mapConfig.id}>
                 <td>
-                  <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.name}</Link>
+                  <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.map_name}</Link>
                 </td>
-                <td>{new Date(mapConfig.date_created).toLocaleDateString()}</td>
+                <td>{new Date(mapConfig.changed_date).toLocaleDateString()}</td>
                 <td>
                   <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" /> : <FaLockOpen className="text-gray-400" />}</div>
                 </td>
                 <td>{mapConfig.allowed_roles}</td>
                 <td>{mapConfig.editor_roles}</td>
-                <td>{mapConfig.author}</td>
-                <td>{mapConfig.published ? "Yes" : "No"}</td>
-                <td>{mapConfig.version}</td>
+                <td>{mapConfig.changed_by}</td>
+                <td>{mapConfig.is_default ? "Yes" : "No"}</td>
+                <td>{mapConfig.is_archived ? "Yes" : "No"}</td>
                 <td>
                   <div className="flex gap-2">
                     <Link href={`/mapconfig/${mapConfig.id}`} className="btn btn-sm">

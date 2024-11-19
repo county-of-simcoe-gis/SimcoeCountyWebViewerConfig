@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BaseMapServices, ImageryService } from "@/interfaces/MapConfigDetails";
+import { BaseMapServices, ImageryService } from "@/interfaces/MapConfigJsonContent";
 
 interface BaseMapServicesEditorProps {
   baseMapServices: BaseMapServices;

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { SidebarToolComponent } from "@/interfaces/MapConfigDetails";
+import { SidebarToolComponent } from "@/interfaces/MapConfigJsonContent";
 
 interface SidebarToolEditorProps {
   tools: SidebarToolComponent[];

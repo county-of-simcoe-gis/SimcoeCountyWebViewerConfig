@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { SidebarThemeComponent } from "@/interfaces/MapConfigDetails";
+import { SidebarThemeComponent } from "@/interfaces/MapConfigJsonContent";
 
 interface SidebarThemeEditorProps {
   items: SidebarThemeComponent[];

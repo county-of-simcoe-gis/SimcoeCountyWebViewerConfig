@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Source } from "@/interfaces/MapConfigDetails";
+import { Source } from "@/interfaces/MapConfigJsonContent";
 
 interface SourceEditorProps {
   source: Source;

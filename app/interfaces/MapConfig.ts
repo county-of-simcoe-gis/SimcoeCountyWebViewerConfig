@@ -1,16 +1,13 @@
 interface MapConfig {
-  id: string;
-  json: string;
-  date_created: Date;
-  is_default: boolean;
-  is_secured: boolean;
-  allowed_roles: string;
-  name: string;
-  version: number;
-  published: boolean;
-  editor_roles: string;
-  author: string;
-  version_id: string;
+  id: string; // uuid with default uuid_generate_v4()
+  map_name: string; // varchar(250)
+  changed_date: Date; // timestamp with timezone, default NOW()
+  changed_by: string; // varchar(500)
+  is_default: boolean; // boolean, default false
+  is_secured: boolean; // boolean, default false
+  allowed_roles: string; // text
+  editor_roles: string; // text
+  is_archived: boolean; // boolean, default false
 }
 
 export type MapConfigType = MapConfig;

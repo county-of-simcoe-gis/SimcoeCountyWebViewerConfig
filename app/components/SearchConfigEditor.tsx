@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { SearchConfig } from "@/interfaces/MapConfigDetails";
+import { SearchConfig } from "@/interfaces/MapConfigJsonContent";
 
 interface SearchConfigEditorProps {
   searchConfig: SearchConfig;
