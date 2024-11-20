@@ -14,7 +14,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
     editor_roles: mapConfig.editor_roles,
   });
 
-  const handleConfigChange = (field: string, value: any) => {
+  const handleConfigChange = (field: string, value: string | boolean) => {
     setEditableConfig((prev) => ({
       ...prev,
       [field]: value,

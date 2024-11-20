@@ -133,8 +133,8 @@ interface MapConfigDetails {
   search?: SearchConfig;
   baseMapServices?: BaseMapServices;
   sidebarToolComponents?: SidebarToolComponent[];
-  sidebarThemeComponents: SidebarThemeComponent[];
-  sources: Source[];
+  sidebarThemeComponents?: SidebarThemeComponent[];
+  sources?: Source[];
   controls?: Controls;
   rightClickMenuVisibility?: RightClickMenuVisibility;
   drawingOptionsToolsMenuVisibility?: DrawingOptionsToolsMenuVisibility;

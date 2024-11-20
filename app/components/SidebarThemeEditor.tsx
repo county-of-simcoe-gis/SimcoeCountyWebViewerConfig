@@ -9,7 +9,7 @@ interface SidebarThemeEditorProps {
 const SidebarThemeEditor: React.FC<SidebarThemeEditorProps> = ({ items, onUpdate }) => {
   const [editedItems, setEditedItems] = useState<SidebarThemeComponent[]>(items);
 
-  const handleChange = (index: number, field: keyof SidebarThemeComponent, value: any) => {
+  const handleChange = (index: number, field: keyof SidebarThemeComponent, value: SidebarThemeComponent[keyof SidebarThemeComponent]) => {
     const newItems = [...editedItems];
     newItems[index] = { ...newItems[index], [field]: value };
     setEditedItems(newItems);
