@@ -54,26 +54,6 @@ export default function Page({ params }: Params) {
 
   return (
     <div className={styles.container}>
-      <button className="btn btn-secondary mr-2" onClick={saveDraft}>
-        Save Draft
-      </button>
-      <button
-        className="btn btn-primary mr-2"
-        onClick={() => {
-          /* Implement publish */
-        }}
-      >
-        Publish
-      </button>
-      <button className="btn btn-info mr-2" onClick={() => window.open(`https://${mapConfig.is_secured ? "opengis2" : "opengis"}.simcoe.ca?MAP_ID=${mapConfig.id}`, "_blank")}>
-        Preview
-      </button>
-      <button className="btn btn-error" onClick={handleDelete}>
-        Delete
-      </button>
-
-      <JsonContentList versions={versions} onSelect={selectVersion} />
-      {selectedVersion && <JsonContentEditor />}
       <nav className={styles.sidebar}>
         <ul>
           <li onClick={() => setSelectedTab("general")}>
@@ -114,46 +94,72 @@ export default function Page({ params }: Params) {
           </li>
         </ul>
       </nav>
-      <main className={styles.content}>
-        <div className={`${styles.section} ${styles.mapConfigSection}`}>
+
+      <div className={styles.mainContent}>
+        <div className={styles.actionButtons}>
+          <button className="btn btn-secondary mr-2" onClick={saveDraft}>
+            Save Draft
+          </button>
+          <button
+            className="btn btn-primary mr-2"
+            onClick={() => {
+              /* Implement publish */
+            }}
+          >
+            Publish
+          </button>
+          <button className="btn btn-info mr-2" onClick={() => window.open(`https://${mapConfig.is_secured ? "opengis2" : "opengis"}.simcoe.ca?MAP_ID=${mapConfig.id}`, "_blank")}>
+            Preview
+          </button>
+          <button className="btn btn-error" onClick={handleDelete}>
+            Delete
+          </button>
+        </div>
+
+        <div className={styles.mapConfigSection}>
           <h2 className={styles.sectionTitle}>Map Configuration</h2>
           {mapConfig ? <MapConfig mapConfig={mapConfig} /> : <p>Loading...</p>}
         </div>
-        {selectedTab === "general" && (
-          <div className={styles.section}>
-            <h2 className={styles.sectionTitle}>General Settings</h2>
-            {selectVersion ? <GeneralSettings mapConfig={selectVersion} editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
-          </div>
-        )}
 
-        {selectedTab === "sidebar" && (
-          <div className={styles.section}>
-            <h2 className={styles.sectionTitle}>Sidebar Settings</h2>
-            {selectVersion ? <SidebarSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
-          </div>
-        )}
+        <details className={styles.versionsPanel}>
+          <summary>Version History</summary>
+          <JsonContentList versions={versions} onSelect={selectVersion} />
+          {selectedVersion && <JsonContentEditor />}
+        </details>
 
-        {selectedTab === "themes" && (
-          <div className={styles.section}>
-            <h2 className={styles.sectionTitle}>Theme Settings</h2>
-            {selectVersion ? <ThemeSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
-          </div>
-        )}
-
-        {selectedTab === "tools" && (
-          <div className={styles.section}>
-            <h2 className={styles.sectionTitle}>Tool Settings</h2>
-            {selectVersion ? <ToolSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
-          </div>
-        )}
-
-        {selectedTab === "basemap" && (
-          <div className={styles.section}>
-            <h2 className={styles.sectionTitle}>BaseMap Services</h2>
-            {selectVersion ? <BaseMapSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
-          </div>
-        )}
-      </main>
+        <div className={styles.tabContent}>
+          {selectedTab === "general" && (
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>General Settings</h2>
+              {selectVersion ? <GeneralSettings mapConfig={selectVersion} editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+            </div>
+          )}
+          {selectedTab === "sidebar" && (
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>Sidebar Settings</h2>
+              {selectVersion ? <SidebarSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+            </div>
+          )}
+          {selectedTab === "themes" && (
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>Theme Settings</h2>
+              {selectVersion ? <ThemeSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+            </div>
+          )}
+          {selectedTab === "tools" && (
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>Tool Settings</h2>
+              {selectVersion ? <ToolSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+            </div>
+          )}
+          {selectedTab === "basemap" && (
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>BaseMap Services</h2>
+              {selectVersion ? <BaseMapSettings editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
