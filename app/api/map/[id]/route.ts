@@ -1,4 +1,4 @@
-import PostgresClient from "@/lib/postgresClient";
+import { PrismaClient } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
@@ -8,30 +8,30 @@ interface Params {
   };
 }
 
+// Initialize Prisma client
+const prisma = new PrismaClient();
+
 export async function GET(req: NextRequest, { params }: Params) {
   const token = await getToken({ req: req });
   if (!token || !(token.locations as string[])) {
     console.log("Unauthorized: No token or locations found");
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  let { id } = params;
+  if (!params) {
+    return NextResponse.json({ error: "Params are required" }, { status: 400 });
+  }
+  let { id } = await params;
 
   if (!id) {
     return NextResponse.json({ error: "ID is required" }, { status: 400 });
   }
-  //"new" is a reserved map name and will load the configured template config instead
   if (id === "new") id = process.env.TEMPLATE_ID || id;
 
   try {
-    const client = new PostgresClient();
-    const result = await client.selectFirstWithValuesWait(
-      `SELECT id, map_name, changed_date, changed_by, 
-              is_default, is_secured, allowed_roles, 
-              editor_roles, is_archived 
-       FROM public.tbl_map_settings 
-       WHERE id=$1`,
-      [id]
-    );
+    const result = await prisma.tbl_map_settings.findUnique({
+      where: { id },
+    });
+
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
@@ -45,25 +45,27 @@ export async function PUT(req: NextRequest, { params }: Params) {
   if (!token || !(token.locations as string[])) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const { id } = params;
+  if (!params) {
+    return NextResponse.json({ error: "Params are required" }, { status: 400 });
+  }
+  const { id } = await params;
   const data = await req.json();
 
   try {
-    const client = new PostgresClient();
-    const result = await client.updateOneWait(
-      `UPDATE public.tbl_map_settings SET 
-        map_name = $1,
-        changed_by = $2,
-        is_default = $3,
-        is_secured = $4,
-        allowed_roles = $5,
-        editor_roles = $6,
-        is_archived = $7,
-        changed_date = NOW()
-      WHERE id = $8 RETURNING *`,
-      [data.map_name, data.changed_by, data.is_default, data.is_secured, data.allowed_roles, data.editor_roles, data.is_archived, id]
-    );
+    const result = await prisma.tbl_map_settings.update({
+      where: { id },
+      data: {
+        map_name: data.map_name,
+        changed_by: data.changed_by,
+        is_default: data.is_default,
+        is_secured: data.is_secured,
+        allowed_roles: data.allowed_roles,
+        editor_roles: data.editor_roles,
+        is_archived: data.is_archived,
+        changed_date: new Date(),
+      },
+    });
+
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
@@ -77,19 +79,16 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   if (!token || !(token.locations as string[])) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const { id } = params;
+  if (!params) {
+    return NextResponse.json({ error: "Params are required" }, { status: 400 });
+  }
+  const { id } = await params;
 
   try {
-    const client = new PostgresClient();
-    const result = await client.deleteOneWait(
-      `DELETE FROM public.tbl_map_settings 
-       WHERE id = $1 
-       RETURNING id, map_name, changed_date, changed_by, 
-                 is_default, is_secured, allowed_roles, 
-                 editor_roles, is_archived`,
-      [id]
-    );
+    const result = await prisma.tbl_map_settings.delete({
+      where: { id },
+    });
+
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

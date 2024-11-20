@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { v4 as uuidv4 } from "uuid";
 
@@ -7,6 +7,12 @@ interface JSONViewerProps {
 }
 
 const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
+  const [jsonData, setJsonData] = useState(json);
+
+  useEffect(() => {
+    setJsonData(json);
+  }, [json]);
+
   const renderValue = (value: any, level: number = 0): JSX.Element => {
     const indentStyle = { marginLeft: `${level * 20}px` };
 
@@ -40,7 +46,7 @@ const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
       <h1 className="text-2xl font-bold mb-4">Configuration Details</h1>
 
       <ul className="config-list mt-4">
-        {Object.entries(json).map(([key, value]) => (
+        {Object.entries(jsonData).map(([key, value]) => (
           <li key={key} className="config-list-item mb-2">
             <strong className="font-medium">{key}:</strong> {renderValue(value)}
           </li>

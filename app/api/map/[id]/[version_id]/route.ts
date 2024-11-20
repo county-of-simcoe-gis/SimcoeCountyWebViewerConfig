@@ -1,4 +1,4 @@
-import PostgresClient from "@/lib/postgresClient";
+import { PrismaClient } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
@@ -9,24 +9,29 @@ interface Params {
   };
 }
 
+const prisma = new PrismaClient();
+
 export async function GET(req: NextRequest, { params }: Params) {
   const token = await getToken({ req: req });
   if (!token || !(token.locations as string[])) {
     console.log("Unauthorized: No token or locations found");
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!params) {
+    return NextResponse.json({ error: "Params are required" }, { status: 400 });
+  }
   let { version_id } = params;
 
   try {
-    const client = new PostgresClient();
-    const result = await client.selectFirstWithValuesWait(
-      `SELECT id, parent_id, version, active, created_date, created_by, json
-       FROM public.tbl_map_settings_json 
-       WHERE id = $1
-       ORDER BY version DESC
-       LIMIT 1`,
-      [version_id]
-    );
+    const result = await prisma.tbl_map_settings_json.findFirst({
+      where: {
+        id: version_id,
+      },
+      orderBy: {
+        version: "desc",
+      },
+    });
+
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
@@ -43,35 +48,32 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   try {
     const data = await req.json();
-    const client = new PostgresClient();
 
     // Get the latest version number for this parent_id
-    const latestVersion = await client.selectFirstWithValuesWait(
-      `SELECT version FROM public.tbl_map_settings_json 
-       WHERE parent_id = $1 
-       ORDER BY version DESC 
-       LIMIT 1`,
-      [params.id]
-    );
+    const latestVersion = await prisma.tbl_map_settings_json.findFirst({
+      where: {
+        parent_id: params.id,
+      },
+      orderBy: {
+        version: "desc",
+      },
+      select: {
+        version: true,
+      },
+    });
 
     const newVersion = latestVersion ? latestVersion.version + 1 : 1;
 
-    const result = await client.insertOneWait(
-      `INSERT INTO public.tbl_map_settings_json (
-        parent_id,
-        version,
-        active,
-        created_by,
-        json
-      ) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [
-        params.id,
-        newVersion,
-        false, // new versions are inactive by default
-        data.created_by,
-        data.json,
-      ]
-    );
+    const result = await prisma.tbl_map_settings_json.create({
+      data: {
+        parent_id: params.id,
+        version: newVersion,
+        active: false,
+        created_by: data.created_by,
+        json: data.json,
+      },
+    });
+
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     console.error("Error creating map json:", (error as any).message);
@@ -85,28 +87,31 @@ export async function PUT(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = params;
-  const data = await req.json();
-
   try {
-    const client = new PostgresClient();
+    const data = await req.json();
 
-    // First, set all versions to inactive
-    await client.updateOneWait(
-      `UPDATE public.tbl_map_settings_json 
-       SET active = false 
-       WHERE parent_id = $1`,
-      [id]
-    );
+    // Using transaction to ensure both updates happen together
+    const result = await prisma.$transaction(async (tx) => {
+      // First, set all versions to inactive
+      await tx.tbl_map_settings_json.updateMany({
+        where: {
+          parent_id: params.id,
+        },
+        data: {
+          active: false,
+        },
+      });
 
-    // Then set the specified version to active
-    const result = await client.updateOneWait(
-      `UPDATE public.tbl_map_settings_json 
-       SET active = $1 
-       WHERE id = $2 
-       RETURNING *`,
-      [data.active, data.id]
-    );
+      // Then set the specified version to active
+      return await tx.tbl_map_settings_json.update({
+        where: {
+          id: data.id,
+        },
+        data: {
+          active: data.active,
+        },
+      });
+    });
 
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
@@ -121,17 +126,18 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   if (!token || !(token.locations as string[])) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const { id } = params;
+  if (!params) {
+    return NextResponse.json({ error: "Params are required" }, { status: 400 });
+  }
+  const { id } = await params;
 
   try {
-    const client = new PostgresClient();
-    const result = await client.deleteOneWait(
-      `DELETE FROM public.tbl_map_settings_json 
-       WHERE id = $1 
-       RETURNING id, parent_id, version, active, created_date, created_by, json`,
-      [id]
-    );
+    const result = await prisma.tbl_map_settings_json.delete({
+      where: {
+        id: id,
+      },
+    });
+
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

@@ -1,12 +1,9 @@
 import React from "react";
-import { MapConfigJsonType } from "@/interfaces/MapConfigJson";
+import { useSettingsStore } from "@/stores/settingsStore";
 
-interface JsonContentListProps {
-  versions: MapConfigJsonType[];
-  onSelect: (version: MapConfigJsonType) => void;
-}
+const JsonContentList: React.FC = () => {
+  const { versions, selectVersion } = useSettingsStore();
 
-const JsonContentList: React.FC<JsonContentListProps> = ({ versions, onSelect }) => {
   return (
     <div className="p-4 bg-base-200">
       <h2 className="text-xl font-bold mb-4">Version History</h2>
@@ -23,7 +20,7 @@ const JsonContentList: React.FC<JsonContentListProps> = ({ versions, onSelect })
           </thead>
           <tbody>
             {versions
-              .sort((a, b) => b.version - a.version) // Sort by version descending
+              .sort((a, b) => b.version - a.version)
               .map((version) => (
                 <tr key={version.id} className={version.active ? "bg-base-200" : ""}>
                   <td>{version.version}</td>
@@ -34,17 +31,11 @@ const JsonContentList: React.FC<JsonContentListProps> = ({ versions, onSelect })
                   </td>
                   <td>
                     <div className="flex gap-2">
-                      <button className="btn btn-sm btn-primary" onClick={() => onSelect(version)}>
+                      <button className="btn btn-sm btn-primary" onClick={() => selectVersion(version)}>
                         View/Edit
                       </button>
                       {!version.active && (
-                        <button
-                          className="btn btn-sm btn-success"
-                          onClick={() => {
-                            // Handle setting as active
-                            onSelect({ ...version, active: true });
-                          }}
-                        >
+                        <button className="btn btn-sm btn-success" onClick={() => selectVersion({ ...version, active: true })}>
                           Set Active
                         </button>
                       )}

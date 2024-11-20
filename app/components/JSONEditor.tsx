@@ -1,5 +1,5 @@
 // app/components/JSONEditor.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { toast, ToastContainer } from "react-toastify";
 
 interface JSONEditorProps {
@@ -11,6 +11,12 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
   const [jsonString, setJsonString] = useState(JSON.stringify(json, null, 2));
   const [isModified, setIsModified] = useState(false);
   const originalJsonString = JSON.stringify(json, null, 2); // Store the original JSON string
+
+  useEffect(() => {
+    const newJsonString = JSON.stringify(json, null, 2);
+    setJsonString(newJsonString);
+    setIsModified(false);
+  }, [json]);
 
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     setJsonString(event.target.value);

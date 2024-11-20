@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model tbl_map_settings {
+  id                    String                  @id(map: "tbl_map_settings_uuid_pk") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  map_name              String?                 @db.VarChar(250)
+  changed_date          DateTime?               @default(now()) @db.Timestamptz(6)
+  changed_by            String?                 @db.VarChar(500)
+  is_default            Boolean                 @default(false)
+  is_secured            Boolean                 @default(false)
+  allowed_roles         String?
+  editor_roles          String?
+  is_archived           Boolean                 @default(false)
+  tbl_map_settings_json tbl_map_settings_json[]
+
+  @@index([is_default], map: "tbl_map_settings_new_trgm_idx_default")
+}
+
+model tbl_map_settings_json {
+  id               String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  parent_id        String           @db.Uuid
+  version          Int              @default(1)
+  active           Boolean          @default(false)
+  created_date     DateTime?        @default(now()) @db.Timestamptz(6)
+  created_by       String?          @db.VarChar(250)
+  json             String
+  tbl_map_settings tbl_map_settings @relation(fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_map_settings_fk")
+
+  @@index([parent_id], map: "fki_tbl_map_settings_fk")
+}
+
+model security_roles {
+  id                String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  azure_ad_group_id String   @db.VarChar(500)
+  azure_ad_tenant_id String  @db.VarChar(500)
+  azure_ad_app_id   String   @db.VarChar(500)
+  name              String   @db.VarChar(500)
+  created_date      DateTime @default(now()) @db.Timestamptz(6)
+  created_by        String?  @db.VarChar(500)
+
+  @@index([azure_ad_group_id, azure_ad_tenant_id, azure_ad_app_id])
+}

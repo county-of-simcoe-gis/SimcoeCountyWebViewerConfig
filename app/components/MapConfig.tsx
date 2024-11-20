@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
-import { v4 as uuidv4 } from "uuid";
 import CollapsiblePanel from "./CollapsiblePanel";
 
 interface MapConfigProps {
