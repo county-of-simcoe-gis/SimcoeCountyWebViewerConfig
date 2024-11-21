@@ -57,7 +57,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       // Select active version by default
       const activeVersion = response.data.find((v: MapConfigJsonType) => v.active);
       if (activeVersion) {
-        set({ selectedVersion: activeVersion });
+        set({ selectedVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) } });
       }
     } catch (error) {
       console.error("Error fetching versions:", error);
@@ -124,7 +124,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         });
         await get().refreshVersions();
       }
-      set({ selectedVersion: version });
+      set({ selectedVersion: { ...version, json: JSON.parse(version.json) } });
     } catch (error) {
       console.error("Error selecting version:", error);
     }

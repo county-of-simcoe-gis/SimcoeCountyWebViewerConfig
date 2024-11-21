@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { MapConfigDetails, BaseMapServices, ImageryService } from "@/interfaces/MapConfigDetails";
+import { BasemapSettingsType } from "@/interfaces/BasemapSettingsType";
+import { BasemapSourceType } from "@/interfaces/BasemapSourceType";
 
 interface BaseMapSettingsProps {
   editableConfig: MapConfigDetails;
@@ -7,9 +9,9 @@ interface BaseMapSettingsProps {
 }
 
 const BaseMapSettings: React.FC<BaseMapSettingsProps> = ({ editableConfig, handleConfigChange }) => {
-  const [editedServices, setEditedServices] = useState<ImageryService[]>(editableConfig.baseMapServices?.imageryServices || []);
+  const [editedServices, setEditedServices] = useState<BasemapSourceType[]>(editableConfig.baseMapServices?.imageryServices || []);
 
-  const handleServiceChange = (index: number, field: keyof ImageryService, value: string | number[]) => {
+  const handleServiceChange = (index: number, field: keyof BasemapSourceType, value: string | number[]) => {
     const newServices = [...editedServices];
     if (field === "fullExtent" && Array.isArray(value)) {
       newServices[index] = { ...newServices[index], [field]: value as [number, number, number, number] };
@@ -26,7 +28,7 @@ const BaseMapSettings: React.FC<BaseMapSettingsProps> = ({ editableConfig, handl
       <h2 className="text-xl font-bold mb-4">Edit BaseMap Services</h2>
       <ul className="space-y-4">
         {editedServices.map((service, index) => (
-          <li key={index} className="p-4 border rounded-lg">
+          <li key={index} className="p-4 border rounded-lg bg-white shadow-sm">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="label">Name</label>

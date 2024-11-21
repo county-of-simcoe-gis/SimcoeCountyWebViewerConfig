@@ -55,11 +55,7 @@ export default function Page({ params }: Params) {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <div className="bg-base-200 p-4">
-        <h2 className="text-2xl font-bold">Map Configuration</h2>
-        {mapConfig ? <MapConfig mapConfig={mapConfig} /> : <p>Loading...</p>}
-      </div>
-
+      <div className="bg-base-200 p-4">{mapConfig ? <MapConfig mapConfig={mapConfig} /> : <p>Loading...</p>}</div>
       <div className="flex flex-row flex-grow">
         <nav className="w-64 bg-base-100 p-4 border-r border-base-300">
           <ul>
