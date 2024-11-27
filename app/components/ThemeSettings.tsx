@@ -4,30 +4,26 @@ import { ThemeSettingsType } from "@/interfaces/ThemeSettingsType";
 import { ThemeType } from "@/interfaces/ThemeType";
 
 interface ThemeSettingsProps {
-  editableConfig: ThemeSettingsType;
-  handleConfigChange: (field: string, value: ThemeSettingsType) => void;
+  settings: ThemeSettingsType;
 }
 
-const ThemeSettings: React.FC<ThemeSettingsProps> = ({ editableConfig, handleConfigChange }) => {
-  const [editedItems, setEditedItems] = useState<ThemeType[]>(editableConfig.sidebarThemeComponents || []);
-  const [hideThemes, setHideThemes] = useState<boolean>(editableConfig.hideThemes || false);
-  const [defaultTheme, setDefaultTheme] = useState<string | undefined>(editableConfig.default_theme);
+const ThemeSettings: React.FC<ThemeSettingsProps> = ({ settings }) => {
+  const [editedItems, setEditedItems] = useState<ThemeType[]>(settings.sidebarThemeComponents || []);
+  const [hideThemes, setHideThemes] = useState<boolean>(settings.hideThemes || false);
+  const [defaultTheme, setDefaultTheme] = useState<string | undefined>(settings.default_theme);
 
   const handleThemeChange = (index: number, field: keyof ThemeType, value: ThemeType[keyof ThemeType]) => {
     const newItems = [...editedItems];
     newItems[index] = { ...newItems[index], [field]: value };
     setEditedItems(newItems);
-    handleConfigChange("sidebarThemeComponents", newItems);
   };
 
   const handleHideThemesChange = (value: boolean) => {
     setHideThemes(value);
-    handleConfigChange("hideThemes", value);
   };
 
   const handleDefaultThemeChange = (value: string) => {
     setDefaultTheme(value);
-    handleConfigChange("default_theme", value);
   };
 
   return (

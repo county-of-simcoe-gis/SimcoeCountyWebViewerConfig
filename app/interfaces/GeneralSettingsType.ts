@@ -1,6 +1,5 @@
 interface GeneralSettings {
   title?: string;
-  name?: string;
   defaultZoom?: number;
   municipality?: string;
   viewerMode?: string;

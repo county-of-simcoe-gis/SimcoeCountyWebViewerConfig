@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import { authOptions } from "@/auth/authOptions";
 import { getServerSession } from "next-auth";
 import "./globals.css";
+import Modal from "@/components/Modal";
 
 const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default async function RootLayout({
               </span>
             )}
             {children}
+            <Modal />
           </Providers>
         </AuthProvider>
       </body>

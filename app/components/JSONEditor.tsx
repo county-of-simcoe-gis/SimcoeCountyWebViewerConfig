@@ -3,8 +3,8 @@ import React, { useState, useEffect } from "react";
 import { toast, ToastContainer } from "react-toastify";
 
 interface JSONEditorProps {
-  json: object;
-  onUpdate: (updatedJson: object) => void;
+  json: string;
+  onUpdate: (updatedJson: string) => void;
 }
 
 const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
@@ -23,7 +23,7 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
     setIsModified(true);
   };
 
-  const handleSave = () => {
+  const handleUpdate = () => {
     try {
       const updatedJson = JSON.parse(jsonString);
       onUpdate(updatedJson);
@@ -69,8 +69,8 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
       </label>
       <textarea id="json-editor" value={jsonString} onChange={handleChange} rows={10} className="w-full p-2 border border-gray-300" placeholder="Enter your JSON here" />
       <div className="mt-2">
-        <button onClick={handleSave} className={`mr-2 p-2 ${isModified ? "bg-yellow-500" : "bg-gray-300"} text-white`} disabled={!isModified}>
-          Save
+        <button onClick={handleUpdate} className={`mr-2 p-2 ${isModified ? "bg-yellow-500" : "bg-gray-300"} text-white`} disabled={!isModified}>
+          Update
         </button>
         <button onClick={minifyJson} className="mr-2 p-2 bg-blue-500 text-white">
           Minify JSON

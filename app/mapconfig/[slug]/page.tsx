@@ -1,7 +1,7 @@
 "use client";
 import { FaCog, FaDatabase, FaSearch, FaWrench, FaLayerGroup, FaPalette, FaFileAlt, FaMap, FaLock, FaFileCode, FaHistory } from "react-icons/fa";
 import MapConfig from "@/components/MapConfig";
-import JsonContentList from "@/components/JsonContentList";
+import JsonContentList from "@/components/VersionHistory";
 import { useSettingsStore } from "@/stores/settingsStore";
 import React, { useEffect, useState } from "react";
 import GeneralSettings from "@/components/GeneralSettings";
@@ -23,9 +23,26 @@ interface Params {
 export default function Page({ params }: Params) {
   const [slug, setSlug] = useState<string | null>(null);
 
-  const { mapConfig, versions, selectedVersion, fetchMapConfig, fetchVersions, saveDraft, deleteMap, selectVersion, updateVersion, saveVersion } = useSettingsStore();
+  const {
+    mapConfig,
+    versions,
+    selectedVersion,
+    fetchMapConfig,
+    fetchVersions,
+    selectedSettings,
+    selectVersion,
+    fetchDefaultTemplate,
+    fetchSearchCategories,
+    searchCategories,
+    defaultTemplate,
+    handleChange,
+    updateSelectedVersion,
+  } = useSettingsStore();
   const [selectedTab, setSelectedTab] = useState<string>("versions");
-
+  useEffect(() => {
+    if (!defaultTemplate) fetchDefaultTemplate();
+    if (searchCategories.length <= 0) fetchSearchCategories();
+  }, []);
   useEffect(() => {
     const fetchSlug = async () => {
       const resolvedParams = await params;
@@ -46,11 +63,25 @@ export default function Page({ params }: Params) {
     }
   }, [mapConfig?.id, fetchVersions]);
 
-  const handleDelete = async () => {
-    const success = await deleteMap();
-    if (success) {
-      router.push("/");
+  const handleJsonUpdate = (json: string) => {
+    if (selectedVersion) {
+      selectedVersion.json = json;
+      updateSelectedVersion(JSON.stringify(json));
     }
+  };
+
+  const handleSectionChange = (section: keyof SettingsType, updates: Partial<SettingsType[keyof SettingsType]>) => {
+    if (!selectedSettings) return;
+
+    const updatedSettings = {
+      ...selectedSettings,
+      [section]: {
+        ...selectedSettings[section],
+        ...updates,
+      },
+    };
+
+    handleChange(updatedSettings);
   };
 
   return (
@@ -114,7 +145,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "general" && (
             <div className="section">
               <h2 className="text-xl font-semibold">General Settings</h2>
-              {selectedVersion ? <GeneralSettings mapConfig={selectVersion} editableConfig={selectVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+              {selectedVersion ? <GeneralSettings settings={selectedSettings?.General} onUpdate={(updates) => handleSectionChange("General", updates)} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "versions" && (
@@ -126,49 +157,53 @@ export default function Page({ params }: Params) {
           {selectedTab === "search" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Search Settings</h2>
-              {selectedVersion ? <SearchSettings /> : <p>Loading...</p>}
+              {selectedVersion ? (
+                <SearchSettings settings={selectedSettings?.Search} searchCategories={searchCategories} onUpdate={(updates) => handleSectionChange("Search", updates)} />
+              ) : (
+                <p>Loading...</p>
+              )}
             </div>
           )}
           {selectedTab === "themes" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Theme Settings</h2>
-              {selectedVersion ? <ThemeSettings editableConfig={selectedVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+              {selectedVersion ? <ThemeSettings settings={selectedSettings?.Themes} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "tools" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Tool Settings</h2>
-              {selectedVersion ? <ToolSettings editableConfig={selectedVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+              {selectedVersion ? <ToolSettings settings={selectedSettings?.Tools} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "basemap" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Basemap Services</h2>
-              {selectedVersion ? <BaseMapSettings editableConfig={selectedVersion} handleConfigChange={() => {}} /> : <p>Loading...</p>}
+              {selectedVersion ? <BaseMapSettings settings={selectedSettings?.Basemaps} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "security" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Security Settings</h2>
-              {selectedVersion ? <SecuritySettings /> : <p>Loading...</p>}
+              {selectedVersion ? <SecuritySettings settings={selectedSettings?.Security} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "mymaps" && (
             <div className="section">
               <h2 className="text-xl font-semibold">My Maps Settings</h2>
-              {selectedVersion ? <MyMapsSettings /> : <p>Loading...</p>}
+              {selectedVersion ? <MyMapsSettings settings={selectedSettings?.MyMaps} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "reports" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Reports Settings</h2>
-              {selectedVersion ? <ReportsSettings /> : <p>Loading...</p>}
+              {selectedVersion ? <ReportsSettings settings={selectedSettings?.Reports} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "layers" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Layer Settings</h2>
-              {selectedVersion ? <LayerSettings /> : <p>Loading...</p>}
+              {selectedVersion ? <LayerSettings settings={selectedSettings?.Layers} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "viewJson" && (
@@ -180,7 +215,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "editJson" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Reports Settings</h2>
-              {selectedVersion ? <JSONEditor json={selectedVersion.json} /> : <p>Loading...</p>}
+              {selectedVersion ? <JSONEditor json={selectedVersion.json} onUpdate={handleJsonUpdate} /> : <p>Loading...</p>}
             </div>
           )}
         </div>

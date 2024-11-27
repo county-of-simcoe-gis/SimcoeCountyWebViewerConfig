@@ -60,7 +60,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   try {
-    const { parent_id, json, active } = await req.json();
+    const { parent_id, json } = await req.json();
 
     // Get the latest version number
     const latestVersion = await prisma.tbl_map_settings_json.findFirst({
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       data: {
         parent_id,
         json,
-        active,
+        active: false,
         version: newVersion,
         created_by: token.email as string,
       },

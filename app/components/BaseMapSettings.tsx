@@ -4,12 +4,11 @@ import { BasemapSettingsType } from "@/interfaces/BasemapSettingsType";
 import { BasemapSourceType } from "@/interfaces/BasemapSourceType";
 
 interface BaseMapSettingsProps {
-  editableConfig: MapConfigDetails;
-  handleConfigChange: (field: string, value: BaseMapServices) => void;
+  settings: BasemapSettingsType;
 }
 
-const BaseMapSettings: React.FC<BaseMapSettingsProps> = ({ editableConfig, handleConfigChange }) => {
-  const [editedServices, setEditedServices] = useState<BasemapSourceType[]>(editableConfig.baseMapServices?.imageryServices || []);
+const BaseMapSettings: React.FC<BaseMapSettingsProps> = ({ settings }) => {
+  const [editedServices, setEditedServices] = useState<BasemapSourceType[]>(settings?.imageryServices || []);
 
   const handleServiceChange = (index: number, field: keyof BasemapSourceType, value: string | number[]) => {
     const newServices = [...editedServices];
@@ -20,12 +19,10 @@ const BaseMapSettings: React.FC<BaseMapSettingsProps> = ({ editableConfig, handl
     }
 
     setEditedServices(newServices);
-    handleConfigChange("baseMapServices", { imageryServices: newServices });
   };
 
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
-      <h2 className="text-xl font-bold mb-4">Edit BaseMap Services</h2>
       <ul className="space-y-4">
         {editedServices.map((service, index) => (
           <li key={index} className="p-4 border rounded-lg bg-white shadow-sm">

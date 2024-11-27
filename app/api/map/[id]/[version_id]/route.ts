@@ -40,62 +40,62 @@ export async function GET(req: NextRequest, { params }: Params) {
   }
 }
 
-export async function POST(req: NextRequest, { params }: Params) {
-  const token = await getToken({ req: req });
-  if (!token || !(token.locations as string[])) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+// export async function POST(req: NextRequest, { params }: Params) {
+//   const token = await getToken({ req: req });
+//   if (!token || !(token.locations as string[])) {
+//     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+//   }
 
-  try {
-    const data = await req.json();
+//   try {
+//     const data = await req.json();
 
-    // Get the latest version number for this parent_id
-    const latestVersion = await prisma.tbl_map_settings_json.findFirst({
-      where: {
-        parent_id: params.id,
-      },
-      orderBy: {
-        version: "desc",
-      },
-      select: {
-        version: true,
-      },
-    });
+//     // Get the latest version number for this parent_id
+//     const latestVersion = await prisma.tbl_map_settings_json.findFirst({
+//       where: {
+//         parent_id: params.id,
+//       },
+//       orderBy: {
+//         version: "desc",
+//       },
+//       select: {
+//         version: true,
+//       },
+//     });
 
-    const newVersion = latestVersion ? latestVersion.version + 1 : 1;
+//     const newVersion = latestVersion ? latestVersion.version + 1 : 1;
 
-    const result = await prisma.tbl_map_settings_json.create({
-      data: {
-        parent_id: params.id,
-        version: newVersion,
-        active: false,
-        created_by: data.created_by,
-        json: data.json,
-      },
-    });
+//     const result = await prisma.tbl_map_settings_json.create({
+//       data: {
+//         parent_id: params.id,
+//         version: newVersion,
+//         active: false,
+//         created_by: data.created_by,
+//         json: data.json,
+//       },
+//     });
 
-    return NextResponse.json(result, { status: 201 });
-  } catch (error) {
-    console.error("Error creating map json:", (error as any).message);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+//     return NextResponse.json(result, { status: 201 });
+//   } catch (error) {
+//     console.error("Error creating map json:", (error as any).message);
+//     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+//   }
+// }
 
 export async function PUT(req: NextRequest, { params }: Params) {
   const token = await getToken({ req: req });
   if (!token || !(token.locations as string[])) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const { id, version_id } = await params; // Ensure these are valid
+  if (!id || !version_id) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
   try {
-    const data = await req.json();
-
     // Using transaction to ensure both updates happen together
     const result = await prisma.$transaction(async (tx) => {
       // First, set all versions to inactive
       await tx.tbl_map_settings_json.updateMany({
         where: {
-          parent_id: params.id,
+          parent_id: id,
         },
         data: {
           active: false,
@@ -105,10 +105,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
       // Then set the specified version to active
       return await tx.tbl_map_settings_json.update({
         where: {
-          id: data.id,
+          id: version_id,
         },
         data: {
-          active: data.active,
+          active: true,
         },
       });
     });

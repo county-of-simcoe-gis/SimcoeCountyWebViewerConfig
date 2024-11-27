@@ -1,6 +1,10 @@
 import React, { useState } from "react";
-
-const SearchSettings: React.FC = () => {
+import { SearchSettingsType } from "@/interfaces/SearchSettingsType";
+interface SearchSettingsProps {
+  settings: SearchSettingsType;
+  searchCategories: string[] | [];
+}
+const SearchSettings: React.FC<SearchSettingsProps> = ({ settings, searchCategories }) => {
   const [searchSettings, setSearchSettings] = useState({
     placeHolder: "",
     hideTypes: false,
@@ -14,13 +18,13 @@ const SearchSettings: React.FC = () => {
         <label className="label">
           <span className="label-text">Placeholder Text</span>
         </label>
-        <input type="text" value={searchSettings.placeHolder} onChange={(e) => setSearchSettings((prev) => ({ ...prev, placeHolder: e.target.value }))} className="input" />
+        <input type="text" value={settings.placeHolder} onChange={(e) => setSearchSettings((prev) => ({ ...prev, placeHolder: e.target.value }))} className="input" />
       </div>
       <div className="form-control">
         <label className="label">
           <span className="label-text">Hide Types</span>
         </label>
-        <input type="checkbox" checked={searchSettings.hideTypes} onChange={(e) => setSearchSettings((prev) => ({ ...prev, hideTypes: e.target.checked }))} className="checkbox" />
+        <input type="checkbox" checked={settings.hideTypes} onChange={(e) => setSearchSettings((prev) => ({ ...prev, hideTypes: e.target.checked }))} className="checkbox" />
       </div>
       <div className="form-control">
         <label className="label">
@@ -28,7 +32,7 @@ const SearchSettings: React.FC = () => {
         </label>
         <select
           name="defaultSearchType"
-          value={searchSettings.defaultSearchType.value}
+          value={settings.defaultSearchType.value}
           onChange={(e) => {
             const selectedValue = e.target.value;
             const selectedLabel = e.target.options[e.target.selectedIndex].text;
@@ -39,43 +43,13 @@ const SearchSettings: React.FC = () => {
           }}
           className="select"
         >
-          <option value="type1">Type 1</option>
-          <option value="type2">Type 2</option>
-          <option value="type3">Type 3</option>
-        </select>
-      </div>
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text">Edit Placeholder</span>
-        </label>
-        <input type="text" value={searchSettings.placeHolder} onChange={(e) => setSearchSettings((prev) => ({ ...prev, placeHolder: e.target.value }))} className="input" />
-      </div>
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text">Edit Hide Types</span>
-        </label>
-        <input type="checkbox" checked={searchSettings.hideTypes} onChange={(e) => setSearchSettings((prev) => ({ ...prev, hideTypes: e.target.checked }))} className="checkbox" />
-      </div>
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text">Edit Default Search Type</span>
-        </label>
-        <select
-          name="defaultSearchType"
-          value={searchSettings.defaultSearchType.value}
-          onChange={(e) => {
-            const selectedValue = e.target.value;
-            const selectedLabel = e.target.options[e.target.selectedIndex].text;
-            setSearchSettings((prev) => ({
-              ...prev,
-              defaultSearchType: { label: selectedLabel, value: selectedValue },
-            }));
-          }}
-          className="select"
-        >
-          <option value="type1">Type 1</option>
-          <option value="type2">Type 2</option>
-          <option value="type3">Type 3</option>
+          {searchCategories?.map((searchCategory) => {
+            return (
+              <option key={searchCategory} value={searchCategory}>
+                {searchCategory}
+              </option>
+            );
+          })}
         </select>
       </div>
     </div>
