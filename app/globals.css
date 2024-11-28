@@ -1,6 +1,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* Add your OpenLayers CSS */
+@import "~ol/ol.css";
+@import "~ol-layerswitcher/dist/ol-layerswitcher.css";
 /* Add your React Toastify CSS */
 @import "~react-toastify/dist/ReactToastify.css";
 :root {

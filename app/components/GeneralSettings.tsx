@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { GeneralSettingsType } from "@/interfaces/GeneralSettingsType";
-
+import { useModalStore } from "@/stores/modalStore";
+import MapComponent from "./map/MapComponent";
+import { FaMapMarkedAlt } from "react-icons/fa";
 const TOC_STYLE_OPTIONS = ["LIST", "FOLDER"] as const;
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
 
@@ -10,10 +12,19 @@ interface GeneralSettingsProps {
 }
 
 const GeneralSettings: React.FC<GeneralSettingsProps> = ({ settings, onUpdate }) => {
+  const { setChildren, setIsOpen } = useModalStore();
+
   const handleChange = (field: keyof GeneralSettingsType, value: any) => {
     onUpdate({
       ...settings,
       [field]: value,
+    });
+  };
+
+  const handleBatchChange = (updates: Partial<GeneralSettingsType>) => {
+    onUpdate({
+      ...settings,
+      ...updates,
     });
   };
 
@@ -25,6 +36,23 @@ const GeneralSettings: React.FC<GeneralSettingsProps> = ({ settings, onUpdate })
         [control]: value,
       },
     });
+  };
+
+  const openMap = () => {
+    setChildren(
+      <MapComponent
+        centerCoordinates={settings.centerCoords}
+        onUpdateView={(coordinates, extent, defaultZoom) => {
+          // console.log("extent", extent);
+          // console.log("defaultZoom", defaultZoom);
+          // console.log("centerCoords", coordinates);
+          handleBatchChange({ centerCoords: coordinates, extent: extent, defaultZoom: defaultZoom });
+        }}
+        extent={settings.extent}
+        zoom={settings.defaultZoom}
+      />
+    );
+    setIsOpen(true);
   };
 
   return (
@@ -118,26 +146,10 @@ const GeneralSettings: React.FC<GeneralSettingsProps> = ({ settings, onUpdate })
         <input type="text" className="input input-bordered" value={settings.default_theme} onChange={(e) => handleChange("default_theme", e.target.value)} />
       </div>
 
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text">Zoom Level</span>
-        </label>
-        <input type="number" className="input input-bordered" value={settings.zoom_level} onChange={(e) => handleChange("zoom_level", Number(e.target.value))} />
-      </div>
-
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text">Center Coordinates</span>
-        </label>
-        <input type="text" className="input input-bordered" value={settings.centerCoords} onChange={(e) => handleChange("centerCoords", e.target.value)} />
-      </div>
-
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text">Extent</span>
-        </label>
-        <input type="text" className="input input-bordered" value={settings.extent} onChange={(e) => handleChange("extent", e.target.value)} />
-      </div>
+      <button className="btn btn-primary w-full sm:w-auto gap-2 hover:opacity-90 focus:ring-2" title="Set Default Map Location" onClick={openMap}>
+        <FaMapMarkedAlt className="text-lg" />
+        <span>Set Default Map Location</span>
+      </button>
 
       <div className="form-control">
         <label className="cursor-pointer label">

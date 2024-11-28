@@ -214,7 +214,7 @@ export default function Page({ params }: Params) {
           )}
           {selectedTab === "editJson" && (
             <div className="section">
-              <h2 className="text-xl font-semibold">Reports Settings</h2>
+              <h2 className="text-xl font-semibold">JSON Editor</h2>
               {selectedVersion ? <JSONEditor json={selectedVersion.json} onUpdate={handleJsonUpdate} /> : <p>Loading...</p>}
             </div>
           )}
