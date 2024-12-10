@@ -296,7 +296,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   ObjectToJSON: (settings: SettingsType) => {
     try {
       return {
-        name: settings.General.name,
         title: settings.General.title,
         headerLogoImageName: settings.General.headerLogoImageName,
         printLogo: settings.General.printLogo,

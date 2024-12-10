@@ -66,13 +66,6 @@ const GeneralSettings: React.FC<GeneralSettingsProps> = ({ settings, onUpdate })
 
       <div className="form-control">
         <label className="label">
-          <span className="label-text">Name</span>
-        </label>
-        <input type="text" className="input input-bordered" value={settings.name} onChange={(e) => handleChange("name", e.target.value)} />
-      </div>
-
-      <div className="form-control">
-        <label className="label">
           <span className="label-text">Municipality</span>
         </label>
         <input type="text" className="input input-bordered" value={settings.municipality} onChange={(e) => handleChange("municipality", e.target.value)} />
