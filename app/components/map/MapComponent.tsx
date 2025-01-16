@@ -19,11 +19,10 @@ register(proj4);
 interface MapProps {
   centerCoordinates?: [number, number];
   zoom?: number;
-  extent?: [number, number, number, number];
-  onUpdateView?: (coordnates: [number, number], extent: [number, number, number, number], zoom: number) => void;
+  onUpdateView?: (coordnates: [number, number], zoom: number) => void;
 }
 
-const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, extent, onUpdateView }) => {
+const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateView }) => {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<any | null>(null);
   const [pointSource, setPointSource] = useState(new VectorSource());
@@ -39,8 +38,7 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, extent, onU
     if (!map) return;
     const currentCenter = map.getView().getCenter();
     const currentZoom = Math.round(map.getView().getZoom());
-    const currentExtent = map.getView().calculateExtent(map.getSize());
-    if (onUpdateView) onUpdateView(currentCenter, currentExtent, currentZoom);
+    if (onUpdateView) onUpdateView(currentCenter, currentZoom);
   }, [map, onUpdateView]);
 
   // Add effect to set up zoom listener
@@ -108,10 +106,6 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, extent, onU
 
     pointSource.addFeatures([feature]);
   }, [centerCoordinates, map]);
-  useEffect(() => {
-    if (!map) return;
-    if (extent) map?.getView().fit(extent, { padding: [50, 50, 50, 50] });
-  }, [extent, map]);
 
   useEffect(() => {
     if (!map) return;

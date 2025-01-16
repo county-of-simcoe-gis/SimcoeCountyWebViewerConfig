@@ -230,7 +230,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         Layers: {
           hideLayers: parsed.mainSidebarItems?.hideLayers,
           tocType: parsed.mainSidebarItems?.tocType,
-          sources: parsed.mainSidebarItems?.sources,
+          sources: parsed.sources,
           toc: {
             sources: parsed.mainSidebarItems?.toc?.sources || [],
           },

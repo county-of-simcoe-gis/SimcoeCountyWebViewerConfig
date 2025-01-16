@@ -1,14 +1,24 @@
 interface GeneralSettings {
+  favicon?: string;
   title?: string;
   defaultZoom?: number;
   municipality?: string;
-  viewerMode?: string;
+  viewerMode?: "ADVANCED" | "BASIC";
   centerCoords?: [number, number];
-  extent?: [number, number, number, number];
+  showHelpButtonInsteadOfFeedback?: boolean;
+  helpUrl?: string;
   feedback_contact?: string;
+  feedbackUrl?: string;
   headerLogoImageName?: string;
   showWhatsNewPopupOnStartup?: boolean;
-  disableRightClickMenu?: boolean;
+  whatsNewUrl?: string;
+  showTermsOnStartup?: boolean;
+  termsUrl?: string;
+  showFeedbackMessageOnStartup?: boolean;
+  leftClickIdentify?: boolean;
+  allowIdentityExport?: boolean;
+  maxZoom?: number;
+  showFloatingMenuHeader?: boolean;
   controls?: {
     rotate: boolean;
     fullScreen: boolean;

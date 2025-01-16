@@ -35,6 +35,12 @@ model tbl_map_settings_json {
   @@index([parent_id], map: "fki_tbl_map_settings_fk")
 }
 
+model tbl_municipality_lookup {
+  name             String           @id @db.VarChar(50)
+  description       String          @db.VarChar(250)
+  @@index([name])
+}
+
 model security_roles {
   id                String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   azure_ad_group_id String   @db.VarChar(500)
