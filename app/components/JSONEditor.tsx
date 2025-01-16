@@ -1,6 +1,7 @@
 // app/components/JSONEditor.tsx
 import React, { useState, useEffect } from "react";
 import { toast, ToastContainer } from "react-toastify";
+import { useSession } from "next-auth/react";
 
 interface JSONEditorProps {
   json: string;
@@ -8,9 +9,12 @@ interface JSONEditorProps {
 }
 
 const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
+  const { data: session } = useSession();
   const [jsonString, setJsonString] = useState(JSON.stringify(json, null, 2));
   const [isModified, setIsModified] = useState(false);
-  const originalJsonString = JSON.stringify(json, null, 2); // Store the original JSON string
+  const originalJsonString = JSON.stringify(json, null, 2);
+
+  const hasEditAccess = (session?.user?.roles as string[])?.includes("admin") && (session?.user?.locations as string[])?.includes("COUNTY OF SIMCOE");
 
   useEffect(() => {
     const newJsonString = JSON.stringify(json, null, 2);
@@ -57,8 +61,8 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
   };
 
   const handleReset = () => {
-    setJsonString(originalJsonString); // Reset to the original JSON string
-    setIsModified(false); // Reset the modified state
+    setJsonString(originalJsonString);
+    setIsModified(false);
   };
 
   return (
@@ -67,18 +71,28 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
       <label htmlFor="json-editor" className="sr-only">
         JSON Editor
       </label>
-      <textarea id="json-editor" value={jsonString} onChange={handleChange} rows={10} className="w-full p-2 border border-gray-300" placeholder="Enter your JSON here" />
+      <textarea
+        id="json-editor"
+        value={jsonString}
+        onChange={handleChange}
+        rows={10}
+        className={`w-full p-2 border border-gray-300 ${!hasEditAccess ? "bg-gray-100" : ""}`}
+        placeholder="Enter your JSON here"
+        readOnly={!hasEditAccess}
+      />
       <div className="mt-2">
-        <button onClick={handleUpdate} className={`mr-2 p-2 ${isModified ? "bg-yellow-500" : "bg-gray-300"} text-white`} disabled={!isModified}>
-          Update
-        </button>
-        <button onClick={minifyJson} className="mr-2 p-2 bg-blue-500 text-white">
+        {hasEditAccess && (
+          <button onClick={handleUpdate} className={`mr-2 p-2 ${isModified ? "bg-yellow-500" : "bg-gray-300"} text-white`} disabled={!isModified}>
+            Update
+          </button>
+        )}
+        <button onClick={minifyJson} className={`mr-2 p-2 bg-blue-500 text-white`}>
           Minify JSON
         </button>
-        <button onClick={prettyPrintJson} className="mr-2 p-2 bg-green-500 text-white">
+        <button onClick={prettyPrintJson} className={`mr-2 p-2 bg-green-500 text-white`}>
           Pretty Print JSON
         </button>
-        <button onClick={handleReset} className="mr-2 p-2 bg-red-500 text-white">
+        <button onClick={handleReset} className={`mr-2 p-2 bg-red-500 text-white`}>
           Reset
         </button>
       </div>

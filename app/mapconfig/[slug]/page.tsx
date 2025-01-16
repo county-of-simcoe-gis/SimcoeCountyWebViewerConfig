@@ -16,11 +16,15 @@ import JSONViewer from "@/components/JSONViewer";
 
 import LayerSettings from "@/components/LayerSettings";
 import ReportsSettings from "@/components/ReportsSettings";
+import { useSession } from "next-auth/react";
+
 interface Params {
   params: Promise<{ slug: string }>;
 }
 
 export default function Page({ params }: Params) {
+  const { data: session } = useSession();
+  const isAdmin = (session?.user?.roles as string[])?.includes("admin");
   const [slug, setSlug] = useState<string | null>(null);
 
   const {
@@ -126,14 +130,18 @@ export default function Page({ params }: Params) {
               <FaLock size={24} />
               <span className="ml-2">Security</span>
             </li>
-            <li onClick={() => setSelectedTab("viewJson")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "viewJson" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
-              <FaFileCode size={24} />
-              <span className="ml-2">View JSON Object</span>
-            </li>
-            <li onClick={() => setSelectedTab("editJson")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "editJson" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
-              <FaFileAlt size={24} />
-              <span className="ml-2">Edit JSON Object</span>
-            </li>
+            {isAdmin && (
+              <>
+                <li onClick={() => setSelectedTab("viewJson")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "viewJson" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+                  <FaFileCode size={24} />
+                  <span className="ml-2">View JSON Object</span>
+                </li>
+                <li onClick={() => setSelectedTab("editJson")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "editJson" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+                  <FaFileAlt size={24} />
+                  <span className="ml-2">Edit JSON Object</span>
+                </li>
+              </>
+            )}
             <li onClick={() => setSelectedTab("versions")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "versions" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
               <FaHistory size={24} />
               <span className="ml-2">Versions</span>
