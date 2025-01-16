@@ -75,7 +75,7 @@ export default function Page() {
         <table className="table w-full whitespace-nowrap">
           <thead>
             <tr>
-              {["map_name", "changed_date", "changed_by", "is_secured", "allowed_roles", "editor_roles", "is_default", "is_archived", "actions"].map((key) => (
+              {["map_name", "changed_date", "changed_by", "is_secured", "is_default", "is_archived", "actions"].map((key) => (
                 <th key={key}>
                   <div>
                     {key !== "actions" ? (
@@ -133,8 +133,6 @@ export default function Page() {
                 <td>
                   <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" /> : <FaLockOpen className="text-gray-400" />}</div>
                 </td>
-                <td>{mapConfig.allowed_roles}</td>
-                <td>{mapConfig.editor_roles}</td>
                 <td>{mapConfig.is_default ? "Yes" : "No"}</td>
                 <td>{mapConfig.is_archived ? "Yes" : "No"}</td>
                 <td>

@@ -10,8 +10,25 @@ export async function GET(req: NextRequest) {
     console.log("Unauthorized: No token or locations found");
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
   try {
+    const userLocations = token.locations as string[];
+    // Filter out COUNTY OF SIMCOE for testing
+    // const userLocations = (token.locations as string[]).filter((loc) => loc !== "COUNTY OF SIMCOE");
+
+    // If user has COUNTY OF SIMCOE access, return all records
+    const hasCountyAccess = userLocations.includes("COUNTY OF SIMCOE");
+
     const result = await prisma.tbl_map_settings.findMany({
+      where: hasCountyAccess
+        ? {}
+        : {
+            OR: userLocations.map((location) => ({
+              editor_roles: {
+                contains: location,
+              },
+            })),
+          },
       select: {
         id: true,
         map_name: true,
@@ -19,8 +36,6 @@ export async function GET(req: NextRequest) {
         changed_by: true,
         is_default: true,
         is_secured: true,
-        allowed_roles: true,
-        editor_roles: true,
         is_archived: true,
       },
     });
@@ -39,14 +54,23 @@ export async function POST(req: NextRequest) {
 
   try {
     const data = await req.json();
+    const userLocations = token.locations as string[];
+
+    // Create roles string from user locations and ensure COUNTY OF SIMCOE is included
+    let roles = [...userLocations];
+    if (!roles.includes("COUNTY OF SIMCOE")) {
+      roles.push("COUNTY OF SIMCOE");
+    }
+    const rolesString = roles.join(",");
+
     const result = await prisma.tbl_map_settings.create({
       data: {
         map_name: data.map_name,
         changed_by: data.changed_by,
         is_default: data.is_default,
         is_secured: data.is_secured,
-        allowed_roles: data.allowed_roles,
-        editor_roles: data.editor_roles,
+        allowed_roles: rolesString,
+        editor_roles: rolesString,
         is_archived: data.is_archived || false,
       },
     });
