@@ -3,7 +3,7 @@ interface GeneralSettings {
   title?: string;
   defaultZoom?: number;
   municipality?: string;
-  viewerMode?: "ADVANCED" | "BASIC";
+  viewerMode?: "basic" | "advanced";
   centerCoords?: [number, number];
   showHelpButtonInsteadOfFeedback?: boolean;
   helpUrl?: string;
@@ -20,16 +20,16 @@ interface GeneralSettings {
   maxZoom?: number;
   showFloatingMenuHeader?: boolean;
   controls?: {
-    rotate: boolean;
-    fullScreen: boolean;
-    zoomInOut: boolean;
-    currentLocation: boolean;
-    zoomExtent: boolean;
-    scale: boolean;
-    scaleLine: boolean;
-    basemap: boolean;
-    gitHubButton: boolean;
-    scaleSelector: boolean;
+    rotate?: boolean;
+    fullScreen?: boolean;
+    zoomInOut?: boolean;
+    currentLocation?: boolean;
+    zoomExtent?: boolean;
+    scale?: boolean;
+    scaleLine?: boolean;
+    basemap?: boolean;
+    gitHubButton?: boolean;
+    scaleSelector?: boolean;
   };
   rightClickMenuVisibility?: {
     basic_mode: boolean;

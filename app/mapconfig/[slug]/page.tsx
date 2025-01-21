@@ -13,6 +13,7 @@ import MyMapsSettings from "@/components/MyMapsSettings";
 import SearchSettings from "@/components/SearchSettings";
 import JSONEditor from "@/components/JSONEditor";
 import JSONViewer from "@/components/JSONViewer";
+import { useGlobalStore } from "@/stores/globalStore";
 
 import LayerSettings from "@/components/LayerSettings";
 import ReportsSettings from "@/components/ReportsSettings";
@@ -26,6 +27,12 @@ export default function Page({ params }: Params) {
   const { data: session } = useSession();
   const isAdmin = (session?.user?.roles as string[])?.includes("admin");
   const [slug, setSlug] = useState<string | null>(null);
+  const { fetchMunicipalities } = useGlobalStore();
+
+  // Prefetch data
+  useEffect(() => {
+    fetchMunicipalities();
+  }, [fetchMunicipalities]);
 
   const {
     mapConfig,
@@ -33,7 +40,7 @@ export default function Page({ params }: Params) {
     selectedVersion,
     fetchMapConfig,
     fetchVersions,
-    selectedSettings,
+    settings,
     selectVersion,
     fetchDefaultTemplate,
     fetchSearchCategories,
@@ -75,12 +82,12 @@ export default function Page({ params }: Params) {
   };
 
   const handleSectionChange = (section: keyof SettingsType, updates: Partial<SettingsType[keyof SettingsType]>) => {
-    if (!selectedSettings) return;
+    if (!settings) return;
 
     const updatedSettings = {
-      ...selectedSettings,
+      ...settings,
       [section]: {
-        ...selectedSettings[section],
+        ...settings[section],
         ...updates,
       },
     };
@@ -153,7 +160,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "general" && (
             <div className="section">
               <h2 className="text-xl font-semibold">General Settings</h2>
-              {selectedVersion ? <GeneralSettings settings={selectedSettings?.General} onUpdate={(updates) => handleSectionChange("General", updates)} /> : <p>Loading...</p>}
+              {selectedVersion ? <GeneralSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "versions" && (
@@ -165,53 +172,49 @@ export default function Page({ params }: Params) {
           {selectedTab === "search" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Search Settings</h2>
-              {selectedVersion ? (
-                <SearchSettings settings={selectedSettings?.Search} searchCategories={searchCategories} onUpdate={(updates) => handleSectionChange("Search", updates)} />
-              ) : (
-                <p>Loading...</p>
-              )}
+              {selectedVersion ? <SearchSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "themes" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Theme Settings</h2>
-              {selectedVersion ? <ThemeSettings settings={selectedSettings?.Themes} /> : <p>Loading...</p>}
+              {selectedVersion ? <ThemeSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "tools" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Tool Settings</h2>
-              {selectedVersion ? <ToolSettings settings={selectedSettings?.Tools} /> : <p>Loading...</p>}
+              {selectedVersion ? <ToolSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "basemap" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Basemap Services</h2>
-              {selectedVersion ? <BaseMapSettings settings={selectedSettings?.Basemaps} /> : <p>Loading...</p>}
+              {selectedVersion ? <BaseMapSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "security" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Security Settings</h2>
-              {selectedVersion ? <SecuritySettings settings={selectedSettings?.Security} /> : <p>Loading...</p>}
+              {selectedVersion ? <SecuritySettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "mymaps" && (
             <div className="section">
               <h2 className="text-xl font-semibold">My Maps Settings</h2>
-              {selectedVersion ? <MyMapsSettings settings={selectedSettings?.MyMaps} /> : <p>Loading...</p>}
+              {selectedVersion ? <MyMapsSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "reports" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Reports Settings</h2>
-              {selectedVersion ? <ReportsSettings settings={selectedSettings?.Reports} /> : <p>Loading...</p>}
+              {selectedVersion ? <ReportsSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "layers" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Layer Settings</h2>
-              {selectedVersion ? <LayerSettings settings={selectedSettings?.Layers} /> : <p>Loading...</p>}
+              {selectedVersion ? <LayerSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "viewJson" && (

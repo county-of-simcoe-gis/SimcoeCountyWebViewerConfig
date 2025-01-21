@@ -11,14 +11,14 @@ interface SettingsStore {
   mapConfig: MapConfigType | null;
   versions: tbl_map_settings_json[];
   selectedVersion: tbl_map_settings_json | null;
-  selectedSettings: SettingsType | null;
+  settings: SettingsType | null;
   // Actions
   setSearchCategories: (categories: string[] | []) => void;
   setDefaultTemplate: (config: SettingsType | null) => void;
   setMapConfig: (config: MapConfigType | null) => void;
   setVersions: (versions: tbl_map_settings_json[]) => void;
   setSelectedVersion: (version: tbl_map_settings_json | null) => void;
-  setSelectedSettings: (settings: SettingsType | null) => void;
+  setSettings: (settings: SettingsType | null) => void;
   // Async Actions
   fetchSearchCategories: () => Promise<void>;
   fetchDefaultTemplate: () => Promise<void>;
@@ -33,7 +33,7 @@ interface SettingsStore {
 
   // New utility functions
   JSONToObject: (jsonString: string) => SettingsType | null;
-  ObjectToJSON: (settings: SettingsType) => object;
+  ObjectToJSON: (newSettings: SettingsType) => object;
 
   handleChange: (newSettings: SettingsType) => void;
 
@@ -47,7 +47,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   mapConfig: null,
   versions: [],
   selectedVersion: null,
-  selectedSettings: null,
+  settings: null,
 
   // Basic setters
   setSearchCategories: (categories) => set({ searchCategories: categories }),
@@ -55,7 +55,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   setMapConfig: (config) => set({ mapConfig: config }),
   setVersions: (versions) => set({ versions }),
   setSelectedVersion: (version) => set({ selectedVersion: version }),
-  setSelectedSettings: (settings) => set({ selectedSettings: settings }),
+  setSettings: (settings) => set({ settings: settings }),
   fetchSearchCategories: async () => {
     const searchTypeApi = `https://opengis.simcoe.ca/api_v2/public/search/types`;
     try {
@@ -97,7 +97,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       // Select active version by default
       const activeVersion = response.data.find((v: tbl_map_settings_json) => v.active);
       if (activeVersion) {
-        set({ selectedVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) }, selectedSettings: get().JSONToObject(JSON.parse(activeVersion.json)) });
+        set({ selectedVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) }, settings: get().JSONToObject(JSON.parse(activeVersion.json)) });
       }
     } catch (error) {
       console.error("Error fetching versions:", error);
@@ -135,7 +135,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   selectVersion: async (version: tbl_map_settings_json) => {
     try {
-      set({ selectedVersion: { ...version, json: JSON.parse(version.json) }, selectedSettings: get().JSONToObject(JSON.parse(version.json)) });
+      set({ selectedVersion: { ...version, json: JSON.parse(version.json) }, settings: get().JSONToObject(JSON.parse(version.json)) });
     } catch (error) {
       console.error("Error selecting version:", error);
     }
@@ -190,12 +190,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       let parsed: any = {};
       // Check if jsonString is of type string
       if (typeof jsonString !== "string") {
-        parsed = jsonString; // Parse the JSON string
+        parsed = jsonString;
       } else {
-        parsed = JSON.parse(jsonString) as any; // Parse the JSON string
+        parsed = JSON.parse(jsonString) as any;
       }
       return {
         General: {
+          favicon: parsed.favicon,
           name: parsed.name,
           title: parsed.title,
           headerLogoImageName: parsed.headerLogoImageName,
@@ -208,24 +209,44 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           default_theme: parsed.default_theme,
           tocType: parsed.tocType,
           showWhatsNewPopupOnStartup: parsed.showWhatsNewPopupOnStartup,
+          whatsNewUrl: parsed.whatsNewUrl,
+          showTermsOnStartup: parsed.showTermsOnStartup,
+          termsUrl: parsed.termsUrl,
+          showFeedbackMessageOnStartup: parsed.showFeedbackMessageOnStartup,
+          leftClickIdentify: parsed.leftClickIdentify,
+          allowIdentityExport: parsed.allowIdentityExport,
+          showFloatingMenuHeader: parsed.showFloatingMenuHeader,
           disableRightClickMenu: parsed.disableRightClickMenu,
           defaultZoom: parsed.zoom_level || parsed.defaultZoom,
+          showHelpButtonInsteadOfFeedback: parsed.showHelpButtonInsteadOfFeedback,
+          helpUrl: parsed.helpUrl,
           feedback_contact: parsed.feedback_contact,
+          feedbackUrl: parsed.feedbackUrl,
           centerCoords: (parsed.centerCoords || parsed.center?.split(","))?.map(Number).filter((n) => !isNaN(n)),
           extent: parsed.extent,
+          maxZoom: parsed.maxZoom,
           controls: {
-            rotate: parsed.controls?.rotate || false,
-            fullScreen: parsed.controls?.fullScreen || true,
-            zoomInOut: parsed.controls?.zoomInOut || true,
-            currentLocation: parsed.controls?.currentLocation || true,
-            zoomExtent: parsed.controls?.zoomExtent || true,
-            scale: parsed.controls?.scale || true,
-            scaleLine: parsed.controls?.scaleLine || true,
-            basemap: parsed.controls?.basemap || true,
-            gitHubButton: parsed.controls?.gitHubButton || true,
-            scaleSelector: parsed.controls?.scaleSelector || false,
+            rotate: parsed.controls?.rotate ?? false,
+            fullScreen: parsed.controls?.fullScreen ?? true,
+            zoomInOut: parsed.controls?.zoomInOut ?? true,
+            currentLocation: parsed.controls?.currentLocation ?? true,
+            zoomExtent: parsed.controls?.zoomExtent ?? true,
+            scale: parsed.controls?.scale ?? true,
+            scaleLine: parsed.controls?.scaleLine ?? true,
+            basemap: parsed.controls?.basemap ?? true,
+            gitHubButton: parsed.controls?.gitHubButton ?? true,
+            scaleSelector: parsed.controls?.scaleSelector ?? false,
           },
-          rightClickMenuVisibility: parsed.rightClickMenuVisibility,
+          rightClickMenuVisibility: {
+            basic_mode: parsed.rightClickMenuVisibility?.basic_mode ?? true,
+            property_click: parsed.rightClickMenuVisibility?.property_click ?? true,
+            add_mymaps: parsed.rightClickMenuVisibility?.add_mymaps ?? true,
+            save_map_extent: parsed.rightClickMenuVisibility?.save_map_extent ?? true,
+            report_problem: parsed.rightClickMenuVisibility?.report_problem ?? true,
+            identify: parsed.rightClickMenuVisibility?.identify ?? true,
+            google_maps: parsed.rightClickMenuVisibility?.google_maps ?? true,
+            more: parsed.rightClickMenuVisibility?.more ?? true,
+          },
         },
         Layers: {
           hideLayers: parsed.mainSidebarItems?.hideLayers,
@@ -286,59 +307,60 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           allowed_roles: parsed.security?.allowed_roles || "",
           editor_roles: parsed.security?.editor_roles || "",
         },
-      } as SettingsType; // Cast to SettingsType
+      } as SettingsType;
     } catch (error) {
       console.error("Error parsing JSON to SettingsType:", error);
       return null;
     }
   },
 
-  ObjectToJSON: (settings: SettingsType) => {
+  ObjectToJSON: (updatedSettings: SettingsType) => {
     try {
       return {
-        title: settings.General.title,
-        headerLogoImageName: settings.General.headerLogoImageName,
-        printLogo: settings.General.printLogo,
-        municipality: settings.General.municipality,
-        viewerMode: settings.General.viewerMode,
-        default_toc_style: settings.General.default_toc_style,
-        default_group: settings.General.default_group,
-        default_tool: settings.General.default_tool,
-        default_theme: settings.General.default_theme,
-        tocType: settings.General.tocType,
-        showWhatsNewPopupOnStartup: settings.General.showWhatsNewPopupOnStartup,
-        disableRightClickMenu: settings.General.disableRightClickMenu,
-        defaultZoom: settings.General.defaultZoom,
-        feedback_contact: settings.General.feedback_contact,
-        centerCoords: settings.General.centerCoords,
-        extent: settings.General.extent,
-        search: settings.Search,
+        favicon: updatedSettings.General.favicon,
+        title: updatedSettings.General.title,
+        headerLogoImageName: updatedSettings.General.headerLogoImageName,
+        municipality: updatedSettings.General.municipality,
+        viewerMode: updatedSettings.General.viewerMode,
+        showWhatsNewPopupOnStartup: updatedSettings.General.showWhatsNewPopupOnStartup,
+        whatsNewUrl: updatedSettings.General.whatsNewUrl,
+        showTermsOnStartup: updatedSettings.General.showTermsOnStartup,
+        termsUrl: updatedSettings.General.termsUrl,
+        showFeedbackMessageOnStartup: updatedSettings.General.showFeedbackMessageOnStartup,
+        leftClickIdentify: updatedSettings.General.leftClickIdentify,
+        allowIdentityExport: updatedSettings.General.allowIdentityExport,
+        showFloatingMenuHeader: updatedSettings.General.showFloatingMenuHeader,
+        defaultZoom: updatedSettings.General.defaultZoom,
+        showHelpButtonInsteadOfFeedback: updatedSettings.General.showHelpButtonInsteadOfFeedback,
+        helpUrl: updatedSettings.General.helpUrl,
+        feedback_contact: updatedSettings.General.feedback_contact,
+        feedbackUrl: updatedSettings.General.feedbackUrl,
+        centerCoords: updatedSettings.General.centerCoords,
+        maxZoom: updatedSettings.General.maxZoom,
+        search: updatedSettings.Search,
         mainSidebarItems: {
-          hideTools: settings.Tools.hideTools,
-          hideThemes: settings.Themes.hideThemes,
-          hideLayers: settings.Layers.hideLayers,
-          hideMyMaps: settings.MyMaps.hideMyMaps,
-          hideReports: settings.Reports.hideReports,
+          hideTools: updatedSettings.Tools.hideTools,
+          hideThemes: updatedSettings.Themes.hideThemes,
+          hideLayers: updatedSettings.Layers.hideLayers,
+          hideMyMaps: updatedSettings.MyMaps.hideMyMaps,
+          hideReports: updatedSettings.Reports.hideReports,
           tools: {
-            title: settings.Tools.tools?.title,
+            title: updatedSettings.Tools.tools?.title,
           },
           themes: {
-            title: settings.Themes.themes?.title,
+            title: updatedSettings.Themes.themes?.title,
           },
         },
-        controls: settings.General.controls,
-        rightClickMenuVisibility: settings.General.rightClickMenuVisibility,
-        drawingOptionsToolsMenuVisibility: settings.General.drawingOptionsToolsMenuVisibility,
-        baseMapServices: settings.Basemaps,
-        toc: {
-          sources: settings.Layers.toc?.sources || [],
-        },
-        sidebarToolComponents: settings.Tools.sidebarToolComponents || [],
-        sidebarThemeComponents: settings.Themes.sidebarThemeComponents || [],
+        controls: updatedSettings.General.controls,
+        rightClickMenuVisibility: updatedSettings.General.rightClickMenuVisibility,
+        baseMapServices: updatedSettings.Basemaps,
+        toc: {},
+        sidebarToolComponents: updatedSettings.Tools.sidebarToolComponents || [],
+        sidebarThemeComponents: updatedSettings.Themes.sidebarThemeComponents || [],
       };
     } catch (error) {
       console.error("Error converting SettingsType to JSON:", error);
-      return "";
+      return {};
     }
   },
 
@@ -349,10 +371,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     const newJson = ObjectToJSON(newSettings);
 
     set({
-      selectedSettings: newSettings,
+      settings: newSettings,
       selectedVersion: {
         ...selectedVersion,
-        json: newJson,
+        json: JSON.parse(JSON.stringify(newJson)),
       },
     });
   },
@@ -365,7 +387,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     if (!parsedSettings) return;
 
     set({
-      selectedSettings: parsedSettings,
+      settings: parsedSettings,
     });
   },
 }));
