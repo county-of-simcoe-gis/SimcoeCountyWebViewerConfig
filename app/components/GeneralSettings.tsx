@@ -1,13 +1,13 @@
-import React, { useEffect, useCallback, useState } from "react";
 import { GeneralSettingsType } from "@/interfaces/GeneralSettingsType";
-import { useModalStore } from "@/stores/modalStore";
-import { useGlobalStore } from "@/stores/globalStore";
-import { useSettingsStore } from "@/stores/settingsStore";
-import MapComponent from "./map/MapComponent";
-import { FaMapMarkedAlt } from "react-icons/fa";
-import { useSession } from "next-auth/react";
-import CollapsiblePanel from "./CollapsiblePanel";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
+import { useGlobalStore } from "@/stores/globalStore";
+import { useModalStore } from "@/stores/modalStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useSession } from "next-auth/react";
+import React, { useEffect, useState } from "react";
+import { FaMapMarkedAlt } from "react-icons/fa";
+import CollapsiblePanel from "./CollapsiblePanel";
+import MapComponent from "./map/MapComponent";
 
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
 
