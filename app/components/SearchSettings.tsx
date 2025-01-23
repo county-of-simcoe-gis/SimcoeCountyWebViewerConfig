@@ -18,13 +18,13 @@ const SearchSettings: React.FC<SearchSettingsProps> = ({ settings, searchCategor
         <label className="label">
           <span className="label-text">Placeholder Text</span>
         </label>
-        <input type="text" value={settings.placeHolder} onChange={(e) => setSearchSettings((prev) => ({ ...prev, placeHolder: e.target.value }))} className="input" />
+        <input type="text" value={settings?.placeHolder} onChange={(e) => setSearchSettings((prev) => ({ ...prev, placeHolder: e.target.value }))} className="input" />
       </div>
       <div className="form-control">
         <label className="label">
           <span className="label-text">Hide Types</span>
         </label>
-        <input type="checkbox" checked={settings.hideTypes} onChange={(e) => setSearchSettings((prev) => ({ ...prev, hideTypes: e.target.checked }))} className="checkbox" />
+        <input type="checkbox" checked={settings?.hideTypes} onChange={(e) => setSearchSettings((prev) => ({ ...prev, hideTypes: e.target.checked }))} className="checkbox" />
       </div>
       <div className="form-control">
         <label className="label">
@@ -32,7 +32,7 @@ const SearchSettings: React.FC<SearchSettingsProps> = ({ settings, searchCategor
         </label>
         <select
           name="defaultSearchType"
-          value={settings.defaultSearchType.value}
+          value={settings?.defaultSearchType.value}
           onChange={(e) => {
             const selectedValue = e.target.value;
             const selectedLabel = e.target.options[e.target.selectedIndex].text;

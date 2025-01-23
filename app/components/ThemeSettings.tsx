@@ -8,9 +8,9 @@ interface ThemeSettingsProps {
 }
 
 const ThemeSettings: React.FC<ThemeSettingsProps> = ({ settings }) => {
-  const [editedItems, setEditedItems] = useState<ThemeType[]>(settings.sidebarThemeComponents || []);
-  const [hideThemes, setHideThemes] = useState<boolean>(settings.hideThemes || false);
-  const [defaultTheme, setDefaultTheme] = useState<string | undefined>(settings.default_theme);
+  const [editedItems, setEditedItems] = useState<ThemeType[]>(settings?.sidebarThemeComponents || []);
+  const [hideThemes, setHideThemes] = useState<boolean>(settings?.hideThemes || false);
+  const [defaultTheme, setDefaultTheme] = useState<string | undefined>(settings?.default_theme);
 
   const handleThemeChange = (index: number, field: keyof ThemeType, value: ThemeType[keyof ThemeType]) => {
     const newItems = [...editedItems];

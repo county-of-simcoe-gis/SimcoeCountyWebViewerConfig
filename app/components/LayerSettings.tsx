@@ -19,7 +19,7 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
   const handleAddSource = (newSource: LayerSourceType) => {
     onUpdate({
       ...settings,
-      sources: [...(settings.sources || []), newSource],
+      sources: [...(settings?.sources || []), newSource],
     });
   };
 
@@ -32,7 +32,7 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
 
     onUpdate({
       ...settings,
-      sources: settings.sources?.map((source) => (source === editingSource ? updatedSource : source)),
+      sources: settings?.sources?.map((source) => (source === editingSource ? updatedSource : source)),
     });
     setEditingSource(null);
   };
@@ -49,14 +49,14 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
               <label className="label">
                 <span className="label-text">Hide Layers</span>
               </label>
-              <input type="checkbox" name="hideLayers" checked={settings.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" />
+              <input type="checkbox" name="hideLayers" checked={settings?.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" />
             </div>
 
             <div className="form-control">
               <label className="label">
                 <span className="label-text">Table of Contents Type</span>
               </label>
-              <select name="tocType" value={settings.tocType} onChange={(e) => onUpdate({ ...settings, tocType: e.target.value as "FOLDER" | "LIST" })} className="select select-bordered w-full">
+              <select name="tocType" value={settings?.tocType} onChange={(e) => onUpdate({ ...settings, tocType: e.target.value as "FOLDER" | "LIST" })} className="select select-bordered w-full">
                 <option value="FOLDER">Folder</option>
                 <option value="LIST">List</option>
               </select>
@@ -78,7 +78,7 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
               </label>
               <div className="bg-base-100 rounded-lg p-4">
                 <ul className="space-y-2">
-                  {settings.sources?.map((source, index) => (
+                  {settings?.sources?.map((source, index) => (
                     <li key={index} className="flex justify-between items-center bg-base-200 p-2 rounded">
                       <span>{source.name || source.layerUrl}</span>
                       <div className="space-x-2">
@@ -90,7 +90,7 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
                           onClick={() =>
                             onUpdate({
                               ...settings,
-                              sources: settings.sources?.filter((_, i) => i !== index),
+                              sources: settings?.sources?.filter((_, i) => i !== index),
                             })
                           }
                         >
