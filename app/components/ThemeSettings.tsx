@@ -1,29 +1,47 @@
-import React, { useState } from "react";
-import { MapConfigDetails, SidebarThemeComponent } from "@/interfaces/MapConfigDetails";
-import { ThemeSettingsType } from "@/interfaces/ThemeSettingsType";
+import React from "react";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { ThemeType } from "@/interfaces/ThemeType";
 
-interface ThemeSettingsProps {
-  settings: ThemeSettingsType;
-}
+const ThemeSettings: React.FC = () => {
+  const { settings, handleChange } = useSettingsStore();
 
-const ThemeSettings: React.FC<ThemeSettingsProps> = ({ settings }) => {
-  const [editedItems, setEditedItems] = useState<ThemeType[]>(settings?.sidebarThemeComponents || []);
-  const [hideThemes, setHideThemes] = useState<boolean>(settings?.hideThemes || false);
-  const [defaultTheme, setDefaultTheme] = useState<string | undefined>(settings?.default_theme);
+  const handleThemeChange = (index: number, field: keyof ThemeType, value: any) => {
+    const newThemeComponents = [...(settings?.Themes.sidebarThemeComponents || [])];
+    newThemeComponents[index] = { ...newThemeComponents[index], [field]: value };
 
-  const handleThemeChange = (index: number, field: keyof ThemeType, value: ThemeType[keyof ThemeType]) => {
-    const newItems = [...editedItems];
-    newItems[index] = { ...newItems[index], [field]: value };
-    setEditedItems(newItems);
+    const updatedSettings = {
+      ...settings!,
+      Themes: {
+        ...settings!.Themes,
+        sidebarThemeComponents: newThemeComponents,
+      },
+    };
+
+    handleChange(updatedSettings);
   };
 
   const handleHideThemesChange = (value: boolean) => {
-    setHideThemes(value);
+    const updatedSettings = {
+      ...settings!,
+      Themes: {
+        ...settings!.Themes,
+        hideThemes: value,
+      },
+    };
+
+    handleChange(updatedSettings);
   };
 
   const handleDefaultThemeChange = (value: string) => {
-    setDefaultTheme(value);
+    const updatedSettings = {
+      ...settings!,
+      Themes: {
+        ...settings!.Themes,
+        default_theme: value,
+      },
+    };
+
+    handleChange(updatedSettings);
   };
 
   return (
@@ -31,16 +49,22 @@ const ThemeSettings: React.FC<ThemeSettingsProps> = ({ settings }) => {
       <h2 className="text-xl font-bold mb-4">Edit Themes</h2>
       <div className="mb-4">
         <label className="flex items-center">
-          <input type="checkbox" className="checkbox" checked={hideThemes} onChange={(e) => handleHideThemesChange(e.target.checked)} />
+          <input type="checkbox" className="checkbox" checked={settings?.Themes.hideThemes || false} onChange={(e) => handleHideThemesChange(e.target.checked)} />
           <span className="ml-2">Hide Themes</span>
         </label>
       </div>
       <div className="mb-4">
         <label className="block mb-2">Default Theme</label>
-        <input type="text" className="input input-bordered w-full" value={defaultTheme || ""} onChange={(e) => handleDefaultThemeChange(e.target.value)} placeholder="Default Theme" />
+        <input
+          type="text"
+          className="input input-bordered w-full"
+          value={settings?.Themes.default_theme || ""}
+          onChange={(e) => handleDefaultThemeChange(e.target.value)}
+          placeholder="Default Theme"
+        />
       </div>
       <ul className="space-y-4">
-        {editedItems.map((item, index) => (
+        {settings?.Themes.sidebarThemeComponents?.map((item, index) => (
           <li key={item.id} className="flex items-center justify-between">
             <input type="text" className="input input-bordered w-full mr-2" value={item.name || ""} onChange={(e) => handleThemeChange(index, "name", e.target.value)} placeholder="Name" />
             <label className="flex items-center">

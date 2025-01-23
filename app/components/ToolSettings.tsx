@@ -1,29 +1,73 @@
-import React, { useState } from "react";
-import { ToolSettingsType } from "@/interfaces/ToolSettingsType";
+import React from "react";
+import { useSettingsStore } from "@/stores/settingsStore";
 
-interface ToolSettingsProps {
-  settings: ToolSettingsType;
-}
+const ToolSettings: React.FC = () => {
+  const { settings, handleChange } = useSettingsStore();
 
-const ToolSettings: React.FC<ToolSettingsProps> = ({ settings }) => {
+  const handleToolChange = (field: string, value: any) => {
+    const updatedSettings = {
+      ...settings!,
+      Tools: {
+        ...settings?.Tools,
+        [field]: value,
+      },
+    };
+    handleChange(updatedSettings);
+  };
+
+  const handleToolComponentChange = (index: number, field: string, value: string) => {
+    const updatedComponents = [...(settings?.Tools.sidebarToolComponents || [])];
+    updatedComponents[index] = {
+      ...updatedComponents[index],
+      [field]: value,
+    };
+
+    const updatedSettings = {
+      ...settings!,
+      Tools: {
+        ...settings?.Tools,
+        sidebarToolComponents: updatedComponents,
+      },
+    };
+    handleChange(updatedSettings);
+  };
+
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
       <div className="mb-4">
         <label className="flex items-center">
-          <input type="checkbox" checked={settings?.hideTools} />
+          <input type="checkbox" checked={settings?.Tools.hideTools} onChange={(e) => handleToolChange("hideTools", e.target.checked)} />
           <span className="ml-2">Hide Tools</span>
         </label>
       </div>
       <div className="mb-4">
         <label className="block mb-1">Default Tool</label>
-        <input type="text" className="input input-bordered w-full" value={settings?.default_tool || ""} placeholder="Default Tool" />
+        <input
+          type="text"
+          className="input input-bordered w-full"
+          value={settings?.Tools.default_tool || ""}
+          onChange={(e) => handleToolChange("default_tool", e.target.value)}
+          placeholder="Default Tool"
+        />
       </div>
       <ul className="space-y-4">
-        {settings?.sidebarToolComponents?.map((tool) => (
+        {settings?.Tools.sidebarToolComponents?.map((tool, index) => (
           <li key={tool.id} className="flex items-center justify-between">
-            <input type="text" className="input input-bordered w-full mr-2" value={tool.name || ""} placeholder="Name" />
-            <input type="text" className="input input-bordered w-full mx-2" value={tool.componentName || ""} placeholder="Component Name" />
-            <input type="text" className="input input-bordered w-full ml-2" value={tool.description || ""} placeholder="Description" />
+            <input type="text" className="input input-bordered w-full mr-2" value={tool.name || ""} onChange={(e) => handleToolComponentChange(index, "name", e.target.value)} placeholder="Name" />
+            <input
+              type="text"
+              className="input input-bordered w-full mx-2"
+              value={tool.componentName || ""}
+              onChange={(e) => handleToolComponentChange(index, "componentName", e.target.value)}
+              placeholder="Component Name"
+            />
+            <input
+              type="text"
+              className="input input-bordered w-full ml-2"
+              value={tool.description || ""}
+              onChange={(e) => handleToolComponentChange(index, "description", e.target.value)}
+              placeholder="Description"
+            />
             <div className="flex space-x-2">
               <button className="btn btn-primary">Edit</button>
               <button className="btn btn-error">Delete</button>

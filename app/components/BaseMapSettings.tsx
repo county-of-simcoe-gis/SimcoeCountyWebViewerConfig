@@ -1,30 +1,31 @@
-import React, { useState } from "react";
-import { MapConfigDetails, BaseMapServices, ImageryService } from "@/interfaces/MapConfigDetails";
-import { BasemapSettingsType } from "@/interfaces/BasemapSettingsType";
+import React from "react";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { BasemapSourceType } from "@/interfaces/BasemapSourceType";
 
-interface BaseMapSettingsProps {
-  settings: BasemapSettingsType;
-}
-
-const BaseMapSettings: React.FC<BaseMapSettingsProps> = ({ settings }) => {
-  const [editedServices, setEditedServices] = useState<BasemapSourceType[]>(settings?.imageryServices || []);
+const BaseMapSettings: React.FC = () => {
+  const { settings, handleChange } = useSettingsStore();
 
   const handleServiceChange = (index: number, field: keyof BasemapSourceType, value: string | number[]) => {
-    const newServices = [...editedServices];
+    const newServices = [...(settings?.Basemaps.imageryServices || [])];
     if (field === "fullExtent" && Array.isArray(value)) {
       newServices[index] = { ...newServices[index], [field]: value as [number, number, number, number] };
     } else {
       newServices[index] = { ...newServices[index], [field]: value };
     }
 
-    setEditedServices(newServices);
+    handleChange({
+      ...settings!,
+      Basemaps: {
+        ...settings!.Basemaps,
+        imageryServices: newServices,
+      },
+    });
   };
 
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
       <ul className="space-y-4">
-        {editedServices.map((service, index) => (
+        {settings?.Basemaps.imageryServices.map((service, index) => (
           <li key={index} className="p-4 border rounded-lg bg-white shadow-sm">
             <div className="grid grid-cols-2 gap-4">
               <div>

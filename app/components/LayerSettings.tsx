@@ -1,25 +1,40 @@
 import React, { useState } from "react";
-import { LayerSettingsType } from "@/interfaces/LayerSettingsType";
 import { LayerSourceType } from "@/interfaces/LayerSourceType";
+import { useSettingsStore } from "@/stores/settingsStore";
 import LayerSource from "./LayerSource";
 
-interface LayerSettingsProps {
-  settings: LayerSettingsType;
-  onUpdate: (updatedSettings: LayerSettingsType) => void;
-}
-
-const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => {
+const LayerSettings: React.FC = () => {
+  const { settings, handleChange } = useSettingsStore();
   const [editingSource, setEditingSource] = useState<LayerSourceType | null>(null);
 
   const handleLayerSettingsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
-    onUpdate({ ...settings, [name]: checked });
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        [name]: checked,
+      },
+    });
+  };
+
+  const handleTocTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        tocType: e.target.value as "FOLDER" | "LIST",
+      },
+    });
   };
 
   const handleAddSource = (newSource: LayerSourceType) => {
-    onUpdate({
-      ...settings,
-      sources: [...(settings?.sources || []), newSource],
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        sources: [...(settings?.Layers?.sources || []), newSource],
+      },
     });
   };
 
@@ -30,11 +45,24 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
       return;
     }
 
-    onUpdate({
-      ...settings,
-      sources: settings?.sources?.map((source) => (source === editingSource ? updatedSource : source)),
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        sources: settings?.Layers?.sources?.map((source) => (source === editingSource ? updatedSource : source)),
+      },
     });
     setEditingSource(null);
+  };
+
+  const handleRemoveSource = (index: number) => {
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        sources: settings?.Layers?.sources?.filter((_, i) => i !== index),
+      },
+    });
   };
 
   return (
@@ -49,14 +77,14 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
               <label className="label">
                 <span className="label-text">Hide Layers</span>
               </label>
-              <input type="checkbox" name="hideLayers" checked={settings?.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" />
+              <input type="checkbox" name="hideLayers" checked={settings?.Layers?.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" />
             </div>
 
             <div className="form-control">
               <label className="label">
                 <span className="label-text">Table of Contents Type</span>
               </label>
-              <select name="tocType" value={settings?.tocType} onChange={(e) => onUpdate({ ...settings, tocType: e.target.value as "FOLDER" | "LIST" })} className="select select-bordered w-full">
+              <select name="tocType" value={settings?.Layers?.tocType} onChange={handleTocTypeChange} className="select select-bordered w-full">
                 <option value="FOLDER">Folder</option>
                 <option value="LIST">List</option>
               </select>
@@ -71,29 +99,20 @@ const LayerSettings: React.FC<LayerSettingsProps> = ({ settings, onUpdate }) => 
         <div className="collapse-title text-xl font-medium">Layer Sources</div>
         <div className="collapse-content">
           <div className="space-y-4 pt-4">
-            {/* Existing Sources List */}
             <div className="form-control">
               <label className="label">
                 <span className="label-text">Sources</span>
               </label>
               <div className="bg-base-100 rounded-lg p-4">
                 <ul className="space-y-2">
-                  {settings?.sources?.map((source, index) => (
+                  {settings?.Layers?.sources?.map((source, index) => (
                     <li key={index} className="flex justify-between items-center bg-base-200 p-2 rounded">
                       <span>{source.name || source.layerUrl}</span>
                       <div className="space-x-2">
                         <button className="btn btn-primary btn-sm" onClick={() => setEditingSource(source)}>
                           Edit
                         </button>
-                        <button
-                          className="btn btn-error btn-sm"
-                          onClick={() =>
-                            onUpdate({
-                              ...settings,
-                              sources: settings?.sources?.filter((_, i) => i !== index),
-                            })
-                          }
-                        >
+                        <button className="btn btn-error btn-sm" onClick={() => handleRemoveSource(index)}>
                           Remove
                         </button>
                       </div>
