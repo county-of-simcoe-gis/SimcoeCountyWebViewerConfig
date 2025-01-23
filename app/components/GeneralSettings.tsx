@@ -1,3 +1,6 @@
+import CollapsiblePanel from "@/components/CollapsiblePanel";
+import MapComponent from "@/components/map/MapComponent";
+import URLInput from "@/components/URLInput";
 import { GeneralSettingsType } from "@/interfaces/GeneralSettingsType";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
 import { useGlobalStore } from "@/stores/globalStore";
@@ -6,8 +9,6 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useSession } from "next-auth/react";
 import React, { useEffect, useState } from "react";
 import { FaMapMarkedAlt } from "react-icons/fa";
-import CollapsiblePanel from "./CollapsiblePanel";
-import MapComponent from "./map/MapComponent";
 
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
 
@@ -30,7 +31,13 @@ const GeneralSettings: React.FC = () => {
         const matchingMunicipality = municipalities.find((muni) => muni.name === userLocation);
 
         if (matchingMunicipality) {
-          handleChange("municipality", matchingMunicipality.name);
+          handleChange({
+            ...settings!,
+            General: {
+              ...settings?.General,
+              municipality: matchingMunicipality.name,
+            },
+          });
         }
       }
     }
@@ -53,7 +60,7 @@ const GeneralSettings: React.FC = () => {
 
   const handleLocalChange = (field: keyof GeneralSettingsType, value: GeneralSettingsType[keyof GeneralSettingsType]) => {
     const updatedSettings = {
-      ...settings,
+      ...settings!,
       General: {
         ...settings?.General,
         [field]: value,
@@ -67,7 +74,7 @@ const GeneralSettings: React.FC = () => {
 
   const handleBatchChange = (updates: GeneralSettingsType) => {
     const updatedSettings = {
-      ...settings,
+      ...settings!,
       General: {
         ...settings?.General,
         ...updates,
@@ -81,7 +88,7 @@ const GeneralSettings: React.FC = () => {
 
   const handleControlChange = (control: ControlKey, value: boolean) => {
     const updatedSettings = {
-      ...settings,
+      ...settings!,
       General: {
         ...settings?.General,
         controls: {
@@ -150,20 +157,12 @@ const GeneralSettings: React.FC = () => {
             {validationErrors.municipality && <span className="text-error text-sm mt-1">{validationErrors.municipality}</span>}
           </div>
 
-          <div className="form-control">
-            <label className="label">
-              <span className="label-text">Header Logo Image Name</span>
-            </label>
-            <input
-              type="text"
-              className={`input input-bordered ${validationErrors.headerLogoImageName ? "input-error" : ""}`}
-              value={settings?.General.headerLogoImageName}
-              onChange={(e) => handleLocalChange("headerLogoImageName", e.target.value)}
-              title="Enter the header logo image name"
-              placeholder="Header Logo Image Name"
-            />
-            {validationErrors.headerLogoImageName && <span className="text-error text-sm mt-1">{validationErrors.headerLogoImageName}</span>}
-          </div>
+          <URLInput
+            label="Header Logo Image URL"
+            value={settings?.General.headerLogoImageName || ""}
+            onChange={(e) => handleLocalChange("headerLogoImageName", e.target.value)}
+            error={validationErrors.headerLogoImageName}
+          />
 
           <div className="form-control">
             <label className="label" htmlFor="viewer-mode-select">
@@ -388,21 +387,7 @@ const GeneralSettings: React.FC = () => {
             </label>
           </div>
 
-          <div className="form-control">
-            <label className="label" htmlFor="help-url">
-              <span className="label-text">Help URL</span>
-            </label>
-            <input
-              id="help-url"
-              type="url"
-              className={`input input-bordered ${validationErrors.helpUrl ? "input-error" : ""}`}
-              value={settings?.General.helpUrl}
-              onChange={(e) => handleLocalChange("helpUrl", e.target.value)}
-              title="Enter the help URL"
-              placeholder="Enter help URL"
-            />
-            {validationErrors.helpUrl && <span className="text-error text-sm mt-1">{validationErrors.helpUrl}</span>}
-          </div>
+          <URLInput label="Help URL" value={settings?.General.helpUrl || ""} onChange={(e) => handleLocalChange("helpUrl", e.target.value)} error={validationErrors.helpUrl} />
 
           <div className="form-control">
             <label className="label" htmlFor="feedback-contact">
@@ -420,53 +405,11 @@ const GeneralSettings: React.FC = () => {
             {validationErrors.feedback_contact && <span className="text-error text-sm mt-1">{validationErrors.feedback_contact}</span>}
           </div>
 
-          <div className="form-control">
-            <label className="label" htmlFor="feedback-url">
-              <span className="label-text">Feedback URL</span>
-            </label>
-            <input
-              id="feedback-url"
-              type="url"
-              className={`input input-bordered ${validationErrors.feedbackUrl ? "input-error" : ""}`}
-              value={settings?.General.feedbackUrl}
-              onChange={(e) => handleLocalChange("feedbackUrl", e.target.value)}
-              title="Enter feedback URL"
-              placeholder="Enter feedback URL"
-            />
-            {validationErrors.feedbackUrl && <span className="text-error text-sm mt-1">{validationErrors.feedbackUrl}</span>}
-          </div>
+          <URLInput label="Feedback URL" value={settings?.General.feedbackUrl || ""} onChange={(e) => handleLocalChange("feedbackUrl", e.target.value)} error={validationErrors.feedbackUrl} />
 
-          <div className="form-control">
-            <label className="label" htmlFor="whats-new-url">
-              <span className="label-text">What&apos;s New URL</span>
-            </label>
-            <input
-              id="whats-new-url"
-              type="url"
-              className={`input input-bordered ${validationErrors.whatsNewUrl ? "input-error" : ""}`}
-              value={settings?.General.whatsNewUrl}
-              onChange={(e) => handleLocalChange("whatsNewUrl", e.target.value)}
-              title="Enter What's New URL"
-              placeholder="Enter What's New URL"
-            />
-            {validationErrors.whatsNewUrl && <span className="text-error text-sm mt-1">{validationErrors.whatsNewUrl}</span>}
-          </div>
+          <URLInput label="What's New URL" value={settings?.General.whatsNewUrl || ""} onChange={(e) => handleLocalChange("whatsNewUrl", e.target.value)} error={validationErrors.whatsNewUrl} />
 
-          <div className="form-control">
-            <label className="label" htmlFor="terms-url">
-              <span className="label-text">Terms URL</span>
-            </label>
-            <input
-              id="terms-url"
-              type="url"
-              className={`input input-bordered ${validationErrors.termsUrl ? "input-error" : ""}`}
-              value={settings?.General.termsUrl}
-              onChange={(e) => handleLocalChange("termsUrl", e.target.value)}
-              title="Enter Terms URL"
-              placeholder="Enter Terms URL"
-            />
-            {validationErrors.termsUrl && <span className="text-error text-sm mt-1">{validationErrors.termsUrl}</span>}
-          </div>
+          <URLInput label="Terms URL" value={settings?.General.termsUrl || ""} onChange={(e) => handleLocalChange("termsUrl", e.target.value)} error={validationErrors.termsUrl} />
         </div>
       </CollapsiblePanel>
     </div>
