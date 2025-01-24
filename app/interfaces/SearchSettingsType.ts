@@ -1,7 +1,9 @@
 interface SearchSettings {
-  placeHolder: string;
-  hideTypes: boolean;
-  defaultSearchType: {
+  hideSearch?: boolean;
+  placeHolder?: string;
+  hideTypes?: boolean;
+  municipality: string;
+  defaultSearchType?: {
     label: string;
     value: string;
   };

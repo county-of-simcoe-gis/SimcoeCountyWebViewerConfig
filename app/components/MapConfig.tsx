@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
+import DebugView from "./DebugView";
 
 interface MapConfigProps {
   mapConfig: MapConfigType;
@@ -61,6 +62,8 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
           Publish
         </button>
       </div>
+
+      <DebugView />
     </div>
   );
 };

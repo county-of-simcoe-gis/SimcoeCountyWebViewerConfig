@@ -1,5 +1,5 @@
 interface ReportSettings {
-  hideReports: boolean;
+  hideReports?: boolean;
 }
 
 export type ReportSettingsType = ReportSettings;

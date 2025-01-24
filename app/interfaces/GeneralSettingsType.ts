@@ -2,7 +2,6 @@ interface GeneralSettings {
   favicon?: string;
   title?: string;
   defaultZoom?: number;
-  municipality?: string;
   viewerMode?: "basic" | "advanced";
   centerCoords?: [number, number];
   showHelpButtonInsteadOfFeedback?: boolean;

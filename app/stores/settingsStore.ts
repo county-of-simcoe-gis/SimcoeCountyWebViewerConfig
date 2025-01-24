@@ -12,6 +12,7 @@ interface SettingsStore {
   versions: tbl_map_settings_json[];
   selectedVersion: tbl_map_settings_json | null;
   settings: SettingsType | null;
+  unalteredVersion: tbl_map_settings_json | null;
   // Actions
   setSearchCategories: (categories: string[] | []) => void;
   setDefaultTemplate: (config: SettingsType | null) => void;
@@ -19,6 +20,7 @@ interface SettingsStore {
   setVersions: (versions: tbl_map_settings_json[]) => void;
   setSelectedVersion: (version: tbl_map_settings_json | null) => void;
   setSettings: (settings: SettingsType | null) => void;
+  setUnalteredVersion: (version: tbl_map_settings_json | null) => void;
   // Async Actions
   fetchSearchCategories: () => Promise<void>;
   fetchDefaultTemplate: () => Promise<void>;
@@ -48,6 +50,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   versions: [],
   selectedVersion: null,
   settings: null,
+  unalteredVersion: null,
 
   // Basic setters
   setSearchCategories: (categories) => set({ searchCategories: categories }),
@@ -56,6 +59,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   setVersions: (versions) => set({ versions }),
   setSelectedVersion: (version) => set({ selectedVersion: version }),
   setSettings: (settings) => set({ settings: settings }),
+  setUnalteredVersion: (version) => set({ unalteredVersion: version }),
   fetchSearchCategories: async () => {
     const searchTypeApi = `https://opengis.simcoe.ca/api_v2/public/search/types`;
     try {
@@ -97,7 +101,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       // Select active version by default
       const activeVersion = response.data.find((v: tbl_map_settings_json) => v.active);
       if (activeVersion) {
-        set({ selectedVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) }, settings: get().JSONToObject(JSON.parse(activeVersion.json)) });
+        set({
+          selectedVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) },
+          unalteredVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) },
+          settings: get().JSONToObject(JSON.parse(activeVersion.json)),
+        });
       }
     } catch (error) {
       console.error("Error fetching versions:", error);
@@ -135,7 +143,12 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   selectVersion: async (version: tbl_map_settings_json) => {
     try {
-      set({ selectedVersion: { ...version, json: JSON.parse(version.json) }, settings: get().JSONToObject(JSON.parse(version.json)) });
+      const parsedJson = JSON.parse(version.json);
+      set({
+        selectedVersion: { ...version, json: parsedJson },
+        settings: get().JSONToObject(parsedJson),
+        unalteredVersion: { ...version, json: parsedJson },
+      });
     } catch (error) {
       console.error("Error selecting version:", error);
     }
@@ -197,17 +210,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       return {
         General: {
           favicon: parsed.favicon,
-          name: parsed.name,
-          title: parsed.title,
+          title: parsed.title || parsed.name,
+          allowIdentifyExport: parsed.allowIdentifyExport,
           headerLogoImageName: parsed.headerLogoImageName,
-          printLogo: parsed.printLogo,
-          municipality: parsed.municipality,
           viewerMode: parsed.viewerMode,
-          default_toc_style: parsed.default_toc_style,
-          default_group: parsed.default_group,
-          default_tool: parsed.default_tool,
-          default_theme: parsed.default_theme,
-          tocType: parsed.tocType,
           showWhatsNewPopupOnStartup: parsed.showWhatsNewPopupOnStartup,
           whatsNewUrl: parsed.whatsNewUrl,
           showTermsOnStartup: parsed.showTermsOnStartup,
@@ -223,7 +229,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           feedback_contact: parsed.feedback_contact,
           feedbackUrl: parsed.feedbackUrl,
           centerCoords: (parsed.centerCoords || parsed.center?.split(","))?.map(Number).filter((n) => !isNaN(n)),
-          extent: parsed.extent,
           maxZoom: parsed.maxZoom,
           controls: {
             rotate: parsed.controls?.rotate ?? false,
@@ -250,13 +255,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         },
         Layers: {
           hideLayers: parsed.mainSidebarItems?.hideLayers,
-          tocType: parsed.mainSidebarItems?.tocType,
+          tocType: parsed.default_toc_style,
+          defaultGroup: parsed.default_group,
           sources: parsed.sources,
-          toc: {
-            sources: parsed.mainSidebarItems?.toc?.sources || [],
-          },
+          helpLink: parsed.toc?.helpLink,
         },
         Search: {
+          municipality: parsed.municipality,
           placeHolder: parsed.search?.placeHolder || "",
           hideTypes: parsed.search?.hideTypes || false,
           defaultSearchType: {
@@ -270,11 +275,22 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           tools: {
             title: parsed.mainSidebarItems?.tools?.title || "",
           },
-          sidebarToolComponents: parsed.sidebarToolComponents || [],
+          sidebarToolComponents:
+            [
+              ...parsed.sidebarToolComponents,
+              {
+                id: 3,
+                name: "Print",
+                componentName: "Print",
+                printLogo: parsed.printLogo,
+                printUrl: parsed.printUrl,
+              },
+            ] || [],
         },
         MyMaps: {
           hideMyMaps: parsed.mainSidebarItems?.hideMyMaps,
-          feature_report: parsed.mainSidebarItems?.feature_report,
+          mailingLabelUsePartnerData: parsed.mailingLabelUsePartnerData,
+          // feature_report: parsed.mainSidebarItems?.feature_report,
           buffer: parsed.mainSidebarItems?.buffer,
           measure: parsed.mainSidebarItems?.measure,
           symbolizer: parsed.mainSidebarItems?.symbolizer,
@@ -317,10 +333,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   ObjectToJSON: (updatedSettings: SettingsType) => {
     try {
       return {
+        // General settings
         favicon: updatedSettings.General.favicon,
         title: updatedSettings.General.title,
         headerLogoImageName: updatedSettings.General.headerLogoImageName,
-        municipality: updatedSettings.General.municipality,
+        municipality: updatedSettings.Search.municipality,
         viewerMode: updatedSettings.General.viewerMode,
         showWhatsNewPopupOnStartup: updatedSettings.General.showWhatsNewPopupOnStartup,
         whatsNewUrl: updatedSettings.General.whatsNewUrl,
@@ -337,27 +354,49 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         feedbackUrl: updatedSettings.General.feedbackUrl,
         centerCoords: updatedSettings.General.centerCoords,
         maxZoom: updatedSettings.General.maxZoom,
+        controls: updatedSettings.General.controls,
+        rightClickMenuVisibility: updatedSettings.General.rightClickMenuVisibility,
+
+        // Search settings
         search: updatedSettings.Search,
+
+        // Basemap settings
+        baseMapServices: {
+          imageryServices: updatedSettings.Basemaps.imageryServices,
+        },
+
+        // Sidebar items
         mainSidebarItems: {
           hideTools: updatedSettings.Tools.hideTools,
           hideThemes: updatedSettings.Themes.hideThemes,
           hideLayers: updatedSettings.Layers.hideLayers,
           hideMyMaps: updatedSettings.MyMaps.hideMyMaps,
           hideReports: updatedSettings.Reports.hideReports,
-          tools: {
-            title: updatedSettings.Tools.tools?.title,
-          },
-          themes: {
-            title: updatedSettings.Themes.themes?.title,
-          },
+          default_tool: updatedSettings.Tools.default_tool,
+          default_theme: updatedSettings.Themes.default_theme,
+          tools: updatedSettings.Tools.tools,
+          themes: updatedSettings.Themes.themes,
         },
-        controls: updatedSettings.General.controls,
-        rightClickMenuVisibility: updatedSettings.General.rightClickMenuVisibility,
-        baseMapServices: updatedSettings.Basemaps,
-        toc: {},
-        sidebarToolComponents: updatedSettings.Tools.sidebarToolComponents || [],
-        sidebarThemeComponents: updatedSettings.Themes.sidebarThemeComponents || [],
-      };
+
+        // Components
+        sidebarToolComponents: updatedSettings.Tools.sidebarToolComponents,
+        sidebarThemeComponents: updatedSettings.Themes.sidebarThemeComponents,
+
+        // Layer settings
+        default_toc_style: updatedSettings.Layers.tocType,
+        default_group: updatedSettings.Layers.defaultGroup,
+        sources: updatedSettings.Layers.sources,
+        toc: {
+          helpLink: updatedSettings.Layers.toc?.helpLink,
+        },
+
+        // Security settings
+        security: {
+          is_secured: updatedSettings.Security.is_secured,
+          allowed_roles: updatedSettings.Security.allowed_roles,
+          editor_roles: updatedSettings.Security.editor_roles,
+        },
+      } as Record<string, unknown>;
     } catch (error) {
       console.error("Error converting SettingsType to JSON:", error);
       return {};

@@ -1,7 +1,7 @@
 interface MyMapSettings {
   hideMyMaps: boolean;
 
-  feature_report: boolean;
+  // feature_report: boolean;
   buffer: boolean;
   measure: boolean;
   symbolizer: boolean;
@@ -14,6 +14,7 @@ interface MyMapSettings {
   export_geojson: boolean;
   report_problem: boolean;
   identify: boolean;
+  mailingLabelUsePartnerData: true;
 }
 
 export type MyMapSettingsType = MyMapSettings;

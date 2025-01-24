@@ -18,6 +18,8 @@ interface LayerSource {
   index?: number;
   projection?: string;
   urlType?: string;
+  useRedFolder?: boolean;
+  descriptionOverride?: string;
 }
 
 export type LayerSourceType = LayerSource;

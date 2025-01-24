@@ -1,3 +1,4 @@
+import { ToolPrintType } from "./ToolPrintType";
 import { ToolType } from "./ToolType";
 interface ToolSettings {
   hideTools: boolean;
@@ -5,7 +6,7 @@ interface ToolSettings {
   tools?: {
     title: string;
   };
-  sidebarToolComponents?: ToolType[];
+  sidebarToolComponents?: ToolType[] | ToolPrintType[];
 }
 
 export type ToolSettingsType = ToolSettings;
