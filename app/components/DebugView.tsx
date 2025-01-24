@@ -309,7 +309,7 @@ const DebugView: React.FC = () => {
           <div className="mb-2">
             <input type="text" value={currentSelection} onChange={(e) => setCurrentSelection(e.target.value)} placeholder="Search text..." className="input input-bordered input-sm w-full" />
           </div>
-          <div className="grid grid-cols-3 gap-2 mb-4 resize-y overflow-hidden" style={{ minHeight: "8rem" }}>
+          <div className="grid grid-cols-3 gap-2 mb-4" style={{ minHeight: "8rem" }}>
             <div className="p-2 bg-base-300 rounded">
               <div className="font-bold mb-1 flex justify-between items-center">
                 <span>Original Record:</span>
