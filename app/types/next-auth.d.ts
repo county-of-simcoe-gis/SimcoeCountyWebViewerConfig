@@ -1,12 +1,20 @@
-import "next-auth";
+// next-auth.d.ts
+import NextAuth, { DefaultSession, DefaultUser, Profile as DefaultProfile } from "next-auth";
 
 declare module "next-auth" {
   interface Session {
     user: {
-      name?: string | null;
-      email?: string | null;
-      image?: string | null;
+      roles: string[];
       locations?: string[];
-    };
+    } & DefaultSession["user"];
+  }
+
+  interface User extends DefaultUser {
+    roles: string[];
+    locations?: string[];
+  }
+
+  interface Profile extends DefaultProfile {
+    groups: string[];
   }
 }
