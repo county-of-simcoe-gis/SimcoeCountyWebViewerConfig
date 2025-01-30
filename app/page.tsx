@@ -140,7 +140,10 @@ export default function Page() {
                     <Link href={`/mapconfig/${mapConfig.id}`} className="btn btn-sm">
                       Edit
                     </Link>
-                    <button onClick={() => window.open(`https://${mapConfig.is_secured ? "opengis2" : "opengis"}.simcoe.ca?MAP_ID=${mapConfig.id}`, "_blank")} className="btn btn-sm">
+                    <button
+                      onClick={() => window.open(`https://${mapConfig.is_secured ? "giswebdev.simcoe.ca/secure" : "giswebdev.simcoe.ca"}?MAP_ID=${mapConfig.map_name}`, "_blank")}
+                      className="btn btn-sm"
+                    >
                       Preview
                     </button>
                     <button onClick={() => navigator.clipboard.writeText(JSON.stringify(mapConfig))} className="btn btn-sm">
