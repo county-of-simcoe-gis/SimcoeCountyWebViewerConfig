@@ -13,6 +13,7 @@ interface SettingsStore {
   selectedVersion: tbl_map_settings_json | null;
   settings: SettingsType | null;
   unalteredVersion: tbl_map_settings_json | null;
+  hasChanges: () => boolean;
   // Actions
   setSearchCategories: (categories: string[] | []) => void;
   setDefaultTemplate: (config: SettingsType | null) => void;
@@ -51,7 +52,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   selectedVersion: null,
   settings: null,
   unalteredVersion: null,
-
   // Basic setters
   setSearchCategories: (categories) => set({ searchCategories: categories }),
   setDefaultTemplate: (config) => set({ defaultTemplate: config }),
@@ -275,23 +275,26 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           tools: {
             title: parsed.mainSidebarItems?.tools?.title || "",
           },
-          sidebarToolComponents:
-            (parsed.sidebarToolComponents ? [
-              ...parsed.sidebarToolComponents,
-              {
-                id: 3,
-                name: "Print",
-                componentName: "Print",
-                printLogo: parsed.printLogo,
-                printUrl: parsed.printUrl,
-              },
-            ] : [{
-              id: 3,
-              name: "Print",
-              componentName: "Print",
-              printLogo: parsed.printLogo,
-              printUrl: parsed.printUrl,
-            }]),
+          sidebarToolComponents: parsed.sidebarToolComponents
+            ? [
+                ...parsed.sidebarToolComponents,
+                {
+                  id: 3,
+                  name: "Print",
+                  componentName: "Print",
+                  printLogo: parsed.printLogo,
+                  printUrl: parsed.printUrl,
+                },
+              ]
+            : [
+                {
+                  id: 3,
+                  name: "Print",
+                  componentName: "Print",
+                  printLogo: parsed.printLogo,
+                  printUrl: parsed.printUrl,
+                },
+              ],
         },
         MyMaps: {
           hideMyMaps: parsed.mainSidebarItems?.hideMyMaps,
@@ -434,5 +437,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({
       settings: parsedSettings,
     });
+  },
+
+  hasChanges: () => {
+    const { selectedVersion, unalteredVersion } = get();
+    if (!selectedVersion || !unalteredVersion) return false;
+    return JSON.stringify(selectedVersion.json) !== JSON.stringify(unalteredVersion.json);
   },
 }));

@@ -8,7 +8,7 @@ interface MapConfigProps {
 }
 
 const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
-  const { selectedVersion, saveVersion, deleteMap, publishVersion } = useSettingsStore();
+  const { selectedVersion, saveVersion, deleteMap, publishVersion, hasChanges } = useSettingsStore();
 
   const [editableConfig, setEditableConfig] = useState({
     name: mapConfig.map_name,
@@ -27,13 +27,18 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
   const handleSaveDraft = async () => {
     saveVersion();
   };
-
   const handleDeleteMap = async () => {
     deleteMap();
   };
-
   const handlePublish = async () => {
     if (selectedVersion?.id) publishVersion(selectedVersion.id);
+  };
+
+  const handlePreview = () => {
+    const baseUrl = `https://${mapConfig.is_secured ? "giswebdev.simcoe.ca/secure" : "giswebdev.simcoe.ca"}`;
+    const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
+
+    window.open(`${baseUrl}?MAP_ID=${mapConfig.map_name}${versionParam}`, "_blank");
   };
 
   return (
@@ -52,15 +57,33 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig }) => {
       )}
 
       <div className="flex space-x-2 mt-4">
-        <button className="btn btn-primary" onClick={handleSaveDraft}>
-          Save Draft
-        </button>
+        <div className={!hasChanges() ? "tooltip tooltip-primary" : ""} data-tip={!hasChanges() ? "No changes to save" : ""}>
+          <button className="btn btn-primary" onClick={handleSaveDraft} disabled={!hasChanges()}>
+            Save Draft
+          </button>
+        </div>
         <button className="btn btn-error" onClick={handleDeleteMap}>
           Delete Map
         </button>
-        <button className="btn btn-success" onClick={handlePublish} disabled={selectedVersion?.id === null || selectedVersion?.active}>
-          Publish
-        </button>
+        <div
+          className={selectedVersion?.id === null || selectedVersion?.active || hasChanges() ? "tooltip tooltip-success" : ""}
+          data-tip={
+            selectedVersion?.active ? "This version is already published" : selectedVersion?.id === null ? "Save changes before publishing" : hasChanges() ? "Save changes before publishing" : ""
+          }
+        >
+          <button className="btn btn-success" onClick={handlePublish} disabled={selectedVersion?.id === null || selectedVersion?.active || hasChanges()}>
+            Publish
+          </button>
+        </div>
+
+        <div
+          className={hasChanges() || !selectedVersion?.id ? "tooltip tooltip-info" : ""}
+          data-tip={hasChanges() ? "Save changes before previewing" : !selectedVersion?.id ? "No version to preview" : ""}
+        >
+          <button className="btn btn-info" onClick={handlePreview} disabled={hasChanges() || !selectedVersion?.id}>
+            Preview
+          </button>
+        </div>
       </div>
 
       <DebugView />
