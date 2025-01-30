@@ -26,7 +26,7 @@ export const authOptions: NextAuthOptions = {
     maxAge: 30 * 24 * 60 * 60,
   },
   callbacks: {
-    jwt: async ({ token, user, account, profile }) => {
+    jwt: async ({ token, user, account, profile }) => { // eslint-disable-line @typescript-eslint/no-unused-vars
       if (account && account.access_token) {
         // console.log("account", account);
         // console.log("token", token);
@@ -44,7 +44,7 @@ export const authOptions: NextAuthOptions = {
         return { ...token, roles: authorization.roles, locations: authorization.locations };
       } else return token;
     },
-    session: async ({ session, user, token }) => {
+    session: async ({ session, user, token }) => { // eslint-disable-line @typescript-eslint/no-unused-vars
       return { ...session, user: { ...session.user, roles: token.roles, locations: token.locations } };
     },
   },

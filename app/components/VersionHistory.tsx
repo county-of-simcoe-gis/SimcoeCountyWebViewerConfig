@@ -2,8 +2,13 @@ import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { tbl_map_settings_json } from "@prisma/client";
 
-const VersionHistory: React.FC = () => {
-  const { versions, selectVersion, publishVersion } = useSettingsStore();
+interface VersionHistoryProps {
+  versions: tbl_map_settings_json[];
+  onSelect: (version: tbl_map_settings_json) => Promise<void>;
+}
+
+const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) => {
+  const { selectVersion, publishVersion } = useSettingsStore();
   const [currentPage, setCurrentPage] = React.useState(1);
   const [itemsPerPage, setItemsPerPage] = React.useState(10);
 
@@ -12,7 +17,7 @@ const VersionHistory: React.FC = () => {
   const currentVersions = versions.slice(indexOfFirstVersion, indexOfLastVersion);
 
   const handlePublishVersion = (version: tbl_map_settings_json) => {
-    selectVersion(version);
+    onSelect(version);
     publishVersion(version.id);
   };
 

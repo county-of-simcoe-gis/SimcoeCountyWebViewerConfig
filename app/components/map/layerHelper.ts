@@ -1,13 +1,15 @@
 import axios from "axios";
 import { stylefunction } from "ol-mapbox-style";
 import Collection from "ol/Collection";
-import { FeatureLike } from "ol/Feature";
+import Feature from "ol/Feature";
+import { FeatureLike } from "ol/Feature"; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { Geometry } from "ol/geom";
 import { MVT, WMTSCapabilities } from "ol/format.js";
 import { Image as ImageLayer, Group as LayerGroup } from "ol/layer";
 import TileLayer from "ol/layer/Tile";
 import VectorLayer from "ol/layer/Vector";
 import VectorTileLayer from "ol/layer/VectorTile";
-import RenderFeature from "ol/render/Feature";
+import RenderFeature from "ol/render/Feature"; // eslint-disable-line @typescript-eslint/no-unused-vars
 import Cluster from "ol/source/Cluster";
 import ImageWMS from "ol/source/ImageWMS";
 import OSM from "ol/source/OSM";
@@ -22,7 +24,12 @@ interface StyleCache {
   [key: number]: Style;
 }
 
-export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | TileLayer<XYZ | WMTS | OSM> | Promise<TileLayer<WMTS | OSM>> | VectorTileLayer<RenderFeature> | LayerGroup => {
+interface MapboxGLStyle {
+  sprite: string;
+  // Add other properties if needed
+}
+
+export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | TileLayer<XYZ | WMTS | OSM> | Promise<TileLayer<WMTS | OSM>> | VectorTileLayer | LayerGroup => {
   switch (layerConfig.sourceType) {
     case "XYZ":
       const xyzTileLayer = new TileLayer({
@@ -36,7 +43,7 @@ export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | Ti
       xyzTileLayer.set("type", layerConfig.group || "children");
       return xyzTileLayer;
     case "WMTS":
-      var parser = new WMTSCapabilities();
+      const parser = new WMTSCapabilities();
       const fetchCapabilities = axios
         .get(layerConfig.url)
         .then((response) => response.data)
@@ -77,13 +84,13 @@ export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | Ti
       return imageLayer;
 
     case "VectorTile":
-      let rootPath = layerConfig.rootPath !== undefined ? layerConfig.rootPath : null;
-      let spritePath = layerConfig.spritePath !== undefined ? layerConfig.spritePath : null;
-      let pngPath = layerConfig.pngPath !== undefined ? layerConfig.pngPath : null;
-      let minZoom = layerConfig.minZoom !== undefined ? layerConfig.minZoom : null;
-      let maxZoom = layerConfig.maxZoom !== undefined ? layerConfig.maxZoom : null;
+      const rootPath = layerConfig.rootPath !== undefined ? layerConfig.rootPath : null;
+      const spritePath = layerConfig.spritePath !== undefined ? layerConfig.spritePath : null;
+      const pngPath = layerConfig.pngPath !== undefined ? layerConfig.pngPath : null;
+      const minZoom = layerConfig.minZoom !== undefined ? layerConfig.minZoom : null;
+      const maxZoom = layerConfig.maxZoom !== undefined ? layerConfig.maxZoom : null;
 
-      let vectorTileLayer = new VectorTileLayer({
+      const vectorTileLayer = new VectorTileLayer({
         source: new VectorTileSource({
           format: new MVT(),
           url: layerConfig.url + "/tile/{z}/{y}/{x}.pbf",
@@ -96,25 +103,26 @@ export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | Ti
       });
       vectorTileLayer.set("title", layerConfig.layerName);
       vectorTileLayer.set("type", layerConfig.group || "children");
-      rootPath = rootPath || layerConfig.url + "/resources/styles/root.json";
-      axios
-        .get(rootPath)
-        .then((response) => response.data)
-        .then((glStyle: any) => {
-          axios
-            .get(spritePath || `${glStyle.sprite}.json`)
-            .then((response) => response.data)
-            .then((spriteData: any) => {
-              stylefunction(vectorTileLayer, glStyle, "esri", undefined, spriteData, pngPath || `${glStyle.sprite}.png`);
-            });
-        });
+      if (rootPath) {
+        axios
+          .get(rootPath)
+          .then((response) => response.data)
+          .then((glStyle: MapboxGLStyle) => {
+            axios
+              .get(spritePath || `${glStyle.sprite}.json`)
+              .then((response) => response.data)
+              .then((spriteData: Record<string, unknown>) => {
+                stylefunction(vectorTileLayer, glStyle, "esri", undefined, spriteData, pngPath || `${glStyle.sprite}.png`);
+              });
+          });
+      }
 
       return vectorTileLayer;
 
     case "LayerGroup":
       const layers = layerConfig.layers || [];
       const layerGroup = new LayerGroup({
-        // @ts-ignore
+        // @ts-expect-error createLayer returns a union type that Collection has trouble inferring
         layers: new Collection(layers.map((layer: LayerConfig) => createLayer(layer)).filter(Boolean)) || [],
         visible: layerConfig.visible,
       });
@@ -144,7 +152,7 @@ export const createPointLayer = (pointSource: VectorSource) => {
       source: pointSource,
     }),
     style: (feature: FeatureLike): Style => {
-      const clusterFeature = feature as any;
+      const clusterFeature = feature as Feature<Geometry>;
       const size = clusterFeature.get("features").length;
 
       if (size === 1) {

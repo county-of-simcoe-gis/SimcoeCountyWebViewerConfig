@@ -11,7 +11,8 @@ const SecuritySettings: React.FC = () => {
 
   // Handle change in input fields
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value, type } = e.target;
+    const checked = (e.target as HTMLInputElement).checked;
     setSettings((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,

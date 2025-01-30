@@ -3,11 +3,9 @@ import MapComponent from "@/components/map/MapComponent";
 import URLInput from "@/components/URLInput";
 import { GeneralSettingsType } from "@/interfaces/GeneralSettingsType";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
-import { useGlobalStore } from "@/stores/globalStore";
 import { useModalStore } from "@/stores/modalStore";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { useSession } from "next-auth/react";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { FaMapMarkedAlt } from "react-icons/fa";
 
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
@@ -16,32 +14,9 @@ type ControlKey = "rotate" | "fullScreen" | "zoomInOut" | "currentLocation" | "z
 
 const GeneralSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
-  const { data: session } = useSession();
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   const { setChildren, setIsOpen } = useModalStore();
-  const { municipalities, fetchMunicipalities } = useGlobalStore();
-
-  useEffect(() => {
-    if (municipalities.length === 0) {
-      fetchMunicipalities();
-    } else {
-      if (!settings?.General.municipality && session?.user?.locations?.length) {
-        const userLocation = session.user.locations[0];
-        const matchingMunicipality = municipalities.find((muni) => muni.name === userLocation);
-
-        if (matchingMunicipality) {
-          handleChange({
-            ...settings!,
-            General: {
-              ...settings?.General,
-              municipality: matchingMunicipality.name,
-            },
-          });
-        }
-      }
-    }
-  }, [fetchMunicipalities, municipalities.length]);
 
   const validateSettings = (updatedSettings: GeneralSettingsType) => {
     const validationResult = generalSettingsSchema.safeParse(updatedSettings);
@@ -134,27 +109,6 @@ const GeneralSettings: React.FC = () => {
               placeholder="Enter title"
             />
             {validationErrors.title && <span className="text-error text-sm mt-1">{validationErrors.title}</span>}
-          </div>
-
-          <div className="form-control">
-            <label className="label" htmlFor="municipality-select">
-              <span className="label-text">Municipality</span>
-            </label>
-            <select
-              id="municipality-select"
-              className={`select select-bordered w-full ${validationErrors.municipality ? "input-error" : ""}`}
-              value={settings?.General.municipality}
-              onChange={(e) => handleLocalChange("municipality", e.target.value)}
-              title="Select a municipality"
-            >
-              <option value="">Select a municipality</option>
-              {municipalities.map((muni) => (
-                <option key={muni.name} value={muni.name}>
-                  {muni.name}
-                </option>
-              ))}
-            </select>
-            {validationErrors.municipality && <span className="text-error text-sm mt-1">{validationErrors.municipality}</span>}
           </div>
 
           <URLInput

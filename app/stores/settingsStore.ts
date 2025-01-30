@@ -200,12 +200,12 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   // New utility functions
   JSONToObject: (jsonString: string) => {
     try {
-      let parsed: any = {};
+      let parsed: any = {}; // eslint-disable-line @typescript-eslint/no-explicit-any
       // Check if jsonString is of type string
       if (typeof jsonString !== "string") {
         parsed = jsonString;
       } else {
-        parsed = JSON.parse(jsonString) as any;
+        parsed = JSON.parse(jsonString) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
       }
       return {
         General: {
@@ -228,7 +228,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           helpUrl: parsed.helpUrl,
           feedback_contact: parsed.feedback_contact,
           feedbackUrl: parsed.feedbackUrl,
-          centerCoords: (parsed.centerCoords || parsed.center?.split(","))?.map(Number).filter((n) => !isNaN(n)),
+          centerCoords: (parsed.centerCoords || parsed.center?.split(","))?.map(Number).filter((n: number) => !isNaN(n)), // eslint-disable-line @typescript-eslint/no-explicit-any
           maxZoom: parsed.maxZoom,
           controls: {
             rotate: parsed.controls?.rotate ?? false,
@@ -276,7 +276,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
             title: parsed.mainSidebarItems?.tools?.title || "",
           },
           sidebarToolComponents:
-            [
+            (parsed.sidebarToolComponents ? [
               ...parsed.sidebarToolComponents,
               {
                 id: 3,
@@ -285,7 +285,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
                 printLogo: parsed.printLogo,
                 printUrl: parsed.printUrl,
               },
-            ] || [],
+            ] : [{
+              id: 3,
+              name: "Print",
+              componentName: "Print",
+              printLogo: parsed.printLogo,
+              printUrl: parsed.printUrl,
+            }]),
         },
         MyMaps: {
           hideMyMaps: parsed.mainSidebarItems?.hideMyMaps,

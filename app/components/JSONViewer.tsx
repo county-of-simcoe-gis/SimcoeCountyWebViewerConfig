@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { MapConfigType } from "@/interfaces/MapConfig";
-import { v4 as uuidv4 } from "uuid";
 
 interface JSONViewerProps {
-  json: MapConfigType;
+  json: string;
 }
+
+type JSONValue = string | number | boolean | null | JSONValue[] | { [key: string]: JSONValue };
 
 const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
   const [jsonData, setJsonData] = useState(json);
@@ -13,7 +13,7 @@ const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
     setJsonData(json);
   }, [json]);
 
-  const renderValue = (value: any, level: number = 0): JSX.Element => {
+  const renderValue = (value: JSONValue, level: number = 0): JSX.Element => {
     const indentStyle = { marginLeft: `${level * 20}px` };
 
     if (Array.isArray(value)) {

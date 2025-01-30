@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { ReportSettingsType } from "../interfaces/ReportSettingsType";
 interface ReportsSettingsProps {
   settings: ReportSettingsType;

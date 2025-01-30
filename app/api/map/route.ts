@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     console.log("Error fetching map configs:", error);
-    return NextResponse.json({ message: "Internal server error", error: (error as any).message }, { status: 500 });
+    return NextResponse.json({ message: "Internal server error", error: (error as unknown as Error).message }, { status: 500 });
   }
 }
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     const userLocations = token.locations as string[];
 
     // Create roles string from user locations and ensure COUNTY OF SIMCOE is included
-    let roles = [...userLocations];
+    const roles = [...userLocations];
     if (!roles.includes("COUNTY OF SIMCOE")) {
       roles.push("COUNTY OF SIMCOE");
     }
@@ -76,7 +76,8 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    console.error("Error saving map config:", (error as any).message);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error saving map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

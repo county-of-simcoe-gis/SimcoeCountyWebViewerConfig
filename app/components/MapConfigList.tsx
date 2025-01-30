@@ -17,7 +17,7 @@ export default function MapConfigList() {
   }, []);
 
   // Sort mapConfigs by id
-  const sortedMapConfigs = [...mapConfigs].sort((a, b) => a.id - b.id);
+  const sortedMapConfigs = [...mapConfigs].sort((a, b) => Number(a.id) - Number(b.id));
 
   return (
     <div>

@@ -35,8 +35,9 @@ export async function GET(req: NextRequest, { params }: Params) {
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error fetching map config:", (error as any).message, error);
-    return NextResponse.json({ message: "Internal server error", error: (error as any).message }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error fetching map config:", errorMessage, error);
+    return NextResponse.json({ message: "Internal server error", error: errorMessage }, { status: 500 });
   }
 }
 
@@ -69,7 +70,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error updating map config:", (error as any).message);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error updating map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -92,7 +94,8 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error deleting map config:", (error as any).message);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error deleting map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

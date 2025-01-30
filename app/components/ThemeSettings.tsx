@@ -5,7 +5,9 @@ import { ThemeType } from "@/interfaces/ThemeType";
 const ThemeSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
 
-  const handleThemeChange = (index: number, field: keyof ThemeType, value: any) => {
+  // prettier-ignore
+  const handleThemeChange = (index: number, field: keyof ThemeType, value: any) => {// eslint-disable-line @typescript-eslint/no-explicit-any
+
     const newThemeComponents = [...(settings?.Themes.sidebarThemeComponents || [])];
     newThemeComponents[index] = { ...newThemeComponents[index], [field]: value };
 

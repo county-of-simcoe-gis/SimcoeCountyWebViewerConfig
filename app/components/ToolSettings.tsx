@@ -1,17 +1,27 @@
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { SettingsType } from "@/interfaces/SettingsType";
 
 const ToolSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
 
-  const handleToolChange = (field: string, value: any) => {
-    const updatedSettings = {
+  const handleToolChange = (field: string, value: string | boolean) => {
+    const updatedSettings: SettingsType = {
       ...settings!,
       Tools: {
-        ...settings?.Tools,
+        ...settings!.Tools,
+        hideTools: field === "hideTools" ? (value as boolean) : settings!.Tools.hideTools ?? false,
         [field]: value,
       },
-    };
+      General: settings!.General,
+      Layers: settings!.Layers,
+      Search: settings!.Search,
+      MyMaps: settings!.MyMaps,
+      Themes: settings!.Themes,
+      Reports: settings!.Reports,
+      Basemaps: settings!.Basemaps,
+      Security: settings!.Security,
+    } as SettingsType;
     handleChange(updatedSettings);
   };
 
@@ -28,7 +38,7 @@ const ToolSettings: React.FC = () => {
         ...settings?.Tools,
         sidebarToolComponents: updatedComponents,
       },
-    };
+    } as SettingsType;
     handleChange(updatedSettings);
   };
 

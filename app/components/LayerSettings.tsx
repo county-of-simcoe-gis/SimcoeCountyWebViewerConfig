@@ -14,6 +14,7 @@ const LayerSettings: React.FC = () => {
       Layers: {
         ...settings?.Layers,
         [name]: checked,
+        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
   };
@@ -24,6 +25,7 @@ const LayerSettings: React.FC = () => {
       Layers: {
         ...settings?.Layers,
         tocType: e.target.value as "FOLDER" | "LIST",
+        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
   };
@@ -34,6 +36,7 @@ const LayerSettings: React.FC = () => {
       Layers: {
         ...settings?.Layers,
         sources: [...(settings?.Layers?.sources || []), newSource],
+        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
   };
@@ -49,7 +52,8 @@ const LayerSettings: React.FC = () => {
       ...settings!,
       Layers: {
         ...settings?.Layers,
-        sources: settings?.Layers?.sources?.map((source) => (source === editingSource ? updatedSource : source)),
+        sources: settings?.Layers?.sources?.map((source) => (source === editingSource ? updatedSource : source)) ?? [],
+        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
     setEditingSource(null);
@@ -60,7 +64,8 @@ const LayerSettings: React.FC = () => {
       ...settings!,
       Layers: {
         ...settings?.Layers,
-        sources: settings?.Layers?.sources?.filter((_, i) => i !== index),
+        sources: settings?.Layers?.sources?.filter((_, i) => i !== index) ?? [],
+        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
   };
@@ -77,14 +82,14 @@ const LayerSettings: React.FC = () => {
               <label className="label">
                 <span className="label-text">Hide Layers</span>
               </label>
-              <input type="checkbox" name="hideLayers" checked={settings?.Layers?.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" />
+              <input type="checkbox" name="hideLayers" checked={settings?.Layers?.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" aria-label="Hide layers toggle" />
             </div>
 
             <div className="form-control">
               <label className="label">
                 <span className="label-text">Table of Contents Type</span>
               </label>
-              <select name="tocType" value={settings?.Layers?.tocType} onChange={handleTocTypeChange} className="select select-bordered w-full">
+              <select name="tocType" value={settings?.Layers?.tocType} onChange={handleTocTypeChange} className="select select-bordered w-full" aria-label="Table of contents type selector">
                 <option value="FOLDER">Folder</option>
                 <option value="LIST">List</option>
               </select>

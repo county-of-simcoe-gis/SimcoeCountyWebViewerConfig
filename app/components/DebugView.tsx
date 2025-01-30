@@ -1,302 +1,303 @@
-import React, { useState, useRef, useEffect } from "react";
-import { useSettingsStore } from "@/stores/settingsStore";
-import { TbLink, TbUnlink } from "react-icons/tb";
+import React, { useState, useRef, useEffect } from "react"; // eslint-disable-line @typescript-eslint/no-unused-vars
+// import { useSettingsStore } from "@/stores/settingsStore";
+// import { TbLink, TbUnlink } from "react-icons/tb";
 
 const DebugView: React.FC = () => {
-  const { selectedVersion, settings, unalteredVersion } = useSettingsStore();
+  // const { selectedVersion, settings, unalteredVersion } = useSettingsStore();
   const [showDebug, setShowDebug] = useState(false);
-  const [textareaHeight, setTextareaHeight] = useState("12rem");
-  const [scrollLocks, setScrollLocks] = useState([false, false, false]);
-  const [selections, setSelections] = useState([
-    { text: "", start: 0, end: 0 },
-    { text: "", start: 0, end: 0 },
-    { text: "", start: 0, end: 0 },
-  ]);
-  const [visibleLines, setVisibleLines] = useState([
-    { start: 1, end: 20 },
-    { start: 1, end: 20 },
-    { start: 1, end: 20 },
-  ]);
-  const [highlights, setHighlights] = useState([
-    { start: -1, end: -1 },
-    { start: -1, end: -1 },
-    { start: -1, end: -1 },
-  ]);
-  const [currentSelection, setCurrentSelection] = useState("");
-  const [selectedLines, setSelectedLines] = useState<number[]>([0, 0, 0]);
+  // const [textareaHeight, setTextareaHeight] = useState("12rem");
+  // const [scrollLocks, setScrollLocks] = useState([false, false, false]);
+  // const [selections, setSelections] = useState([
+  //   { text: "", start: 0, end: 0 },
+  //   { text: "", start: 0, end: 0 },
+  //   { text: "", start: 0, end: 0 },
+  // ]);
+  // const [visibleLines, setVisibleLines] = useState([
+  //   { start: 1, end: 20 },
+  //   { start: 1, end: 20 },
+  //   { start: 1, end: 20 },
+  // ]);
+  // const [highlights, setHighlights] = useState([
+  //   { start: -1, end: -1 },
+  //   { start: -1, end: -1 },
+  //   { start: -1, end: -1 },
+  // ]);
+  // const [currentSelection, setCurrentSelection] = useState("");
+  // const [selectedLines, setSelectedLines] = useState<number[]>([0, 0, 0]);
 
-  const textareaRefs = [useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null)];
-  const resizeObserverRef = useRef<ResizeObserver | null>(null);
-  const selectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // const textareaRefs = [useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null)];
+  // const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  // const selectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (showDebug) {
-      resizeObserverRef.current = new ResizeObserver((entries) => {
-        const height = entries[0].target.offsetHeight;
-        setTextareaHeight(`${height}px`);
-      });
+  // useEffect(() => {
+  //   if (showDebug) {
+  //     resizeObserverRef.current = new ResizeObserver((entries) => {
+  //       // const height = entries[0].target.offsetHeight;
+  //       const height = entries[0].target.clientHeight;
+  //       setTextareaHeight(`${height}px`);
+  //     });
 
-      // Observe all textareas
-      textareaRefs.forEach((ref) => {
-        if (ref.current) {
-          resizeObserverRef.current?.observe(ref.current);
-        }
-      });
+  //     // Observe all textareas
+  //     textareaRefs.forEach((ref) => {
+  //       if (ref.current) {
+  //         resizeObserverRef.current?.observe(ref.current);
+  //       }
+  //     });
 
-      return () => {
-        resizeObserverRef.current?.disconnect();
-        if (selectionTimeoutRef.current) {
-          clearTimeout(selectionTimeoutRef.current);
-        }
-      };
-    }
-  }, [showDebug]);
+  //     return () => {
+  //       resizeObserverRef.current?.disconnect();
+  //       if (selectionTimeoutRef.current) {
+  //         clearTimeout(selectionTimeoutRef.current);
+  //       }
+  //     };
+  //   }
+  // }, [showDebug]);
 
-  useEffect(() => {
-    if (!currentSelection) {
-      setSelectedLines([0, 0, 0]);
-      return;
-    }
+  // useEffect(() => {
+  //   if (!currentSelection) {
+  //     setSelectedLines([0, 0, 0]);
+  //     return;
+  //   }
 
-    const contents = [JSON.stringify(unalteredVersion, null, 2), JSON.stringify(selectedVersion, null, 2), JSON.stringify(settings, null, 2)];
+  //   const contents = [JSON.stringify(unalteredVersion, null, 2), JSON.stringify(selectedVersion, null, 2), JSON.stringify(settings, null, 2)];
 
-    // Update line numbers
-    const newLineNumbers = contents.map((content) => findLineNumber(content, currentSelection));
-    setSelectedLines(newLineNumbers);
+  //   // Update line numbers
+  //   const newLineNumbers = contents.map((content) => findLineNumber(content, currentSelection));
+  //   setSelectedLines(newLineNumbers);
 
-    textareaRefs.forEach((ref, index) => {
-      if (ref.current) {
-        const textarea = ref.current;
-        const text = contents[index];
-        const lines = text.split("\n");
-        const maxLineWidth = String(lines.length).length;
-        const prefixLength = maxLineWidth + 3;
+  //   textareaRefs.forEach((ref, index) => {
+  //     if (ref.current) {
+  //       const textarea = ref.current;
+  //       const text = contents[index];
+  //       const lines = text.split("\n");
+  //       const maxLineWidth = String(lines.length).length;
+  //       const prefixLength = maxLineWidth + 3;
 
-        let currentPos = 0;
-        let selectionStart = -1;
-        let selectionEnd = -1;
+  //       let currentPos = 0;
+  //       let selectionStart = -1;
+  //       let selectionEnd = -1;
 
-        lines.forEach((line) => {
-          const adjustedLine = line.substring(prefixLength);
-          if (adjustedLine.includes(currentSelection)) {
-            const matchIndex = line.indexOf(currentSelection);
-            if (matchIndex !== -1 && selectionStart === -1) {
-              selectionStart = currentPos + matchIndex;
-              selectionEnd = selectionStart + currentSelection.length;
-            }
-          }
-          currentPos += line.length + 1; // +1 for newline
-        });
+  //       lines.forEach((line) => {
+  //         const adjustedLine = line.substring(prefixLength);
+  //         if (adjustedLine.includes(currentSelection)) {
+  //           const matchIndex = line.indexOf(currentSelection);
+  //           if (matchIndex !== -1 && selectionStart === -1) {
+  //             selectionStart = currentPos + matchIndex;
+  //             selectionEnd = selectionStart + currentSelection.length;
+  //           }
+  //         }
+  //         currentPos += line.length + 1; // +1 for newline
+  //       });
 
-        if (selectionStart !== -1 && selectionEnd !== -1) {
-          textarea.setSelectionRange(selectionStart, selectionEnd);
-        }
-      }
-    });
-  }, [currentSelection, unalteredVersion, selectedVersion, settings]);
+  //       if (selectionStart !== -1 && selectionEnd !== -1) {
+  //         textarea.setSelectionRange(selectionStart, selectionEnd);
+  //       }
+  //     }
+  //   });
+  // }, [currentSelection, unalteredVersion, selectedVersion, settings]);
 
-  const handleScroll = (scrollingIndex: number) => (e: React.UIEvent<HTMLTextAreaElement>) => {
-    const textarea = e.currentTarget;
-    const lineHeight = 12; // Approximate line height in pixels
-    const visibleStart = Math.floor(textarea.scrollTop / lineHeight) + 1;
-    const visibleEnd = Math.ceil((textarea.scrollTop + textarea.clientHeight) / lineHeight);
+  // const handleScroll = (scrollingIndex: number) => (e: React.UIEvent<HTMLTextAreaElement>) => {
+  //   const textarea = e.currentTarget;
+  //   const lineHeight = 12; // Approximate line height in pixels
+  //   const visibleStart = Math.floor(textarea.scrollTop / lineHeight) + 1;
+  //   const visibleEnd = Math.ceil((textarea.scrollTop + textarea.clientHeight) / lineHeight);
 
-    setVisibleLines((prev) => {
-      const newLines = [...prev];
-      newLines[scrollingIndex] = { start: visibleStart, end: visibleEnd };
-      return newLines;
-    });
+  //   setVisibleLines((prev) => {
+  //     const newLines = [...prev];
+  //     newLines[scrollingIndex] = { start: visibleStart, end: visibleEnd };
+  //     return newLines;
+  //   });
 
-    // Sync scroll with line numbers textarea
-    const lineNumbersTextarea = textarea.previousSibling as HTMLTextAreaElement;
-    if (lineNumbersTextarea) {
-      lineNumbersTextarea.scrollTop = textarea.scrollTop;
-    }
+  //   // Sync scroll with line numbers textarea
+  //   const lineNumbersTextarea = textarea.previousSibling as HTMLTextAreaElement;
+  //   if (lineNumbersTextarea) {
+  //     lineNumbersTextarea.scrollTop = textarea.scrollTop;
+  //   }
 
-    if (scrollLocks[scrollingIndex]) return;
+  //   if (scrollLocks[scrollingIndex]) return;
 
-    textareaRefs.forEach((ref, index) => {
-      if (index !== scrollingIndex && ref.current && !scrollLocks[index]) {
-        ref.current.scrollTop = textarea.scrollTop;
-        // Also sync the line numbers textarea
-        const otherLineNumbersTextarea = ref.current.previousSibling as HTMLTextAreaElement;
-        if (otherLineNumbersTextarea) {
-          otherLineNumbersTextarea.scrollTop = textarea.scrollTop;
-        }
-      }
-    });
-  };
+  //   textareaRefs.forEach((ref, index) => {
+  //     if (index !== scrollingIndex && ref.current && !scrollLocks[index]) {
+  //       ref.current.scrollTop = textarea.scrollTop;
+  //       // Also sync the line numbers textarea
+  //       const otherLineNumbersTextarea = ref.current.previousSibling as HTMLTextAreaElement;
+  //       if (otherLineNumbersTextarea) {
+  //         otherLineNumbersTextarea.scrollTop = textarea.scrollTop;
+  //       }
+  //     }
+  //   });
+  // };
 
-  const findAndSelectWord = (text: string, word: string, textarea: HTMLTextAreaElement) => {
-    const lines = text.split("\n");
-    const maxLineWidth = String(lines.length).length;
-    const prefixLength = maxLineWidth + 3; // account for padding and " | "
+  // const findAndSelectWord = (text: string, word: string, textarea: HTMLTextAreaElement) => {
+  //   const lines = text.split("\n");
+  //   const maxLineWidth = String(lines.length).length;
+  //   const prefixLength = maxLineWidth + 3; // account for padding and " | "
 
-    const index = textarea.value.indexOf(word);
-    if (index !== -1) {
-      // Adjust selection range to account for line number prefixes
-      const beforeSelection = textarea.value.substring(0, index);
-      const lineBreaks = beforeSelection.split("\n").length - 1;
-      const adjustedStart = index + lineBreaks * prefixLength;
-      const adjustedEnd = adjustedStart + word.length;
-      textarea.setSelectionRange(adjustedStart, adjustedEnd);
-      return true;
-    }
-    return false;
-  };
+  //   const index = textarea.value.indexOf(word);
+  //   if (index !== -1) {
+  //     // Adjust selection range to account for line number prefixes
+  //     const beforeSelection = textarea.value.substring(0, index);
+  //     const lineBreaks = beforeSelection.split("\n").length - 1;
+  //     const adjustedStart = index + lineBreaks * prefixLength;
+  //     const adjustedEnd = adjustedStart + word.length;
+  //     textarea.setSelectionRange(adjustedStart, adjustedEnd);
+  //     return true;
+  //   }
+  //   return false;
+  // };
 
-  const handleDoubleClick = (selectingIndex: number) => () => {
-    const textarea = textareaRefs[selectingIndex].current;
-    if (!textarea) return;
+  // const handleDoubleClick = (selectingIndex: number) => () => {
+  //   const textarea = textareaRefs[selectingIndex].current;
+  //   if (!textarea) return;
 
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = textarea.value.substring(start, end);
+  //   const start = textarea.selectionStart;
+  //   const end = textarea.selectionEnd;
+  //   const selectedText = textarea.value.substring(start, end);
 
-    if (selectedText) {
-      const contents = [JSON.stringify(unalteredVersion, null, 2), JSON.stringify(selectedVersion, null, 2), JSON.stringify(settings, null, 2)];
+  //   if (selectedText) {
+  //     const contents = [JSON.stringify(unalteredVersion, null, 2), JSON.stringify(selectedVersion, null, 2), JSON.stringify(settings, null, 2)];
 
-      textareaRefs.forEach((ref, index) => {
-        if (index !== selectingIndex && ref.current) {
-          findAndSelectWord(contents[index], selectedText, ref.current);
-        }
-      });
-    }
-  };
+  //     textareaRefs.forEach((ref, index) => {
+  //       if (index !== selectingIndex && ref.current) {
+  //         findAndSelectWord(contents[index], selectedText, ref.current);
+  //       }
+  //     });
+  //   }
+  // };
 
-  const findLineNumber = (content: string, searchText: string): number[] => {
-    if (!searchText) return [];
+  // const findLineNumber = (content: string, searchText: string): number[] => {
+  //   if (!searchText) return [];
 
-    const lines = content.split("\n");
-    const maxLineWidth = String(lines.length).length;
-    const prefixLength = maxLineWidth + 3;
-    const matches: number[] = [];
+  //   const lines = content.split("\n");
+  //   const maxLineWidth = String(lines.length).length;
+  //   const prefixLength = maxLineWidth + 3;
+  //   const matches: number[] = [];
 
-    for (let i = 0; i < lines.length; i++) {
-      // Remove line number prefix if it exists
-      const line = lines[i].startsWith(" ".repeat(prefixLength - 2)) ? lines[i].substring(prefixLength) : lines[i];
+  //   for (let i = 0; i < lines.length; i++) {
+  //     // Remove line number prefix if it exists
+  //     const line = lines[i].startsWith(" ".repeat(prefixLength - 2)) ? lines[i].substring(prefixLength) : lines[i];
 
-      if (line.includes(searchText)) {
-        matches.push(i + 1); // Add 1-based line number
-      }
-    }
-    return matches;
-  };
+  //     if (line.includes(searchText)) {
+  //       matches.push(i + 1); // Add 1-based line number
+  //     }
+  //   }
+  //   return matches;
+  // };
 
-  const formatLineNumbers = (lines: number[]): string => {
-    if (lines.length === 0) return "";
-    if (lines.length > 10) {
-      return `Lines ${lines.slice(0, 10).join(", ")}...`;
-    }
-    return `Lines ${lines.join(", ")}`;
-  };
+  // const formatLineNumbers = (lines: number[]): string => {
+  //   if (lines.length === 0) return "";
+  //   if (lines.length > 10) {
+  //     return `Lines ${lines.slice(0, 10).join(", ")}...`;
+  //   }
+  //   return `Lines ${lines.join(", ")}`;
+  // };
 
-  const handleSelect = (selectingIndex: number) => () => {
-    const textarea = textareaRefs[selectingIndex].current;
-    if (!textarea) return;
+  // const handleSelect = (selectingIndex: number) => () => {
+  //   const textarea = textareaRefs[selectingIndex].current;
+  //   if (!textarea) return;
 
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
+  //   const start = textarea.selectionStart;
+  //   const end = textarea.selectionEnd;
 
-    // Clear everything if no selection
-    if (start === end) {
-      setCurrentSelection("");
-      setSelectedLines([0, 0, 0]);
-      return;
-    }
+  //   // Clear everything if no selection
+  //   if (start === end) {
+  //     setCurrentSelection("");
+  //     setSelectedLines([0, 0, 0]);
+  //     return;
+  //   }
 
-    const value = textarea.value;
-    const lines = value.split("\n");
-    const maxLineWidth = String(lines.length).length;
-    const prefixLength = maxLineWidth + 3;
+  //   const value = textarea.value;
+  //   const lines = value.split("\n");
+  //   const maxLineWidth = String(lines.length).length;
+  //   const prefixLength = maxLineWidth + 3;
 
-    // Get selected text without line numbers
-    const selectedLines = value.substring(start, end).split("\n");
-    const selectedText = selectedLines
-      .map((line) => (line.startsWith(" ".repeat(prefixLength - 2)) ? line.substring(prefixLength) : line))
-      .join("\n")
-      .trim();
+  //   // Get selected text without line numbers
+  //   const selectedLines = value.substring(start, end).split("\n");
+  //   const selectedText = selectedLines
+  //     .map((line) => (line.startsWith(" ".repeat(prefixLength - 2)) ? line.substring(prefixLength) : line))
+  //     .join("\n")
+  //     .trim();
 
-    if (!selectedText) {
-      setCurrentSelection("");
-      setSelectedLines([0, 0, 0]);
-      return;
-    }
+  //   if (!selectedText) {
+  //     setCurrentSelection("");
+  //     setSelectedLines([0, 0, 0]);
+  //     return;
+  //   }
 
-    setCurrentSelection(selectedText);
+  //   setCurrentSelection(selectedText);
 
-    // Search in all textareas
-    const contents = [JSON.stringify(unalteredVersion, null, 2), JSON.stringify(selectedVersion, null, 2), JSON.stringify(settings, null, 2)];
+  //   // Search in all textareas
+  //   const contents = [JSON.stringify(unalteredVersion, null, 2), JSON.stringify(selectedVersion, null, 2), JSON.stringify(settings, null, 2)];
 
-    const newLineNumbers = contents.map((content) => findLineNumber(content, selectedText));
-    setSelectedLines(newLineNumbers);
+  //   const newLineNumbers = contents.map((content) => findLineNumber(content, selectedText));
+  //   setSelectedLines(newLineNumbers);
 
-    setSelections((prev) => {
-      const newSelections = [...prev];
-      newSelections[selectingIndex] = { text: selectedText, start, end };
-      return newSelections;
-    });
+  //   setSelections((prev) => {
+  //     const newSelections = [...prev];
+  //     newSelections[selectingIndex] = { text: selectedText, start, end };
+  //     return newSelections;
+  //   });
 
-    // Update highlights
-    if (selectedText) {
-      const newHighlights = contents.map((content) => {
-        const lines = content.split("\n");
-        const maxLineWidth = String(lines.length).length;
-        const prefixLength = maxLineWidth + 3;
+  //   // Update highlights
+  //   if (selectedText) {
+  //     const newHighlights = contents.map((content) => {
+  //       const lines = content.split("\n");
+  //       const maxLineWidth = String(lines.length).length;
+  //       const prefixLength = maxLineWidth + 3;
 
-        let currentPos = 0;
-        let highlightStart = -1;
-        let highlightEnd = -1;
+  //       let currentPos = 0;
+  //       let highlightStart = -1;
+  //       let highlightEnd = -1;
 
-        lines.forEach((line, i) => {
-          const lineStart = currentPos;
-          const adjustedLine = line.substring(prefixLength);
+  //       lines.forEach((line, i) => {
+  //         const lineStart = currentPos;
+  //         const adjustedLine = line.substring(prefixLength);
 
-          if (adjustedLine.includes(selectedText)) {
-            const matchIndex = line.indexOf(selectedText);
-            if (matchIndex !== -1) {
-              highlightStart = lineStart + matchIndex;
-              highlightEnd = highlightStart + selectedText.length;
-            }
-          }
-          currentPos += line.length + 1; // +1 for newline
-        });
+  //         if (adjustedLine.includes(selectedText)) {
+  //           const matchIndex = line.indexOf(selectedText);
+  //           if (matchIndex !== -1) {
+  //             highlightStart = lineStart + matchIndex;
+  //             highlightEnd = highlightStart + selectedText.length;
+  //           }
+  //         }
+  //         currentPos += line.length + 1; // +1 for newline
+  //       });
 
-        return { start: highlightStart, end: highlightEnd };
-      });
+  //       return { start: highlightStart, end: highlightEnd };
+  //     });
 
-      setHighlights(newHighlights);
-    } else {
-      // Clear highlights when no text is selected
-      setHighlights([
-        { start: -1, end: -1 },
-        { start: -1, end: -1 },
-        { start: -1, end: -1 },
-      ]);
-    }
-  };
+  //     setHighlights(newHighlights);
+  //   } else {
+  //     // Clear highlights when no text is selected
+  //     setHighlights([
+  //       { start: -1, end: -1 },
+  //       { start: -1, end: -1 },
+  //       { start: -1, end: -1 },
+  //     ]);
+  //   }
+  // };
 
-  const toggleLock = (index: number) => {
-    setScrollLocks((prev) => {
-      const newLocks = [...prev];
-      newLocks[index] = !newLocks[index];
-      return newLocks;
-    });
-  };
+  // const toggleLock = (index: number) => {
+  //   setScrollLocks((prev) => {
+  //     const newLocks = [...prev];
+  //     newLocks[index] = !newLocks[index];
+  //     return newLocks;
+  //   });
+  // };
 
-  const renderLineNumbers = (text: string) => {
-    const lines = text.split("\n");
-    return lines.map((_, i) => String(i + 1)).join("\n");
-  };
+  // const renderLineNumbers = (text: string) => {
+  //   const lines = text.split("\n");
+  //   return lines.map((_, i) => String(i + 1)).join("\n");
+  // };
 
-  // Add CSS class for highlighted text
-  const getTextareaClassName = (index: number) => {
-    const baseClasses = "w-full text-xs font-mono whitespace-pre";
-    if (highlights[index].start !== -1) {
-      return `${baseClasses} highlight-text`;
-    }
-    return baseClasses;
-  };
+  // // Add CSS class for highlighted text
+  // const getTextareaClassName = (index: number) => {
+  //   const baseClasses = "w-full text-xs font-mono whitespace-pre";
+  //   if (highlights[index].start !== -1) {
+  //     return `${baseClasses} highlight-text`;
+  //   }
+  //   return baseClasses;
+  // };
 
   return (
     <div>
@@ -306,7 +307,8 @@ const DebugView: React.FC = () => {
 
       {showDebug && (
         <>
-          <div className="mb-2">
+          Code Cleanup required
+          {/* <div className="mb-2">
             <input type="text" value={currentSelection} onChange={(e) => setCurrentSelection(e.target.value)} placeholder="Search text..." className="input input-bordered input-sm w-full" />
           </div>
           <div className="grid grid-cols-3 gap-2 mb-4" style={{ minHeight: "8rem" }}>
@@ -412,7 +414,7 @@ const DebugView: React.FC = () => {
                 />
               </div>
             </div>
-          </div>
+          </div> */}
         </>
       )}
     </div>

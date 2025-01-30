@@ -1,7 +1,7 @@
 "use client";
 import { FaCog, FaDatabase, FaSearch, FaWrench, FaLayerGroup, FaPalette, FaFileAlt, FaMap, FaLock, FaFileCode, FaHistory } from "react-icons/fa";
 import MapConfig from "@/components/MapConfig";
-import JsonContentList from "@/components/VersionHistory";
+import VersionHistory from "@/components/VersionHistory";
 import { useSettingsStore } from "@/stores/settingsStore";
 import React, { useEffect, useState } from "react";
 import GeneralSettings from "@/components/GeneralSettings";
@@ -46,7 +46,7 @@ export default function Page({ params }: Params) {
     fetchSearchCategories,
     searchCategories,
     defaultTemplate,
-    handleChange,
+    // handleChange,
     updateSelectedVersion,
   } = useSettingsStore();
   const [selectedTab, setSelectedTab] = useState<string>("versions");
@@ -81,19 +81,19 @@ export default function Page({ params }: Params) {
     }
   };
 
-  const handleSectionChange = (section: keyof SettingsType, updates: Partial<SettingsType[keyof SettingsType]>) => {
-    if (!settings) return;
+  // const handleSectionChange = (section: keyof SettingsType, updates: Partial<SettingsType[keyof SettingsType]>) => {
+  //   if (!settings) return;
 
-    const updatedSettings = {
-      ...settings,
-      [section]: {
-        ...settings[section],
-        ...updates,
-      },
-    };
+  //   const updatedSettings = {
+  //     ...settings,
+  //     [section]: {
+  //       ...settings[section],
+  //       ...updates,
+  //     },
+  //   };
 
-    handleChange(updatedSettings);
-  };
+  //   handleChange(updatedSettings);
+  // };
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -166,7 +166,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "versions" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Version History</h2>
-              {versions ? <JsonContentList versions={versions} onSelect={selectVersion} /> : <p>Loading...</p>}
+              {versions ? <VersionHistory versions={versions} onSelect={selectVersion} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "search" && (
@@ -202,13 +202,13 @@ export default function Page({ params }: Params) {
           {selectedTab === "mymaps" && (
             <div className="section">
               <h2 className="text-xl font-semibold">My Maps Settings</h2>
-              {selectedVersion ? <MyMapsSettings /> : <p>Loading...</p>}
+              {selectedVersion && settings ? <MyMapsSettings settings={settings.MyMaps} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "reports" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Reports Settings</h2>
-              {selectedVersion ? <ReportsSettings /> : <p>Loading...</p>}
+              {selectedVersion && settings ? <ReportsSettings settings={settings.Reports} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "layers" && (
@@ -220,7 +220,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "viewJson" && (
             <div className="section">
               <h2 className="text-xl font-semibold">View JSON</h2>
-              {selectedVersion ? <JSONViewer json={selectedVersion.json} /> : <p>Loading...</p>}
+              {selectedVersion ? <JSONViewer json={JSON.parse(selectedVersion.json)} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "editJson" && (

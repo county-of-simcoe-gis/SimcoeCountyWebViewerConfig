@@ -37,7 +37,7 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings }) => {
           <div className="form-control mb-4" key={key}>
             <label className="label cursor-pointer">
               <span className="label-text">{key.replace(/_/g, " ")}</span>
-              <input type="checkbox" name={key} checked={settingsWithDefaults[key as keyof MyMapSettingsType]} className="toggle toggle-primary" />
+              <input type="checkbox" name={key} checked={settingsWithDefaults[key as keyof typeof settingsWithDefaults]} className="toggle toggle-primary" />
             </label>
           </div>
         ))}

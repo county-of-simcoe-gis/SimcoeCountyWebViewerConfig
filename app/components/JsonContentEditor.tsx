@@ -3,7 +3,7 @@ import CollapsiblePanel from "./CollapsiblePanel";
 import JSONViewer from "./JSONViewer";
 import JSONEditor from "./JSONEditor";
 import { useSettingsStore } from "@/stores/settingsStore";
-
+import { MapConfigType } from "@/interfaces/MapConfig";
 const JsonContentEditor: React.FC = () => {
   const { selectedVersion, updateVersion, saveVersion } = useSettingsStore();
   const [jsonContent, setJsonContent] = useState<object>({});
@@ -24,7 +24,7 @@ const JsonContentEditor: React.FC = () => {
 
   if (!selectedVersion) return null;
 
-  const handleJsonUpdate = (updatedJson: object) => {
+  const handleJsonUpdate = (updatedJson: MapConfigType) => {
     updateVersion(JSON.stringify(updatedJson, null, 2));
   };
 
@@ -36,19 +36,25 @@ const JsonContentEditor: React.FC = () => {
             <label className="label">
               <span className="label-text">Version</span>
             </label>
-            <input type="text" className="input input-bordered" value={selectedVersion.version} disabled />
+            <input type="text" className="input input-bordered" value={selectedVersion.version} aria-label="Version number" disabled />
           </div>
           <div className="form-control">
             <label className="label">
               <span className="label-text">Created By</span>
             </label>
-            <input type="text" className="input input-bordered" value={selectedVersion.created_by} disabled />
+            <input type="text" className="input input-bordered" value={selectedVersion.created_by || ""} aria-label="Created by user" disabled />
           </div>
           <div className="form-control">
             <label className="label">
               <span className="label-text">Created Date</span>
             </label>
-            <input type="text" className="input input-bordered" value={new Date(selectedVersion.created_date).toLocaleString()} disabled />
+            <input
+              type="text"
+              className="input input-bordered"
+              value={selectedVersion.created_date ? new Date(selectedVersion.created_date).toLocaleString() : ""}
+              aria-label="Created date"
+              disabled
+            />
           </div>
           <div className="form-control">
             <label className="label cursor-pointer">
@@ -60,11 +66,11 @@ const JsonContentEditor: React.FC = () => {
       </CollapsiblePanel>
 
       <CollapsiblePanel title="View JSON" defaultOpen={false}>
-        <JSONViewer json={jsonContent} />
+        <JSONViewer json={JSON.stringify(jsonContent)} />
       </CollapsiblePanel>
 
       <CollapsiblePanel title="Edit JSON" defaultOpen={false}>
-        <JSONEditor json={jsonContent} onUpdate={handleJsonUpdate} />
+        <JSONEditor json={JSON.stringify(jsonContent)} onUpdate={(updatedJson: string) => handleJsonUpdate(JSON.parse(updatedJson))} />
         <div className="mt-4">
           <button className="btn btn-primary" onClick={saveVersion}>
             Save Changes

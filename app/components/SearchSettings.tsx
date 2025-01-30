@@ -1,16 +1,26 @@
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
-
+import { SettingsType } from "@/interfaces/SettingsType";
 const SearchSettings: React.FC = () => {
   const { settings, searchCategories, handleChange } = useSettingsStore();
 
-  const handleLocalChange = (field: string, value: any) => {
-    const updatedSettings = {
+  // prettier-ignore
+  const handleLocalChange = (field: string, value: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const updatedSettings: SettingsType = {
       ...settings!,
       Search: {
-        ...settings?.Search,
+        ...settings!.Search,
+        municipality: settings!.Search.municipality || '',  // Provide empty string as fallback
         [field]: value,
       },
+      General: settings!.General,
+      Layers: settings!.Layers,
+      Tools: settings!.Tools,
+      MyMaps: settings!.MyMaps,
+      Themes: settings!.Themes,
+      Reports: settings!.Reports,
+      Basemaps: settings!.Basemaps,
+      Security: settings!.Security,
     };
     handleChange(updatedSettings);
   };
@@ -25,7 +35,7 @@ const SearchSettings: React.FC = () => {
           value,
         },
       },
-    };
+    } as SettingsType;
     handleChange(updatedSettings);
   };
 
@@ -49,7 +59,7 @@ const SearchSettings: React.FC = () => {
         </label>
         <select
           name="defaultSearchType"
-          value={settings?.Search.defaultSearchType.value}
+          value={settings?.Search.defaultSearchType?.value ?? ""}
           onChange={(e) => {
             const selectedValue = e.target.value;
             const selectedLabel = e.target.options[e.target.selectedIndex].text;

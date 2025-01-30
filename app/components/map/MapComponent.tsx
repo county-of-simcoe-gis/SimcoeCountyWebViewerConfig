@@ -24,8 +24,8 @@ interface MapProps {
 
 const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateView }) => {
   const mapRef = useRef<HTMLDivElement | null>(null);
-  const [map, setMap] = useState<any | null>(null);
-  const [pointSource, setPointSource] = useState(new VectorSource());
+  const [map, setMap] = useState<MapControl | null>(null);
+  const [pointSource, setPointSource] = useState(new VectorSource()); // eslint-disable-line @typescript-eslint/no-unused-vars
   // const [selectedFeatures, setSelectedFeatures] = useState<Feature[]>([]);
   // const [popupCoordinate, setPopupCoordinate] = useState<Coordinate | undefined>(undefined);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -36,8 +36,8 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateVie
 
   const handleMove = useCallback(() => {
     if (!map) return;
-    const currentCenter = map.getView().getCenter();
-    const currentZoom = Math.round(map.getView().getZoom());
+    const currentCenter = map.getView().getCenter() as [number, number];
+    const currentZoom = Math.round(map.getView().getZoom() ?? mapConfig.zoom);
     if (onUpdateView) onUpdateView(currentCenter, currentZoom);
   }, [map, onUpdateView]);
 
@@ -54,7 +54,7 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateVie
 
   useEffect(() => {
     if (isLoaded) {
-      // @ts-ignore
+      // @ts-expect-error - Layer creation may return null which is filtered out by Boolean
       Promise.all(mapConfig.layers.map((layer: LayerConfig) => createLayer(layer)).filter(Boolean)).then((layers) => {
         const points = createPointLayer(pointSource);
         points.setProperties({ name: "Points" });
@@ -71,16 +71,17 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateVie
         // Added as a dynamic import to prevent build issue with ol-layerswither package in Next.js
         if (typeof window !== "undefined") {
           // Check if window is defined to prevent build error
-          const LayerSwitcher = require("ol-layerswitcher");
-          const layerSwitcher = new LayerSwitcher({
-            startActive: false,
-            activationMode: "click",
-            tipLabel: "Layers", // Optional label for button
-            groupSelectStyle: "children", // Can be 'children' [default], 'group' or 'none'
-            collapseTipLabel: "Collapse layers",
+          import("ol-layerswitcher").then(({ default: LayerSwitcher }) => {
+            const layerSwitcher = new LayerSwitcher({
+              startActive: false,
+              activationMode: "click",
+              tipLabel: "Layers", // Optional label for button
+              groupSelectStyle: "children", // Can be 'children' [default], 'group' or 'none'
+              collapseTipLabel: "Collapse layers",
+            });
+            newMap.on("click", (event) => handleMapClick(event, newMap));
+            newMap.addControl(layerSwitcher);
           });
-          newMap.on("click", (event) => handleMapClick(event, newMap));
-          newMap.addControl(layerSwitcher);
         }
         setMap(newMap);
       });
@@ -114,10 +115,13 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateVie
   useEffect(() => {
     if (!map) return;
     console.log(centerCoordinates);
-    if (centerCoordinates) map.getView().centerOn(centerCoordinates, map.getSize(), [map.getSize()[0] / 2, map.getSize()[1] / 2]);
+    if (centerCoordinates) {
+      const size = map.getSize() ?? [0, 0];
+      map.getView().centerOn(centerCoordinates, size, [size[0] / 2, size[1] / 2]);
+    }
   }, [centerCoordinates, map]);
 
-  const handleMapClick = (event: any, map: MapControl) => {
+  const handleMapClick = (event: import("ol/MapBrowserEvent").default<MouseEvent>, map: MapControl) => {
     const currentCoordinate = map.getCoordinateFromPixel(event.pixel);
     pointSource.clear();
     const feature = new Feature({

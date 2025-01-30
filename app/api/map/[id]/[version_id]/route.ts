@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (!params) {
     return NextResponse.json({ error: "Params are required" }, { status: 400 });
   }
-  let { version_id } = params;
+  const { version_id } = params;
 
   try {
     const result = await prisma.tbl_map_settings_json.findFirst({
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, { params }: Params) {
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error fetching map json:", (error as any).message);
+    console.error("Error fetching map json:", (error as any).message); // eslint-disable-line @typescript-eslint/no-explicit-any  
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -116,7 +116,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error updating map json:", (error as any).message);
+    console.error("Error updating map json:", (error as any).message); // eslint-disable-line @typescript-eslint/no-explicit-any  
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -141,7 +141,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error deleting map json:", (error as any).message);
+    console.error("Error deleting map json:", (error as any).message); // eslint-disable-line @typescript-eslint/no-explicit-any  
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

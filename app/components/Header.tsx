@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react";
 
 const Header = () => {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session } = useSession(); // eslint-disable-line @typescript-eslint/no-unused-vars
 
   const isActive = (path: string) => {
     return pathname === path ? "text-yellow-300" : "text-white";

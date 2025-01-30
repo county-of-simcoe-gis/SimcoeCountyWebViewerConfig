@@ -47,12 +47,13 @@ export async function GET(req: NextRequest, { params }: Params) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error fetching map json versions:", (error as any).message);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error fetching map json versions:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
-export async function POST(req: NextRequest, { params }: Params) {
+export async function POST(req: NextRequest) {
   const token = await getToken({ req: req });
   if (!token || !(token.locations as string[])) {
     console.log("Unauthorized: No token or locations found");
@@ -84,7 +85,8 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    console.error("Error creating map json version:", (error as any).message);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error("Error creating map json version:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
