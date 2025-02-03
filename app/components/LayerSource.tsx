@@ -37,7 +37,10 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
 
   return (
     <div className="collapse collapse-plus bg-base-100">
-      <input type="checkbox" defaultChecked={isEdit} />
+      <label>
+        <span className="sr-only">Toggle layer source form</span>
+        <input type="checkbox" defaultChecked={isEdit} title="Toggle layer source form" aria-label="Toggle layer source form" />
+      </label>
       <div className="collapse-title text-lg font-medium">{isEdit ? "Edit Source" : "Add New Source"}</div>
       <div className="collapse-content">
         <div className="space-y-4 pt-4">
@@ -47,10 +50,11 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             </label>
             <input
               type="url"
-              placeholder="Layer URL"
+              placeholder="Enter the layer service URL"
               className="input input-bordered"
               value={newSource.layerUrl || ""}
               onChange={(e) => setNewSource((prev) => ({ ...prev, layerUrl: e.target.value }))}
+              title="Enter the URL for the layer source"
             />
           </div>
 
@@ -58,14 +62,26 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             <div className="form-control">
               <label className="cursor-pointer label">
                 <span className="label-text">Secure</span>
-                <input type="checkbox" className="checkbox" checked={newSource.secure || false} onChange={(e) => setNewSource((prev) => ({ ...prev, secure: e.target.checked }))} />
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={newSource.secure || false}
+                  onChange={(e) => setNewSource((prev) => ({ ...prev, secure: e.target.checked }))}
+                  title="Enable for secure layer connections"
+                />
               </label>
             </div>
 
             <div className="form-control">
               <label className="cursor-pointer label">
                 <span className="label-text">Primary</span>
-                <input type="checkbox" className="checkbox" checked={newSource.primary || false} onChange={(e) => setNewSource((prev) => ({ ...prev, primary: e.target.checked }))} />
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={newSource.primary || false}
+                  onChange={(e) => setNewSource((prev) => ({ ...prev, primary: e.target.checked }))}
+                  title="Set as primary layer source"
+                />
               </label>
             </div>
           </div>
@@ -74,7 +90,14 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             <label className="label">
               <span className="label-text">Name</span>
             </label>
-            <input type="text" placeholder="Source Name" className="input input-bordered" value={newSource.name || ""} onChange={(e) => setNewSource((prev) => ({ ...prev, name: e.target.value }))} />
+            <input
+              type="text"
+              placeholder="Enter a descriptive name for the source"
+              className="input input-bordered"
+              value={newSource.name || ""}
+              onChange={(e) => setNewSource((prev) => ({ ...prev, name: e.target.value }))}
+              title="Enter a name for this layer source"
+            />
           </div>
 
           <div className="form-control">
@@ -83,10 +106,11 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             </label>
             <input
               type="text"
-              placeholder="Layer Name"
+              placeholder="Enter the layer's display name"
               className="input input-bordered"
               value={newSource.layerName || ""}
               onChange={(e) => setNewSource((prev) => ({ ...prev, layerName: e.target.value }))}
+              title="Enter the name of the layer"
             />
           </div>
 
@@ -98,6 +122,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
               className="select select-bordered w-full"
               value={newSource.type || ""}
               onChange={(e) => setNewSource((prev) => ({ ...prev, type: e.target.value as "arcgis" | "layer" | "geoserver" }))}
+              title="Select the type of service"
+              aria-label="Service Type"
             >
               <option value="">Select type...</option>
               <option value="arcgis">ArcGIS</option>
@@ -114,6 +140,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
               className="select select-bordered w-full"
               value={newSource.sourceType || ""}
               onChange={(e) => setNewSource((prev) => ({ ...prev, sourceType: e.target.value as "WMTS" | "ImageArcGISRest" }))}
+              title="Select the source type for the layer"
+              aria-label="Source Type"
             >
               <option value="">Select source type...</option>
               <option value="WMTS">WMTS</option>
@@ -125,7 +153,13 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             <label className="label">
               <span className="label-text">Source</span>
             </label>
-            <select className="select select-bordered w-full" value={newSource.source || ""} onChange={(e) => setNewSource((prev) => ({ ...prev, source: e.target.value as "WMTS" | "rest" }))}>
+            <select
+              className="select select-bordered w-full"
+              value={newSource.source || ""}
+              onChange={(e) => setNewSource((prev) => ({ ...prev, source: e.target.value as "WMTS" | "rest" }))}
+              title="Select the source protocol"
+              aria-label="Source Protocol"
+            >
               <option value="">Select source...</option>
               <option value="WMTS">WMTS</option>
               <option value="rest">REST</option>
@@ -136,14 +170,26 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             <div className="form-control">
               <label className="cursor-pointer label">
                 <span className="label-text">Tiled</span>
-                <input type="checkbox" className="checkbox" checked={newSource.tiled || false} onChange={(e) => setNewSource((prev) => ({ ...prev, tiled: e.target.checked }))} />
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={newSource.tiled || false}
+                  onChange={(e) => setNewSource((prev) => ({ ...prev, tiled: e.target.checked }))}
+                  title="Enable for tiled layer source"
+                />
               </label>
             </div>
 
             <div className="form-control">
               <label className="cursor-pointer label">
                 <span className="label-text">Open</span>
-                <input type="checkbox" className="checkbox" checked={newSource.open || false} onChange={(e) => setNewSource((prev) => ({ ...prev, open: e.target.checked }))} />
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={newSource.open || false}
+                  onChange={(e) => setNewSource((prev) => ({ ...prev, open: e.target.checked }))}
+                  title="Set layer as open by default"
+                />
               </label>
             </div>
           </div>
@@ -154,10 +200,11 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             </label>
             <input
               type="text"
-              placeholder="Projection"
+              placeholder="e.g., EPSG:4326"
               className="input input-bordered"
               value={newSource.projection || ""}
               onChange={(e) => setNewSource((prev) => ({ ...prev, projection: e.target.value }))}
+              title="Enter the projection code (e.g., EPSG:4326)"
             />
           </div>
 
@@ -167,10 +214,11 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit
             </label>
             <input
               type="text"
-              placeholder="URL Type"
+              placeholder="Specify the URL format type"
               className="input input-bordered"
               value={newSource.urlType || ""}
               onChange={(e) => setNewSource((prev) => ({ ...prev, urlType: e.target.value }))}
+              title="Specify the type of URL being used"
             />
           </div>
 

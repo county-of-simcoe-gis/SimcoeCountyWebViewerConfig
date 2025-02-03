@@ -2,15 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import GeneralSettings from "@/components/GeneralSettings";
 import { SessionProvider } from "next-auth/react";
-import { tbl_municipality_lookup } from "@prisma/client";
-
-// Update the mock municipalities to be empty initially
-let mockMunicipalities: tbl_municipality_lookup[] = [];
-
-// Update the mock function to populate municipalities
-const mockFetchMunicipalities = jest.fn().mockImplementation(() => {
-  mockMunicipalities = [{ name: "Test Municipality" }, { name: "Another Municipality" }] as tbl_municipality_lookup[];
-});
+import { SettingsType } from "@/interfaces/SettingsType";
 
 // Mock the stores
 const mockUpdateSettings = jest.fn();
@@ -19,44 +11,71 @@ const mockHideModal = jest.fn();
 const mockSetChildren = jest.fn();
 const mockSetIsOpen = jest.fn();
 
-jest.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: () => ({
-    settings: {
-      General: {
-        title: "Test Title",
-        municipality: null,
-        headerLogoImageName: "test-logo.png",
-        viewerMode: "basic",
-        maxZoom: 18,
-        helpUrl: "https://example.com",
-        feedback_contact: "",
-        feedbackUrl: "https://example.com",
-        whatsNewUrl: "https://example.com",
-        termsUrl: "https://example.com",
-        showHelpButtonInsteadOfFeedback: false,
-        showWhatsNewPopupOnStartup: false,
-        showTermsOnStartup: false,
-        showFeedbackMessageOnStartup: false,
-        leftClickIdentify: false,
-        allowIdentityExport: false,
-        showFloatingMenuHeader: true,
-        controls: {
-          rotate: false,
-          fullScreen: true,
-          zoomInOut: true,
-          currentLocation: true,
-          zoomExtent: true,
-          scale: true,
-          scaleLine: true,
-          basemap: true,
-          gitHubButton: true,
-          scaleSelector: false,
-        },
+jest.mock("@/stores/settingsStore", () => {
+  let mockSettings: SettingsType = {
+    General: {
+      favicon: "favicon.ico",
+      title: "Test Title",
+      headerLogoImageName: "https://logo.example.com/image.png",
+      viewerMode: "basic",
+      maxZoom: 18,
+      defaultZoom: 10,
+      centerCoords: [0, 0],
+      helpUrl: "https://example.com",
+      feedback_contact: "",
+      feedbackUrl: "https://example.com",
+      whatsNewUrl: "https://example.com",
+      termsUrl: "https://example.com",
+      showHelpButtonInsteadOfFeedback: false,
+      showWhatsNewPopupOnStartup: false,
+      showTermsOnStartup: false,
+      showFeedbackMessageOnStartup: false,
+      leftClickIdentify: false,
+      allowIdentityExport: false,
+      showFloatingMenuHeader: true,
+      controls: {
+        rotate: false,
+        fullScreen: true,
+        zoomInOut: true,
+        currentLocation: true,
+        zoomExtent: true,
+        scale: true,
+        scaleLine: true,
+        basemap: true,
+        gitHubButton: true,
+        scaleSelector: false,
+      },
+      rightClickMenuVisibility: {
+        basic_mode: true,
+        property_click: true,
+        add_mymaps: true,
+        save_map_extent: true,
+        report_problem: true,
+        identify: true,
+        google_maps: true,
+        more: true,
       },
     },
-    handleChange: (field: string, value: string | number | boolean | Record<string, unknown>) => mockUpdateSettings(field, value),
-  }),
-}));
+  };
+
+  return {
+    useSettingsStore: () => ({
+      settings: mockSettings,
+      handleChange: (newSettings: Partial<SettingsType>) => {
+        if (newSettings.General) {
+          mockUpdateSettings(newSettings);
+          mockSettings = {
+            ...mockSettings,
+            General: {
+              ...mockSettings.General,
+              ...newSettings.General,
+            },
+          };
+        }
+      },
+    }),
+  };
+});
 
 jest.mock("@/stores/modalStore", () => ({
   useModalStore: () => ({
@@ -67,23 +86,7 @@ jest.mock("@/stores/modalStore", () => ({
   }),
 }));
 
-// Update the global store mock to use the variable reference
-jest.mock("@/stores/globalStore", () => ({
-  useGlobalStore: () => ({
-    municipalities: mockMunicipalities,
-    fetchMunicipalities: mockFetchMunicipalities,
-  }),
-}));
-
-// Add mock session
-const mockSession = {
-  user: {
-    locations: ["Test Municipality"],
-  },
-};
-
 jest.mock("next-auth/react", () => ({
-  useSession: () => ({ data: mockSession }),
   SessionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -98,15 +101,13 @@ const renderGeneralSettings = () => {
 describe("GeneralSettings Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Reset municipalities before each test
-    mockMunicipalities = [];
   });
 
   describe("Basic Information Section", () => {
     it("renders with initial values", () => {
       renderGeneralSettings();
       expect(screen.getByDisplayValue("Test Title")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("test-logo.png")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://logo.example.com/image.png")).toBeInTheDocument();
     });
 
     it("updates title and validates", async () => {
@@ -224,7 +225,7 @@ describe("GeneralSettings Component", () => {
       { label: "Feedback URL", value: "https://feedback.example.com", key: "feedbackUrl" },
       { label: "What's New URL", value: "https://whatsnew.example.com", key: "whatsNewUrl" },
       { label: "Terms URL", value: "https://terms.example.com", key: "termsUrl" },
-      { label: "Header Logo Image URL", value: "https://logo.example.com/image.png", key: "headerLogoImageName" },
+      { label: "Header Logo Image URL", value: "https://logo1.example.com/image.png", key: "headerLogoImageName" },
     ];
 
     urlTests.forEach(({ label, value }) => {
@@ -255,10 +256,5 @@ describe("GeneralSettings Component", () => {
         });
       });
     });
-  });
-
-  it("fetches municipalities on mount", () => {
-    renderGeneralSettings();
-    expect(mockFetchMunicipalities).toHaveBeenCalled();
   });
 });
