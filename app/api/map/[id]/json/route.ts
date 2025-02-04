@@ -2,15 +2,15 @@ import { PrismaClient } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
-interface Params {
-  params: {
-    id: string;
-  };
-}
 const prisma = new PrismaClient();
 
-export async function GET(req: NextRequest, { params }: Params) {
-  const token = await getToken({ req: req });
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; version_id: string }> }
+) {
+
+  const { id } = await params;
+  const token = await getToken({ req: request });
   if (!token || !(token.locations as string[])) {
     console.log("Unauthorized: No token or locations found");
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (!params) {
     return NextResponse.json({ error: "Params are required" }, { status: 400 });
   }
-  const { id } = await params;
+
   if (!id) {
     return NextResponse.json({ error: "id is required" }, { status: 400 });
   }
