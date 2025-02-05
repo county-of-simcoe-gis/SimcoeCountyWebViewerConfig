@@ -64,7 +64,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     const searchTypeApi = `https://opengis.simcoe.ca/api_v2/public/search/types`;
     try {
       const response = await axiosInstance.get(searchTypeApi);
-      set({ searchCategories: ["", ...response.data] }); // Set the retrieved categories
+      set({ searchCategories: ["All", ...response.data] });
     } catch (error) {
       console.error("Error fetching search categories:", error);
     }
