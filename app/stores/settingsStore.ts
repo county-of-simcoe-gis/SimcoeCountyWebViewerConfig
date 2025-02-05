@@ -41,6 +41,9 @@ interface SettingsStore {
   handleChange: (newSettings: SettingsType) => void;
 
   updateSelectedVersion: (json: string) => void;
+
+  // NEW: Validate the map name
+  validateMapName: (newName: string) => Promise<{ isValid: boolean; error?: string }>;
 }
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
@@ -194,6 +197,35 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       set({ selectedVersion: response.data });
     } catch (error) {
       console.error("Error publishing version:", error);
+    }
+  },
+
+  // NEW: Validate that the map name is unique across the database.
+  validateMapName: async (newName: string): Promise<{ isValid: boolean; error?: string }> => {
+    // Basic validations
+    if (!newName || newName.trim() === "") {
+      return { isValid: false, error: "Map name cannot be blank." };
+    }
+    if (/\s/.test(newName)) {
+      return { isValid: false, error: "Map name cannot contain spaces." };
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(newName)) {
+      return { isValid: false, error: "Map name can only contain letters, numbers, underscores, or dashes." };
+    }
+
+    // Uniqueness check via API
+    try {
+      const response = await axiosInstance.get("/map");
+      const allMaps: MapConfigType[] = response.data;
+      const currentConfig = get().mapConfig;
+      const isTaken = allMaps.some((map) => map.map_name.toLowerCase() === newName.toLowerCase() && (!currentConfig || map.id !== currentConfig.id));
+      if (isTaken) {
+        return { isValid: false, error: "Map name already exists." };
+      }
+      return { isValid: true };
+    } catch (error) {
+      console.error("Error validating map name:", error);
+      return { isValid: false, error: "Error validating map name." };
     }
   },
 

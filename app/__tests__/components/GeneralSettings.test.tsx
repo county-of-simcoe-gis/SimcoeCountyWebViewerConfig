@@ -3,15 +3,6 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import GeneralSettings from "@/components/GeneralSettings";
 import { SessionProvider } from "next-auth/react";
 import { SettingsType } from "@/interfaces/SettingsType";
-import { GeneralSettingsType } from "@/interfaces/GeneralSettingsType";
-import { LayerSettingsType } from "@/interfaces/LayerSettingsType";
-import { SearchSettingsType } from "@/interfaces/SearchSettingsType";
-import { ToolSettingsType } from "@/interfaces/ToolSettingsType";
-import { MyMapSettingsType } from "@/interfaces/MyMapSettingsType";
-import { ThemeSettingsType } from "@/interfaces/ThemeSettingsType";
-import { ReportSettingsType } from "@/interfaces/ReportSettingsType";
-import { BasemapSettingsType } from "@/interfaces/BasemapSettingsType";
-import { SecuritySettingsType } from "@/interfaces/SecuritySettingsType";
 
 // Mock the stores
 const mockUpdateSettings = jest.fn();
@@ -21,7 +12,7 @@ const mockSetChildren = jest.fn();
 const mockSetIsOpen = jest.fn();
 
 jest.mock("@/stores/settingsStore", () => {
-  let mockSettings: SettingsType = {
+  let mockSettings = {
     General: {
       favicon: "favicon.ico",
       title: "Test Title",
@@ -64,38 +55,8 @@ jest.mock("@/stores/settingsStore", () => {
         google_maps: true,
         more: true,
       },
-    } as GeneralSettingsType,
-    Layers: {
-      hideLayers: false,
-    } as LayerSettingsType,
-    Search: {
-      municipality: "",
-    } as SearchSettingsType,
-    Tools: {
-      hideTools: false,
-    } as ToolSettingsType,
-    MyMaps: {
-      hideMyMaps: false,
-      buffer: true,
-      measure: true,
-      symbolizer: true,
-      zoomto: true,
-      delete: true,
-      geometry: true,
-      export: true,
-      export_kml: true,
-      export_geojson: true,
-      export_esrijson: true,
-      print: true,
-      report_problem: true,
-      identify: true,
-      mailingLabelUsePartnerData: false,
-    } as unknown as MyMapSettingsType,
-    Themes: {} as ThemeSettingsType,
-    Reports: {} as ReportSettingsType,
-    Basemaps: {} as BasemapSettingsType,
-    Security: {} as SecuritySettingsType,
-  };
+    },
+  } as unknown as SettingsType;
 
   return {
     useSettingsStore: () => ({
@@ -105,10 +66,7 @@ jest.mock("@/stores/settingsStore", () => {
           mockUpdateSettings(newSettings);
           mockSettings = {
             ...mockSettings,
-            General: {
-              ...mockSettings.General,
-              ...newSettings.General,
-            },
+            General: { ...mockSettings.General, ...newSettings.General },
           };
         }
       },

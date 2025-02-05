@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { tbl_map_settings_json } from "@prisma/client";
+import { useRouter } from "next/navigation";
 
 interface VersionHistoryProps {
   versions: tbl_map_settings_json[];
@@ -9,6 +12,7 @@ interface VersionHistoryProps {
 
 const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) => {
   const { selectVersion, publishVersion } = useSettingsStore();
+  const router = useRouter();
   const [currentPage, setCurrentPage] = React.useState(1);
   const [itemsPerPage, setItemsPerPage] = React.useState(10);
 
@@ -19,6 +23,32 @@ const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) =
   const handlePublishVersion = (version: tbl_map_settings_json) => {
     onSelect(version);
     publishVersion(version.id);
+  };
+
+  const handleCopyToNewMap = async (version: tbl_map_settings_json) => {
+    if (!window.confirm("Are you sure you want to copy to a new map?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/map/copy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ versionId: version.id }),
+      });
+
+      if (!response.ok) {
+        console.error("Failed to copy map config");
+        return;
+      }
+
+      const newMap = await response.json();
+      router.push(`/mapconfig/${newMap.parent_id}`);
+    } catch (error) {
+      console.error("Error copying map config", error);
+    }
   };
 
   const handlePageChange = (pageNumber: number) => {
@@ -64,6 +94,9 @@ const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) =
                           Publish Version
                         </button>
                       )}
+                      <button className="btn btn-sm btn-secondary" onClick={() => handleCopyToNewMap(version)}>
+                        Copy to New Map
+                      </button>
                     </div>
                   </td>
                 </tr>

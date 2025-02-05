@@ -81,20 +81,6 @@ export default function Page({ params }: Params) {
     }
   };
 
-  // const handleSectionChange = (section: keyof SettingsType, updates: Partial<SettingsType[keyof SettingsType]>) => {
-  //   if (!settings) return;
-
-  //   const updatedSettings = {
-  //     ...settings,
-  //     [section]: {
-  //       ...settings[section],
-  //       ...updates,
-  //     },
-  //   };
-
-  //   handleChange(updatedSettings);
-  // };
-
   return (
     <div className="flex flex-col min-h-screen">
       <div className="bg-base-200 p-4">{mapConfig ? <MapConfig mapConfig={mapConfig} /> : <p>Loading...</p>}</div>
