@@ -206,7 +206,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "viewJson" && (
             <div className="section">
               <h2 className="text-xl font-semibold">View JSON</h2>
-              {selectedVersion ? <JSONViewer json={JSON.parse(selectedVersion.json)} /> : <p>Loading...</p>}
+              {selectedVersion ? <JSONViewer json={selectedVersion.json} /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "editJson" && (

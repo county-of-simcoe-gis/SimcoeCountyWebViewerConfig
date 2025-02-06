@@ -2,7 +2,10 @@ import React, { useEffect, useState } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
 import DebugView from "./DebugView";
-import { FaLock } from "react-icons/fa";
+import { FaLock, FaPencilAlt, FaSave } from "react-icons/fa";
+import { useRouter } from "next/navigation";
+import axiosInstance from "@/lib/axiosInstance";
+import { useModalStore } from "@/stores/modalStore";
 
 interface MapConfigProps {
   mapConfig: MapConfigType;
@@ -11,22 +14,24 @@ interface MapConfigProps {
 const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
   const { mapConfig, setMapConfig, selectedVersion, saveVersion, deleteMap, publishVersion, hasChanges } = useSettingsStore();
   const validateMapName = useSettingsStore((state) => state.validateMapName);
+  const { setIsOpen, setChildren } = useModalStore();
   const [nameError, setNameError] = useState<string>("");
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [localMapName, setLocalMapName] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     if (!mapConfig && initialConfig) {
       setMapConfig(initialConfig);
+      setLocalMapName(initialConfig.map_name);
+    } else if (mapConfig) {
+      setLocalMapName(mapConfig.map_name);
     }
   }, [mapConfig, initialConfig, setMapConfig]);
 
-  const handleConfigChange = (field: keyof MapConfigType, value: string | boolean) => {
-    if (!mapConfig) return;
-    setMapConfig({ ...mapConfig, [field]: value });
-  };
-
   const handleNameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value.toLowerCase();
-    handleConfigChange("map_name", newName);
+    setLocalMapName(newName);
     const { isValid, error } = await validateMapName(newName);
     if (!isValid) {
       setNameError(error || "Invalid map name.");
@@ -35,13 +40,82 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
     }
   };
 
+  const handleRenameConfirm = async () => {
+    if (nameError || !mapConfig) return;
+
+    const baseUrl = `https://${mapConfig.is_secured ? "giswebdev.simcoe.ca/secure" : "giswebdev.simcoe.ca"}`;
+    const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
+    const previewUrl = `${baseUrl}?MAP_ID=${localMapName}${versionParam}`;
+
+    const WarningContent = (
+      <div>
+        <h3 className="font-bold text-lg">Warning: URL Change</h3>
+        <p className="py-4">
+          You are about to change the map name from:
+          <br />
+          <span className="font-mono text-sm break-all text-warning">{mapConfig.map_name}</span>
+          <br />
+          to:
+          <br />
+          <span className="font-mono text-sm break-all text-success">{localMapName}</span>
+          <br />
+          <br />
+          This will immediately update the map URL to:
+          <br />
+          <span className="font-mono text-sm break-all">{previewUrl}</span>
+          <br />
+          <br />
+          Are you sure you want to continue?
+        </p>
+        <div className="modal-action">
+          <button className="btn btn-error" onClick={() => setIsOpen(false)}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" onClick={handleSaveConfirmed}>
+            Save Changes
+          </button>
+        </div>
+      </div>
+    );
+
+    setChildren(WarningContent);
+    setIsOpen(true);
+  };
+
+  const handleSaveConfirmed = async () => {
+    if (!mapConfig) return;
+    const updatedConfig = { ...mapConfig, map_name: localMapName };
+
+    try {
+      const response = await axiosInstance.put(`/map/${mapConfig.id}`, updatedConfig);
+
+      if (response.status !== 200) throw new Error("Failed to update map name");
+
+      setMapConfig(updatedConfig);
+      setIsRenaming(false);
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Error updating map name:", error);
+    }
+  };
+
+  const handleCancelRename = () => {
+    if (!mapConfig) return;
+    setLocalMapName(mapConfig.map_name);
+    setIsRenaming(false);
+    setNameError("");
+  };
+
   const handleSaveDraft = async () => {
     if (nameError) return;
     saveVersion();
   };
 
   const handleDeleteMap = async () => {
-    deleteMap();
+    const success = await deleteMap();
+    if (success) {
+      router.push("/");
+    }
   };
 
   const handlePublish = async () => {
@@ -65,7 +139,23 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
         <label className="label">
           <span className="label-text">Map Name {mapConfig.is_secured && <FaLock className="ml-2 inline" title="This map is secured" />}</span>
         </label>
-        <input type="text" className="input input-bordered" value={mapConfig.map_name || ""} onChange={handleNameChange} placeholder="Enter name" />
+        <div className="flex gap-2">
+          <input type="text" className="input input-bordered flex-grow" value={localMapName} onChange={handleNameChange} placeholder="Enter name" readOnly={!isRenaming} />
+          {isRenaming ? (
+            <>
+              <button className="btn btn-primary btn-square" onClick={handleRenameConfirm} disabled={!!nameError} title="Save map name">
+                <FaSave />
+              </button>
+              <button className="btn btn-ghost btn-square" onClick={handleCancelRename} title="Cancel rename">
+                ✕
+              </button>
+            </>
+          ) : (
+            <button className="btn btn-primary btn-square" onClick={() => setIsRenaming(true)} title="Rename map">
+              <FaPencilAlt />
+            </button>
+          )}
+        </div>
         {nameError && <p className="text-red-500 mt-1">{nameError}</p>}
       </div>
 

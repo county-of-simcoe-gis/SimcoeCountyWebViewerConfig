@@ -5,11 +5,7 @@ import { getToken } from "next-auth/jwt";
 // Initialize Prisma client
 const prisma = new PrismaClient();
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; version_id: string }> } 
-) {
-
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string; version_id: string }> }) {
   let { id } = await params;
   const token = await getToken({ req: request });
   if (!token || !(token.locations as string[])) {
@@ -33,17 +29,13 @@ export async function GET(
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("Error fetching map config:", errorMessage, error);
     return NextResponse.json({ message: "Internal server error", error: errorMessage }, { status: 500 });
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; version_id: string }> }
-) {
-
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string; version_id: string }> }) {
   const { id } = await params;
   const token = await getToken({ req: request });
   if (!token || !(token.locations as string[])) {
@@ -52,9 +44,8 @@ export async function PUT(
   if (!params) {
     return NextResponse.json({ error: "Params are required" }, { status: 400 });
   }
-  
-  const data = await request.json();
 
+  const data = await request.json();
 
   try {
     const result = await prisma.tbl_map_settings.update({
@@ -74,28 +65,49 @@ export async function PUT(
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("Error updating map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; version_id: string }> }
-) {
-
-
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string; version_id: string }> }) {
   const { id } = await params;
   const token = await getToken({ req: request });
   if (!token || !(token.locations as string[])) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!params) {
-    return NextResponse.json({ error: "Params are required" }, { status: 400 });
-  }
-
+  // Check if user has admin role and proper location permissions
+  const userLocations = token.locations as string[];
+  const userRoles = token.roles as string[];
+  const hasAdminRole = userRoles.includes("admin");
+  const hasCountyAccess = userLocations.includes("COUNTY OF SIMCOE");
+  let hasEditorAccess = hasCountyAccess;
   try {
+    //Skip editor access is user has CoS access
+    if (!hasEditorAccess) {
+      // Get the map settings to check editor_roles
+      const mapSettings = await prisma.tbl_map_settings.findUnique({
+        where: { id },
+        select: { editor_roles: true },
+      });
+
+      if (!mapSettings) {
+        return NextResponse.json({ error: "Not Found" }, { status: 404 });
+      }
+      hasEditorAccess = userLocations.some((loc) => mapSettings.editor_roles?.includes(loc));
+    }
+    // Check if user has required permissions
+    if (!hasAdminRole || !(hasEditorAccess || hasCountyAccess)) {
+      return NextResponse.json({ error: "Unauthorized - Insufficient permissions" }, { status: 403 });
+    }
+
+    // Proceed with deletion if authorized
+    await prisma.tbl_map_settings_json.deleteMany({
+      where: { parent_id: id },
+    });
+
+    // Then delete the map settings record
     const result = await prisma.tbl_map_settings.delete({
       where: { id },
     });
@@ -103,7 +115,7 @@ export async function DELETE(
     if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("Error deleting map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

@@ -14,13 +14,21 @@ export async function POST(req: NextRequest) {
 
     // Parse the request body and extract the versionId
     const { versionId } = await req.json();
-    if (!versionId) {
-      return NextResponse.json({ error: "versionId is required" }, { status: 400 });
+
+    // If no versionId provided, use the template ID
+    const templateId = versionId || process.env.TEMPLATE_ID;
+    if (!templateId) {
+      return NextResponse.json({ error: "Template ID not found in environment variables" }, { status: 400 });
     }
 
     // Fetch the configuration for the specified version
-    const existingConfig = await prisma.tbl_map_settings_json.findUnique({
-      where: { id: versionId },
+    const existingConfig = await prisma.tbl_map_settings_json.findFirst({
+      where: {
+        OR: [
+          { id: templateId },
+          { parent_id: templateId, active: true }, // For template, get active version
+        ],
+      },
     });
 
     if (!existingConfig) {
@@ -34,16 +42,38 @@ export async function POST(req: NextRequest) {
     if (!existingMap) {
       return NextResponse.json({ error: "Map configuration not found" }, { status: 404 });
     }
-    // Create the new map record using data from the existing JSON.
+
+    // When copying from template, use a different naming convention
+    async function generateUniqueMapName(baseName: string, isTemplate: boolean): Promise<string> {
+      let newName = isTemplate ? "new-map" : `copy-of-${baseName}`;
+      let counter = 1;
+
+      while (true) {
+        const existingMap = await prisma.tbl_map_settings.findFirst({
+          where: { map_name: newName },
+        });
+
+        if (!existingMap) {
+          return newName;
+        }
+
+        newName = isTemplate ? `new-map-${counter}` : `copy-of-${baseName}-${counter}`;
+        counter++;
+      }
+    }
+
+    const isTemplate = templateId === process.env.TEMPLATE_ID;
+
+    // Create the new map record
     const newMap = await prisma.tbl_map_settings.create({
       data: {
-        map_name: existingMap.map_name,
-        changed_by: existingMap.changed_by,
-        is_default: existingMap.is_default,
+        map_name: await generateUniqueMapName(existingMap.map_name || "new-map", isTemplate),
+        changed_by: token.email || "unknown",
+        is_default: false, // Never copy the is_default status
         is_secured: existingMap.is_secured,
         allowed_roles: existingMap.allowed_roles,
         editor_roles: existingMap.editor_roles,
-        is_archived: existingMap.is_archived ?? false,
+        is_archived: false,
       },
     });
 

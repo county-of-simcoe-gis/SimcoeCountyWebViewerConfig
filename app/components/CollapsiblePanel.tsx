@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 interface CollapsiblePanelProps {
   title: string;
@@ -9,16 +9,15 @@ interface CollapsiblePanelProps {
 }
 
 const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({ title, defaultOpen, onToggle, isOpen, children }) => {
-  const [isPanelOpen, setIsPanelOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
 
-  useEffect(() => {
-    if (isOpen !== undefined) {
-      setIsPanelOpen(isOpen);
-    }
-  }, [isOpen]);
+  // Use isOpen if provided, otherwise use internal state
+  const isPanelOpen = isOpen !== undefined ? isOpen : internalOpen;
 
   const handleToggle = () => {
-    setIsPanelOpen(!isPanelOpen);
+    if (isOpen === undefined) {
+      setInternalOpen(!internalOpen);
+    }
     if (onToggle) {
       onToggle();
     }

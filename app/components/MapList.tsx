@@ -4,6 +4,8 @@ import axiosInstance from "@/lib/axiosInstance";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import Link from "next/link";
 import { FaLock, FaLockOpen } from "react-icons/fa";
+import { tbl_map_settings_json } from "@prisma/client";
+import { useRouter } from "next/navigation";
 
 // This component displays the list of map configurations with filtering and sorting.
 const MapList: React.FC = () => {
@@ -16,6 +18,7 @@ const MapList: React.FC = () => {
     direction: null,
   });
   const [filters, setFilters] = useState<Partial<Record<keyof MapConfigType, string>>>({});
+  const router = useRouter();
 
   const fetchData = async () => {
     const response = await axiosInstance.get("/map");
@@ -67,6 +70,31 @@ const MapList: React.FC = () => {
 
     return filteredData;
   }, [mapConfigs, sortConfig, filters]);
+
+  const handleCopy = async (mapConfig: MapConfigType) => {
+    try {
+      // Get the active version for this map
+      const activeVersion = await axiosInstance.get(`/map/${mapConfig.id}/json`);
+      const activeVersionId = activeVersion.data.find((v: tbl_map_settings_json) => v.active)?.id;
+
+      if (!activeVersionId) {
+        console.error("No active version found for map");
+        return;
+      }
+
+      // Call the copy endpoint with the active version ID
+      const response = await axiosInstance.post("/map/copy", {
+        versionId: activeVersionId,
+      });
+
+      if (response.status === 201) {
+        // Redirect to the new map's configuration page
+        router.push(`/mapconfig/${response.data.parent_id}`);
+      }
+    } catch (error) {
+      console.error("Error copying map:", error);
+    }
+  };
 
   return (
     <div className="max-h-[70vh] overflow-scroll border rounded-lg">
@@ -144,7 +172,7 @@ const MapList: React.FC = () => {
                   >
                     Preview
                   </button>
-                  <button onClick={() => navigator.clipboard.writeText(JSON.stringify(mapConfig))} className="btn btn-sm">
+                  <button onClick={() => handleCopy(mapConfig)} className="btn btn-sm">
                     Copy
                   </button>
                 </div>

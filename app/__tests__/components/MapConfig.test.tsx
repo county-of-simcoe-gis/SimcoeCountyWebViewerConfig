@@ -4,6 +4,9 @@ import MapConfig from "@/components/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
 // @ts-expect-error Store type is not directly exported
 import type { Store as SettingsStore } from "@/stores/settingsStore";
+import { useRouter } from "next/navigation";
+import { useModalStore } from "@/stores/modalStore";
+import axiosInstance from "@/lib/axiosInstance";
 
 // --- Mock the settings store ---
 const mockSaveVersion = jest.fn();
@@ -34,6 +37,26 @@ jest.mock("@/stores/settingsStore", () => ({
   useSettingsStore: jest.fn(),
 }));
 
+// Add mock for next/navigation
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(() => ({
+    push: jest.fn(),
+  })),
+}));
+
+// Add mock for axios instance
+jest.mock("@/lib/axiosInstance", () => ({
+  put: jest.fn(),
+}));
+
+// Add mock for modal store
+jest.mock("@/stores/modalStore", () => ({
+  useModalStore: jest.fn().mockImplementation(() => ({
+    setIsOpen: jest.fn(),
+    setChildren: jest.fn(),
+  })),
+}));
+
 describe("MapConfig Component", () => {
   beforeEach(() => {
     window.open = jest.fn();
@@ -43,7 +66,7 @@ describe("MapConfig Component", () => {
       setMapConfig: jest.fn(),
       selectedVersion: { id: "v1", version: "Version 1", active: false },
       saveVersion: jest.fn(),
-      deleteMap: jest.fn(),
+      deleteMap: jest.fn().mockResolvedValue(true),
       publishVersion: jest.fn(),
       // By default, no unsaved changes:
       hasChanges: jest.fn().mockReturnValue(false),
@@ -77,6 +100,9 @@ describe("MapConfig Component", () => {
     mockUseSettingsStore.mockImplementation((selector?: (store: SettingsStore) => unknown) => {
       return selector ? selector(customStore) : customStore;
     });
+
+    // Reset axios mock
+    (axiosInstance.put as jest.Mock).mockReset();
   });
 
   afterEach(() => {
@@ -188,12 +214,40 @@ describe("MapConfig Component", () => {
     });
   });
 
-  it("calls deleteMap when Delete Map button is clicked", async () => {
+  it("calls deleteMap and redirects on successful deletion", async () => {
+    const mockRouter = { push: jest.fn() };
+    (useRouter as jest.Mock).mockReturnValue(mockRouter);
+
     render(<MapConfig mapConfig={initialConfig} />);
     const deleteBtn = screen.getByRole("button", { name: "Delete Map" });
-    fireEvent.click(deleteBtn);
+
+    await act(async () => {
+      fireEvent.click(deleteBtn);
+    });
+
     await waitFor(() => {
       expect(customStore.deleteMap).toHaveBeenCalled();
+      expect(mockRouter.push).toHaveBeenCalledWith("/");
+    });
+  });
+
+  it("does not redirect if delete operation fails", async () => {
+    const mockRouter = { push: jest.fn() };
+    (useRouter as jest.Mock).mockReturnValue(mockRouter);
+
+    // Mock deleteMap to return false (failure)
+    (customStore.deleteMap as jest.Mock).mockResolvedValueOnce(false);
+
+    render(<MapConfig mapConfig={initialConfig} />);
+    const deleteBtn = screen.getByRole("button", { name: "Delete Map" });
+
+    await act(async () => {
+      fireEvent.click(deleteBtn);
+    });
+
+    await waitFor(() => {
+      expect(customStore.deleteMap).toHaveBeenCalled();
+      expect(mockRouter.push).not.toHaveBeenCalled();
     });
   });
 
@@ -217,5 +271,181 @@ describe("MapConfig Component", () => {
 
     const expectedUrl = `https://giswebdev.simcoe.ca/secure?MAP_ID=test-map&MAP_VERSION=v1`;
     expect(window.open).toHaveBeenCalledWith(expectedUrl, "_blank");
+  });
+
+  describe("Map Name Renaming", () => {
+    it("starts in read-only mode with rename button visible", () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+      const input = screen.getByPlaceholderText("Enter name") as HTMLInputElement;
+      const renameButton = screen.getByTitle("Rename map");
+
+      expect(input.readOnly).toBe(true);
+      expect(renameButton).toBeInTheDocument();
+    });
+
+    it("enters edit mode when rename button is clicked", () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+      const renameButton = screen.getByTitle("Rename map");
+
+      fireEvent.click(renameButton);
+
+      const input = screen.getByPlaceholderText("Enter name") as HTMLInputElement;
+      expect(input.readOnly).toBe(false);
+      expect(screen.getByTitle("Save map name")).toBeInTheDocument();
+      expect(screen.getByTitle("Cancel rename")).toBeInTheDocument();
+    });
+
+    it("shows warning modal when save is clicked", async () => {
+      const mockSetChildren = jest.fn();
+      const mockSetIsOpen = jest.fn();
+      (useModalStore as unknown as jest.Mock).mockImplementation(() => ({
+        setChildren: mockSetChildren,
+        setIsOpen: mockSetIsOpen,
+      }));
+
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Enter rename mode
+      fireEvent.click(screen.getByTitle("Rename map"));
+
+      // Change the name
+      const input = screen.getByPlaceholderText("Enter name");
+      fireEvent.change(input, { target: { value: "new-map-name" } });
+
+      // Click save
+      fireEvent.click(screen.getByTitle("Save map name"));
+
+      await waitFor(() => {
+        expect(mockSetChildren).toHaveBeenCalled();
+        expect(mockSetIsOpen).toHaveBeenCalledWith(true);
+      });
+
+      // Get the modal content
+      const modalContentCall = mockSetChildren.mock.calls[0][0];
+
+      // Find the paragraph element containing the map names and URL
+      const paragraphContent = modalContentCall.props.children.find((child: React.ReactElement) => child.type === "p");
+
+      // Verify the content includes both map names and URL
+      expect(paragraphContent.props.children).toEqual(
+        expect.arrayContaining([
+          "You are about to change the map name from:",
+          expect.objectContaining({
+            props: {
+              children: "test-map",
+              className: expect.stringContaining("text-warning"),
+            },
+          }),
+          "to:",
+          expect.objectContaining({
+            props: {
+              children: "new-map-name",
+              className: expect.stringContaining("text-success"),
+            },
+          }),
+          expect.objectContaining({
+            props: {
+              children: expect.stringContaining("giswebdev.simcoe.ca/secure"),
+              className: expect.stringContaining("break-all"),
+            },
+          }),
+        ])
+      );
+    });
+
+    it("reverts name when cancel is clicked", () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Enter rename mode
+      fireEvent.click(screen.getByTitle("Rename map"));
+
+      // Change the name
+      const input = screen.getByPlaceholderText("Enter name");
+      fireEvent.change(input, { target: { value: "new-map-name" } });
+
+      // Click cancel
+      fireEvent.click(screen.getByTitle("Cancel rename"));
+
+      // Verify name reverted
+      expect((screen.getByPlaceholderText("Enter name") as HTMLInputElement).value).toBe("test-map");
+    });
+
+    it("updates map name when save is confirmed", async () => {
+      (axiosInstance.put as jest.Mock).mockResolvedValueOnce({ status: 200, data: { ...initialConfig, map_name: "new-map-name" } });
+
+      // Mock the modal store to capture the save confirmation function
+      let savedModalContent: React.ReactNode;
+      const mockSetIsOpen = jest.fn();
+      (useModalStore as unknown as jest.Mock).mockImplementation(() => ({
+        setIsOpen: mockSetIsOpen,
+        setChildren: (content: React.ReactNode) => {
+          savedModalContent = content;
+        },
+      }));
+
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Enter rename mode
+      fireEvent.click(screen.getByTitle("Rename map"));
+
+      // Change the name
+      const input = screen.getByPlaceholderText("Enter name");
+      fireEvent.change(input, { target: { value: "new-map-name" } });
+
+      // Click initial save to show modal
+      fireEvent.click(screen.getByTitle("Save map name"));
+
+      // Find and click the Save Changes button in the modal content
+      const modalContent = savedModalContent as React.ReactElement;
+      const saveButton = modalContent.props.children
+        .find((child: React.ReactElement) => child?.props?.className === "modal-action")
+        .props.children.find((button: React.ReactElement) => button.props.children === "Save Changes");
+
+      await act(async () => {
+        saveButton.props.onClick();
+      });
+
+      await waitFor(() => {
+        expect(axiosInstance.put).toHaveBeenCalledWith("/map/1", expect.objectContaining({ map_name: "new-map-name" }));
+      });
+    });
+
+    it("handles save error gracefully", async () => {
+      const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation();
+      (axiosInstance.put as jest.Mock).mockRejectedValueOnce(new Error("Update failed"));
+
+      // Mock the modal store to capture the save confirmation function
+      let savedModalContent: React.ReactNode;
+      const mockSetIsOpen = jest.fn();
+      (useModalStore as unknown as jest.Mock).mockImplementation(() => ({
+        setIsOpen: mockSetIsOpen,
+        setChildren: (content: React.ReactNode) => {
+          savedModalContent = content;
+        },
+      }));
+
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Enter rename mode and trigger initial save
+      fireEvent.click(screen.getByTitle("Rename map"));
+      fireEvent.change(screen.getByPlaceholderText("Enter name"), { target: { value: "new-map-name" } });
+      fireEvent.click(screen.getByTitle("Save map name"));
+
+      // Find and click the Save Changes button in the modal content
+      const modalContent = savedModalContent as React.ReactElement;
+      const saveButton = modalContent.props.children
+        .find((child: React.ReactElement) => child?.props?.className === "modal-action")
+        .props.children.find((button: React.ReactElement) => button.props.children === "Save Changes");
+
+      await act(async () => {
+        saveButton.props.onClick();
+      });
+
+      await waitFor(() => {
+        expect(consoleErrorSpy).toHaveBeenCalledWith("Error updating map name:", expect.any(Error));
+      });
+
+      consoleErrorSpy.mockRestore();
+    });
   });
 });

@@ -35,7 +35,6 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
     } catch (error) {
       const err = error as Error;
       toast.error(`Invalid JSON: ${err.message}`);
-      console.error("Invalid JSON:", err);
     }
   };
 
@@ -46,7 +45,6 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
     } catch (error) {
       const err = error as Error;
       toast.error(`Invalid JSON: ${err.message}`);
-      console.error("Invalid JSON:", err);
     }
   };
 
@@ -57,7 +55,6 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
     } catch (error) {
       const err = error as Error;
       toast.error(`Invalid JSON: ${err.message}`);
-      console.error("Invalid JSON:", err);
     }
   };
 
