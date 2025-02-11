@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { TbLink, TbUnlink } from "react-icons/tb";
 
@@ -10,7 +10,10 @@ const DebugView: React.FC = () => {
   const [currentSelection, setCurrentSelection] = useState("");
   const [selectedLines, setSelectedLines] = useState<number[][]>([[], [], []]);
 
-  const textareaRefs = [useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null)];
+  const ref1 = useRef<HTMLTextAreaElement>(null);
+  const ref2 = useRef<HTMLTextAreaElement>(null);
+  const ref3 = useRef<HTMLTextAreaElement>(null);
+  const textareaRefs = useMemo(() => [ref1, ref2, ref3], []);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
   useEffect(() => {
@@ -30,7 +33,7 @@ const DebugView: React.FC = () => {
         resizeObserverRef.current?.disconnect();
       };
     }
-  }, [showDebug]);
+  }, [showDebug, textareaRefs]);
 
   const findLineNumbers = (content: string, searchText: string): number[] => {
     if (!searchText) return [];
@@ -133,7 +136,7 @@ const DebugView: React.FC = () => {
               aria-label="Search text"
             />
           </div>
-          <div className="grid grid-cols-3 gap-2 mb-4" style={{ minHeight: "8rem" }}>
+          <div className="grid grid-cols-3 gap-2 mb-4 min-h-32">
             {/* Original Record */}
             <div className="p-2 bg-base-300 rounded">
               <div className="font-bold mb-1 flex justify-between items-center">

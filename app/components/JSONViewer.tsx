@@ -14,11 +14,9 @@ const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
   }, [json]);
 
   const renderValue = (value: JSONValue, level: number = 0): JSX.Element => {
-    const indentStyle = { marginLeft: `${level * 20}px` };
-
     if (Array.isArray(value)) {
       return (
-        <ul className="config-list" style={indentStyle}>
+        <ul className={`config-list ml-[${level * 20}px]`}>
           {value.map((item, index) => (
             <li key={index} className="config-list-item">
               {renderValue(item, level + 1)}
@@ -28,7 +26,7 @@ const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
       );
     } else if (typeof value === "object" && value !== null) {
       return (
-        <ul className="config-list" style={indentStyle}>
+        <ul className={`config-list ml-[${level * 20}px]`}>
           {Object.entries(value).map(([key, val]) => (
             <li key={key} className="config-list-item">
               <strong>{key}:</strong> {renderValue(val, level + 1)}
@@ -37,7 +35,7 @@ const JSONViewer: React.FC<JSONViewerProps> = ({ json }) => {
         </ul>
       );
     } else {
-      return <span style={indentStyle}>{JSON.stringify(value)}</span>;
+      return <span className={`ml-[${level * 20}px]`}>{JSON.stringify(value)}</span>;
     }
   };
 
