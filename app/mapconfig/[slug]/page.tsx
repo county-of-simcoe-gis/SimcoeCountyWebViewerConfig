@@ -14,7 +14,6 @@ import SearchSettings from "@/components/SearchSettings";
 import JSONEditor from "@/components/JSONEditor";
 import JSONViewer from "@/components/JSONViewer";
 import { useGlobalStore } from "@/stores/globalStore";
-
 import LayerSettings from "@/components/LayerSettings";
 import ReportsSettings from "@/components/ReportsSettings";
 import { useSession } from "next-auth/react";
@@ -48,6 +47,7 @@ export default function Page({ params }: Params) {
     defaultTemplate,
     // handleChange,
     updateSelectedVersion,
+    changedTabs,
   } = useSettingsStore();
   const [selectedTab, setSelectedTab] = useState<string>("versions");
   useEffect(() => {
@@ -81,63 +81,119 @@ export default function Page({ params }: Params) {
     }
   };
 
+  const getTabStyle = (tabName: string) => {
+    const baseStyle = "flex items-center p-2 rounded cursor-pointer";
+    const isSelected = selectedTab === tabName;
+    return `${baseStyle} ${isSelected ? "bg-base-200 font-bold" : "hover:bg-base-200"}`;
+  };
+
   return (
     <div className="flex flex-col min-h-screen">
       <div className="bg-base-200 p-4">{mapConfig ? <MapConfig mapConfig={mapConfig} /> : <p>Loading...</p>}</div>
       <div className="flex flex-row flex-grow">
         <nav className="w-64 bg-base-100 p-4 border-r border-base-300">
           <ul>
-            <li onClick={() => setSelectedTab("general")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "general" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("general")} className={getTabStyle("general")}>
               <FaCog size={24} />
               <span className="ml-2">General</span>
+              {changedTabs.has("General") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("layers")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "layers" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("layers")} className={getTabStyle("layers")}>
               <FaDatabase size={24} />
               <span className="ml-2">Layers</span>
+              {changedTabs.has("Layers") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("search")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "search" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("search")} className={getTabStyle("search")}>
               <FaSearch size={24} />
               <span className="ml-2">Search</span>
+              {changedTabs.has("Search") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("tools")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "tools" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("tools")} className={getTabStyle("tools")}>
               <FaWrench size={24} />
               <span className="ml-2">Tools</span>
+              {changedTabs.has("Tools") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("mymaps")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "sidebar" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("mymaps")} className={getTabStyle("mymaps")}>
               <FaLayerGroup size={24} />
               <span className="ml-2">My Maps</span>
+              {changedTabs.has("MyMaps") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("themes")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "themes" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("themes")} className={getTabStyle("themes")}>
               <FaPalette size={24} />
               <span className="ml-2">Themes</span>
+              {changedTabs.has("Themes") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("reports")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "reports" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("reports")} className={getTabStyle("reports")}>
               <FaFileAlt size={24} />
               <span className="ml-2">Reports</span>
+              {changedTabs.has("Reports") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("basemap")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "basemap" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("basemap")} className={getTabStyle("basemap")}>
               <FaMap size={24} />
               <span className="ml-2">BaseMap</span>
+              {changedTabs.has("Basemap") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
-            <li onClick={() => setSelectedTab("security")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "security" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("security")} className={getTabStyle("security")}>
               <FaLock size={24} />
               <span className="ml-2">Security</span>
+              {changedTabs.has("Security") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
             {isAdmin && (
               <>
-                <li onClick={() => setSelectedTab("viewJson")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "viewJson" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+                <li onClick={() => setSelectedTab("viewJson")} className={getTabStyle("viewJson")}>
                   <FaFileCode size={24} />
                   <span className="ml-2">View JSON Object</span>
                 </li>
-                <li onClick={() => setSelectedTab("editJson")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "editJson" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+                <li onClick={() => setSelectedTab("editJson")} className={getTabStyle("editJson")}>
                   <FaFileAlt size={24} />
                   <span className="ml-2">Edit JSON Object</span>
                 </li>
               </>
             )}
-            <li onClick={() => setSelectedTab("versions")} className={`flex items-center p-2 rounded cursor-pointer ${selectedTab === "versions" ? "bg-base-200 font-bold" : "hover:bg-base-200"}`}>
+            <li onClick={() => setSelectedTab("versions")} className={getTabStyle("versions")}>
               <FaHistory size={24} />
               <span className="ml-2">Versions</span>
+              {changedTabs.has("versions") && (
+                <span className="ml-auto text-warning" title="Changes have been made to this tab">
+                  *
+                </span>
+              )}
             </li>
           </ul>
         </nav>

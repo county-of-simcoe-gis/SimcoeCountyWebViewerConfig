@@ -70,6 +70,7 @@ jest.mock("@/stores/settingsStore", () => {
           };
         }
       },
+      isFieldChanged: () => false,
     }),
   };
 });

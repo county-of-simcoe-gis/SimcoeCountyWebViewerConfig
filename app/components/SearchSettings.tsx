@@ -1,10 +1,36 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
-
+import { useGlobalStore } from "@/stores/globalStore";
+import { useSession } from "next-auth/react";
+import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
+import RevertButton from "./RevertButton";
 const SearchSettings: React.FC = () => {
   const { settings, searchCategories, handleChange } = useSettingsStore();
+  const { municipalities, fetchMunicipalities } = useGlobalStore();
+  const { data: session } = useSession();
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    if (municipalities.length === 0) {
+      fetchMunicipalities();
+    } else {
+      if (!settings?.Search.municipality && session?.user?.locations?.length) {
+        const userLocation = session.user.locations[0];
+        const matchingMunicipality = municipalities.find((muni) => muni.name === userLocation);
+
+        if (matchingMunicipality) {
+          handleChange({
+            ...settings!,
+            Search: {
+              ...settings?.Search,
+              municipality: matchingMunicipality.name,
+            },
+          });
+        }
+      }
+    }
+  }, [fetchMunicipalities, municipalities.length]);
   const handleSearchTypeChange = React.useCallback(
     (value: string, label: string) => {
       const updatedSettings = {
@@ -28,44 +54,84 @@ const SearchSettings: React.FC = () => {
     }
   }, [settings?.Search.defaultSearchType, handleSearchTypeChange]);
 
-  // prettier-ignore
-  const handleLocalChange = (field: string, value: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-    const updatedSettings: SettingsType = {
-      ...settings!,
+  const handleLocalChange = (field: string, value: string | boolean) => {
+    if (!settings) return;
+
+    const updatedSettings = {
+      ...settings,
       Search: {
-        ...settings!.Search,
-        municipality: settings!.Search.municipality || '',  // Provide empty string as fallback
+        ...settings.Search,
         [field]: value,
       },
-      General: settings!.General,
-      Layers: settings!.Layers,
-      Tools: settings!.Tools,
-      MyMaps: settings!.MyMaps,
-      Themes: settings!.Themes,
-      Reports: settings!.Reports,
-      Basemaps: settings!.Basemaps,
-      Security: settings!.Security,
     };
+
+    // Always validate to show errors, but don't prevent updates
+    const validationResult = searchSettingsSchema.safeParse(updatedSettings.Search);
+    if (!validationResult.success) {
+      const errors: Record<string, string> = {};
+      validationResult.error.issues.forEach((issue) => {
+        const field = issue.path.join(".");
+        errors[field] = issue.message;
+      });
+      setValidationErrors(errors);
+    } else {
+      setValidationErrors({});
+    }
+
     handleChange(updatedSettings);
   };
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
       <div className="form-control mb-5">
+        <label className="label" htmlFor="municipality-select">
+          <span className="label-text">
+            Municipality
+            <RevertButton field="Search.municipality" />
+          </span>
+        </label>
+        <select
+          id="municipality-select"
+          className={`select select-bordered w-full ${validationErrors.municipality ? "select-error" : ""}`}
+          value={settings?.Search.municipality}
+          onChange={(e) => handleLocalChange("municipality", e.target.value)}
+          title="Select a municipality"
+        >
+          <option value="">Select a municipality</option>
+          {municipalities.map((muni) => (
+            <option key={muni.name} value={muni.name}>
+              {muni.name}
+            </option>
+          ))}
+        </select>
+        {validationErrors.municipality && <span className="text-error text-sm mt-1">{validationErrors.municipality}</span>}
+      </div>
+      <div className="form-control mb-5">
         <label className="label" htmlFor="placeholderText">
-          <span className="label-text">Placeholder Text</span>
+          <span className="label-text">
+            Placeholder Text
+            <RevertButton field="Search.placeHolder" />
+          </span>
         </label>
         <input id="placeholderText" className="input input-bordered" type="text" value={settings?.Search.placeHolder} onChange={(e) => handleLocalChange("placeHolder", e.target.value)} />
+        {validationErrors.placeHolder && <span className="text-error text-sm mt-1">{validationErrors.placeHolder}</span>}
       </div>
       <div className="form-control mb-5 max-w-[200px]">
         <label className="cursor-pointer label" htmlFor="hideTypesFilter">
-          <span className="label-text">Hide Types Filter</span>
+          <span className="label-text">
+            Hide Types Filter
+            <RevertButton field="Search.hideTypes" />
+          </span>
           <input id="hideTypesFilter" className="checkbox" type="checkbox" checked={settings?.Search.hideTypes} onChange={(e) => handleLocalChange("hideTypes", e.target.checked)} />
         </label>
+        {validationErrors.hideTypes && <span className="text-error text-sm mt-1">{validationErrors.hideTypes}</span>}
       </div>
       <div className="form-control mb-5">
         <label className="label" htmlFor="defaultSearchType">
-          <span className="label-text">Default Search Type</span>
+          <span className="label-text">
+            Default Search Type
+            <RevertButton field="Search.defaultSearchType" />
+          </span>
         </label>
         <select
           id="defaultSearchType"
@@ -84,6 +150,7 @@ const SearchSettings: React.FC = () => {
             </option>
           ))}
         </select>
+        {validationErrors.defaultSearchType && <span className="text-error text-sm mt-1">{validationErrors.defaultSearchType}</span>}
       </div>
     </div>
   );

@@ -1,23 +1,28 @@
 import { FaExternalLinkAlt } from "react-icons/fa";
 import React from "react";
+import RevertButton from "./RevertButton";
 
 interface URLInputProps {
   label: string;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   error?: string;
+  field: string;
 }
 
-const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error }) => (
+const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, field }) => (
   <div className="form-control">
     <label className="label">
-      <span className="label-text">{label}</span>
+      <div className="flex items-center gap-2">
+        <span className="label-text">{label}</span>
+        <RevertButton field={field} />
+      </div>
     </label>
     <div className="relative">
       <input
         type="text"
         className={`input input-bordered w-full ${error ? "input-error" : ""}`}
-        value={value}
+        value={value ?? ""}
         onChange={onChange}
         title={`Enter the ${label.toLowerCase()}`}
         placeholder={`Enter ${label.toLowerCase()}`}

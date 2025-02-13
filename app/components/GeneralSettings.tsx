@@ -7,6 +7,7 @@ import { useModalStore } from "@/stores/modalStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import React, { useState } from "react";
 import { FaMapMarkedAlt } from "react-icons/fa";
+import RevertButton from "@/components/RevertButton";
 
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
 
@@ -33,18 +34,51 @@ const GeneralSettings: React.FC = () => {
     return true;
   };
 
-  const handleLocalChange = (field: keyof GeneralSettingsType, value: GeneralSettingsType[keyof GeneralSettingsType]) => {
+  const handleControlChange = (control: ControlKey, value: boolean) => {
+    if (!settings) return;
+
     const updatedSettings = {
-      ...settings!,
+      ...settings,
       General: {
-        ...settings?.General,
-        [field]: value,
+        ...settings.General,
+        controls: {
+          ...settings.General.controls,
+          [control]: value,
+        },
       },
     };
 
     if (validateSettings(updatedSettings.General)) {
       handleChange(updatedSettings);
     }
+  };
+
+  const handleLocalChange = (field: keyof GeneralSettingsType, value: string | number | boolean) => {
+    if (!settings) return;
+
+    const updatedSettings = {
+      ...settings,
+      General: {
+        ...settings.General,
+        [field]: value,
+      },
+    };
+
+    // Always validate to show errors, but don't prevent updates
+    const validationResult = generalSettingsSchema.safeParse(updatedSettings.General);
+    if (!validationResult.success) {
+      const errors: Record<string, string> = {};
+      validationResult.error.issues.forEach((issue) => {
+        const field = issue.path.join(".");
+        errors[field] = issue.message;
+      });
+      setValidationErrors(errors);
+    } else {
+      setValidationErrors({});
+    }
+
+    // Always update the value
+    handleChange(updatedSettings);
   };
 
   const handleBatchChange = (updates: GeneralSettingsType) => {
@@ -53,23 +87,6 @@ const GeneralSettings: React.FC = () => {
       General: {
         ...settings?.General,
         ...updates,
-      },
-    };
-
-    if (validateSettings(updatedSettings.General)) {
-      handleChange(updatedSettings);
-    }
-  };
-
-  const handleControlChange = (control: ControlKey, value: boolean) => {
-    const updatedSettings = {
-      ...settings!,
-      General: {
-        ...settings?.General,
-        controls: {
-          ...settings?.General?.controls,
-          [control]: value,
-        },
       },
     };
 
@@ -91,15 +108,22 @@ const GeneralSettings: React.FC = () => {
     setIsOpen(true);
   };
 
+  const renderFieldLabel = (fieldPath: string, label: string) => {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="label-text">{label}</span>
+        <RevertButton field={`General.${fieldPath}`} />
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
       {/* Basic Information Section */}
       <CollapsiblePanel title="Basic Information" defaultOpen={true}>
         <div className="space-y-4 pt-4">
           <div className="form-control">
-            <label className="label">
-              <span className="label-text">Title</span>
-            </label>
+            <label className="label">{renderFieldLabel("title", "Title")}</label>
             <input
               type="text"
               className={`input input-bordered ${validationErrors.title ? "input-error" : ""}`}
@@ -116,11 +140,12 @@ const GeneralSettings: React.FC = () => {
             value={settings?.General.headerLogoImageName || ""}
             onChange={(e) => handleLocalChange("headerLogoImageName", e.target.value)}
             error={validationErrors.headerLogoImageName}
+            field="General.headerLogoImageName"
           />
 
           <div className="form-control">
             <label className="label" htmlFor="viewer-mode-select">
-              <span className="label-text">Viewer Mode</span>
+              {renderFieldLabel("viewerMode", "Viewer Mode")}
             </label>
             <select
               id="viewer-mode-select"
@@ -149,7 +174,7 @@ const GeneralSettings: React.FC = () => {
 
           <div className="form-control">
             <label className="label" htmlFor="max-zoom-range">
-              <span className="label-text">Max Zoom</span>
+              {renderFieldLabel("maxZoom", "Max Zoom")}
               <span className="label-text-alt">{settings?.General.maxZoom ?? 20}</span>
             </label>
             <input
@@ -178,91 +203,107 @@ const GeneralSettings: React.FC = () => {
       <CollapsiblePanel title="Controls" defaultOpen={true}>
         <div className="space-y-4 pt-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Rotate</span>
+            <div key={"controls.rotate"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.rotate`, "Rotate")}
+                <input type="checkbox" className={`checkbox`} checked={settings?.General.controls?.rotate ?? false} onChange={(e) => handleControlChange("rotate" as ControlKey, e.target.checked)} />
+              </label>
+            </div>
+            <div key={"controls.fullScreen"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.fullScreen`, "Full Screen")}
                 <input
                   type="checkbox"
-                  className="checkbox"
-                  checked={settings?.General.controls?.rotate}
-                  onChange={(e) => handleControlChange("rotate", e.target.checked)}
-                  aria-label="Toggle rotate control"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.fullScreen ?? false}
+                  onChange={(e) => handleControlChange("fullscreen" as ControlKey, e.target.checked)}
                 />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Full Screen</span>
+            <div key={"controls.zoomInOut"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.zoomInOut`, "Zoom In/Out")}
                 <input
                   type="checkbox"
-                  className="checkbox"
-                  checked={settings?.General.controls?.fullScreen}
-                  onChange={(e) => handleControlChange("fullScreen", e.target.checked)}
-                  aria-label="Toggle full screen control"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.zoomInOut ?? false}
+                  onChange={(e) => handleControlChange("zoomInOut" as ControlKey, e.target.checked)}
                 />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Zoom In/Out</span>
+            <div key={"controls.currentLocation"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.currentLocation`, "Current Location")}
                 <input
                   type="checkbox"
-                  className="checkbox"
-                  checked={settings?.General.controls?.zoomInOut}
-                  onChange={(e) => handleControlChange("zoomInOut", e.target.checked)}
-                  aria-label="Toggle zoom in/out control"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.currentLocation ?? false}
+                  onChange={(e) => handleControlChange("currentLocation" as ControlKey, e.target.checked)}
                 />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Current Location</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.currentLocation} onChange={(e) => handleControlChange("currentLocation", e.target.checked)} />
+            <div key={"controls.zoomExtent"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.zoomExtent`, "Zoom Extent")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.zoomExtent ?? false}
+                  onChange={(e) => handleControlChange("zoomExtent" as ControlKey, e.target.checked)}
+                />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Zoom Extent</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.zoomExtent} onChange={(e) => handleControlChange("zoomExtent", e.target.checked)} />
+            <div key={"controls.scale"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.scale`, "Scale")}
+                <input type="checkbox" className={`checkbox`} checked={settings?.General.controls?.scale ?? false} onChange={(e) => handleControlChange("scale" as ControlKey, e.target.checked)} />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Scale</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.scale} onChange={(e) => handleControlChange("scale", e.target.checked)} />
+            <div key={"controls.scaleLine"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.scaleLine`, "Scale Line")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.scaleLine ?? false}
+                  onChange={(e) => handleControlChange("scaleLine" as ControlKey, e.target.checked)}
+                />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Scale Line</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.scaleLine} onChange={(e) => handleControlChange("scaleLine", e.target.checked)} />
+            <div key={"controls.basemap"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.basemap`, "Basemap")}
+                <input type="checkbox" className={`checkbox`} checked={settings?.General.controls?.basemap ?? false} onChange={(e) => handleControlChange("basemap" as ControlKey, e.target.checked)} />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Basemap</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.basemap} onChange={(e) => handleControlChange("basemap", e.target.checked)} />
+            <div key={"controls.gitHubButton"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.gitHubButton`, "GitHub Button")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.gitHubButton ?? false}
+                  onChange={(e) => handleControlChange("gitHubButton" as ControlKey, e.target.checked)}
+                />
               </label>
             </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">GitHub Button</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.gitHubButton} onChange={(e) => handleControlChange("gitHubButton", e.target.checked)} />
-              </label>
-            </div>
-
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Scale Selector</span>
-                <input type="checkbox" className="checkbox" checked={settings?.General.controls?.scaleSelector} onChange={(e) => handleControlChange("scaleSelector", e.target.checked)} />
+            <div key={"controls.scaleSelector"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.scaleSelector`, "Scale Selector")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.scaleSelector ?? false}
+                  onChange={(e) => handleControlChange("scaleSelector" as ControlKey, e.target.checked)}
+                />
               </label>
             </div>
           </div>
@@ -274,22 +315,27 @@ const GeneralSettings: React.FC = () => {
         <div className="space-y-4 pt-4">
           <div className="form-control">
             <label className="cursor-pointer label">
-              <span className="label-text">Left Click Identify</span>
-              <input type="checkbox" className="checkbox" checked={settings?.General.leftClickIdentify} onChange={(e) => handleLocalChange("leftClickIdentify", e.target.checked)} />
+              {renderFieldLabel("leftClickIdentify", "Left Click Identify")}
+              <input type="checkbox" className={`checkbox`} checked={settings?.General.leftClickIdentify ?? false} onChange={(e) => handleLocalChange("leftClickIdentify", e.target.checked)} />
             </label>
           </div>
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              <span className="label-text">Allow Identity Export</span>
-              <input type="checkbox" className="checkbox" checked={settings?.General.allowIdentityExport} onChange={(e) => handleLocalChange("allowIdentityExport", e.target.checked)} />
+              {renderFieldLabel("allowIdentityExport", "Allow Identity Export")}
+              <input type="checkbox" className={`checkbox`} checked={settings?.General.allowIdentityExport ?? false} onChange={(e) => handleLocalChange("allowIdentityExport", e.target.checked)} />
             </label>
           </div>
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              <span className="label-text">Show Floating Menu Header</span>
-              <input type="checkbox" className="checkbox" checked={settings?.General.showFloatingMenuHeader} onChange={(e) => handleLocalChange("showFloatingMenuHeader", e.target.checked)} />
+              {renderFieldLabel("showFloatingMenuHeader", "Show Floating Menu Header")}
+              <input
+                type="checkbox"
+                className={`checkbox`}
+                checked={settings?.General.showFloatingMenuHeader ?? false}
+                onChange={(e) => handleLocalChange("showFloatingMenuHeader", e.target.checked)}
+              />
             </label>
           </div>
         </div>
@@ -300,25 +346,30 @@ const GeneralSettings: React.FC = () => {
         <div className="space-y-4 pt-4">
           <div className="form-control">
             <label className="cursor-pointer label">
-              <span className="label-text">Show What&apos;s New Popup</span>
-              <input type="checkbox" className="checkbox" checked={settings?.General.showWhatsNewPopupOnStartup} onChange={(e) => handleLocalChange("showWhatsNewPopupOnStartup", e.target.checked)} />
-            </label>
-          </div>
-
-          <div className="form-control">
-            <label className="cursor-pointer label">
-              <span className="label-text">Show Terms on Startup</span>
-              <input type="checkbox" className="checkbox" checked={settings?.General.showTermsOnStartup} onChange={(e) => handleLocalChange("showTermsOnStartup", e.target.checked)} />
-            </label>
-          </div>
-
-          <div className="form-control">
-            <label className="cursor-pointer label">
-              <span className="label-text">Show Feedback Message on Startup</span>
+              {renderFieldLabel("showWhatsNewPopupOnStartup", "Show What's New Popup")}
               <input
                 type="checkbox"
-                className="checkbox"
-                checked={settings?.General.showFeedbackMessageOnStartup}
+                className={`checkbox`}
+                checked={settings?.General.showWhatsNewPopupOnStartup ?? false}
+                onChange={(e) => handleLocalChange("showWhatsNewPopupOnStartup", e.target.checked)}
+              />
+            </label>
+          </div>
+
+          <div className="form-control">
+            <label className="cursor-pointer label">
+              {renderFieldLabel("showTermsOnStartup", "Show Terms on Startup")}
+              <input type="checkbox" className={`checkbox`} checked={settings?.General.showTermsOnStartup ?? false} onChange={(e) => handleLocalChange("showTermsOnStartup", e.target.checked)} />
+            </label>
+          </div>
+
+          <div className="form-control">
+            <label className="cursor-pointer label">
+              {renderFieldLabel("showFeedbackMessageOnStartup", "Show Feedback Message on Startup")}
+              <input
+                type="checkbox"
+                className={`checkbox`}
+                checked={settings?.General.showFeedbackMessageOnStartup ?? false}
                 onChange={(e) => handleLocalChange("showFeedbackMessageOnStartup", e.target.checked)}
               />
             </label>
@@ -331,21 +382,21 @@ const GeneralSettings: React.FC = () => {
         <div className="space-y-4 pt-4">
           <div className="form-control">
             <label className="cursor-pointer label">
-              <span className="label-text">Show Help Button Instead of Feedback</span>
+              {renderFieldLabel("showHelpButtonInsteadOfFeedback", "Show Help Button Instead of Feedback")}
               <input
                 type="checkbox"
-                className="checkbox"
-                checked={settings?.General.showHelpButtonInsteadOfFeedback}
+                className={`checkbox`}
+                checked={settings?.General.showHelpButtonInsteadOfFeedback ?? false}
                 onChange={(e) => handleLocalChange("showHelpButtonInsteadOfFeedback", e.target.checked)}
               />
             </label>
           </div>
 
-          <URLInput label="Help URL" value={settings?.General.helpUrl || ""} onChange={(e) => handleLocalChange("helpUrl", e.target.value)} error={validationErrors.helpUrl} />
+          <URLInput label="Help URL" value={settings?.General.helpUrl || ""} onChange={(e) => handleLocalChange("helpUrl", e.target.value)} error={validationErrors.helpUrl} field="General.helpUrl" />
 
           <div className="form-control">
             <label className="label" htmlFor="feedback-contact">
-              <span className="label-text">Feedback Contact</span>
+              {renderFieldLabel("feedback_contact", "Feedback Contact")}
             </label>
             <input
               id="feedback-contact"
@@ -359,11 +410,29 @@ const GeneralSettings: React.FC = () => {
             {validationErrors.feedback_contact && <span className="text-error text-sm mt-1">{validationErrors.feedback_contact}</span>}
           </div>
 
-          <URLInput label="Feedback URL" value={settings?.General.feedbackUrl || ""} onChange={(e) => handleLocalChange("feedbackUrl", e.target.value)} error={validationErrors.feedbackUrl} />
+          <URLInput
+            label="Feedback URL"
+            value={settings?.General.feedbackUrl || ""}
+            onChange={(e) => handleLocalChange("feedbackUrl", e.target.value)}
+            error={validationErrors.feedbackUrl}
+            field="General.feedbackUrl"
+          />
 
-          <URLInput label="What's New URL" value={settings?.General.whatsNewUrl || ""} onChange={(e) => handleLocalChange("whatsNewUrl", e.target.value)} error={validationErrors.whatsNewUrl} />
+          <URLInput
+            label="What's New URL"
+            value={settings?.General.whatsNewUrl || ""}
+            onChange={(e) => handleLocalChange("whatsNewUrl", e.target.value)}
+            error={validationErrors.whatsNewUrl}
+            field="General.whatsNewUrl"
+          />
 
-          <URLInput label="Terms URL" value={settings?.General.termsUrl || ""} onChange={(e) => handleLocalChange("termsUrl", e.target.value)} error={validationErrors.termsUrl} />
+          <URLInput
+            label="Terms URL"
+            value={settings?.General.termsUrl || ""}
+            onChange={(e) => handleLocalChange("termsUrl", e.target.value)}
+            error={validationErrors.termsUrl}
+            field="General.termsUrl"
+          />
         </div>
       </CollapsiblePanel>
     </div>

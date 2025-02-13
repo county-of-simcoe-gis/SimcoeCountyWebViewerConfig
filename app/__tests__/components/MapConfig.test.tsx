@@ -7,11 +7,8 @@ import type { Store as SettingsStore } from "@/stores/settingsStore";
 import { useRouter } from "next/navigation";
 import { useModalStore } from "@/stores/modalStore";
 import axiosInstance from "@/lib/axiosInstance";
-
-// --- Mock the settings store ---
-const mockSaveVersion = jest.fn();
-const mockHasChanges = jest.fn().mockReturnValue(false);
-const mockValidateMapName = jest.fn().mockResolvedValue({ isValid: true });
+import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
+import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
 
 const initialConfig = {
   id: "1",
@@ -49,12 +46,42 @@ jest.mock("@/lib/axiosInstance", () => ({
   put: jest.fn(),
 }));
 
-// Add mock for modal store
+// Update the modal store mock with more complete implementation
+const mockModalStore = {
+  showModal: jest.fn(),
+  hideModal: jest.fn(),
+  setChildren: jest.fn(),
+  setIsOpen: jest.fn(),
+  isOpen: false,
+  children: null,
+};
+
 jest.mock("@/stores/modalStore", () => ({
-  useModalStore: jest.fn().mockImplementation(() => ({
-    setIsOpen: jest.fn(),
-    setChildren: jest.fn(),
-  })),
+  useModalStore: jest.fn().mockImplementation((selector) => {
+    if (selector) {
+      return selector(mockModalStore);
+    }
+    return mockModalStore;
+  }),
+}));
+
+// Mock the schemas
+jest.mock("@/schemas/generalSettingsSchema", () => ({
+  generalSettingsSchema: {
+    safeParse: jest.fn().mockImplementation(() => ({
+      success: true,
+      error: undefined,
+    })),
+  },
+}));
+
+jest.mock("@/schemas/searchSettingsSchema", () => ({
+  searchSettingsSchema: {
+    safeParse: jest.fn().mockImplementation(() => ({
+      success: true,
+      error: undefined,
+    })),
+  },
 }));
 
 describe("MapConfig Component", () => {
@@ -75,7 +102,10 @@ describe("MapConfig Component", () => {
       searchCategories: [],
       defaultTemplate: null,
       versions: [],
-      settings: null,
+      settings: {
+        General: { title: "Test Title" },
+        Search: { municipality: "Test Municipality" },
+      },
       unalteredVersion: null,
       setSearchCategories: jest.fn(),
       setDefaultTemplate: jest.fn(),
@@ -103,6 +133,12 @@ describe("MapConfig Component", () => {
 
     // Reset axios mock
     (axiosInstance.put as jest.Mock).mockReset();
+
+    // Reset modal store mocks
+    mockModalStore.setChildren.mockClear();
+    mockModalStore.setIsOpen.mockClear();
+    mockModalStore.showModal.mockClear();
+    mockModalStore.hideModal.mockClear();
   });
 
   afterEach(() => {
@@ -188,29 +224,84 @@ describe("MapConfig Component", () => {
     });
   });
 
-  it("calls saveVersion when Save Draft is clicked and no name error exists", async () => {
-    // For Save Draft, hasChanges() must return true:
+  it("calls saveVersion when Save Draft is clicked with valid settings", async () => {
     (customStore.hasChanges as jest.Mock).mockReturnValue(true);
     render(<MapConfig mapConfig={initialConfig} />);
+
     const saveBtn = screen.getByRole("button", { name: "Save Draft" });
     fireEvent.click(saveBtn);
+
     await waitFor(() => {
       expect(customStore.saveVersion).toHaveBeenCalled();
     });
   });
 
-  it("does not call saveVersion when there is a name error", async () => {
-    // Simulate validation failure.
-    mockHasChanges.mockReturnValue(true);
-    mockValidateMapName.mockResolvedValueOnce({ isValid: false, error: "Invalid name" });
+  it("shows validation errors when Save Draft is clicked with invalid settings", async () => {
+    // Mock schema validation to fail
+    (generalSettingsSchema.safeParse as jest.Mock).mockReturnValue({
+      success: false,
+      error: { issues: [{ path: ["title"], message: "Title is required" }] },
+    });
 
+    (searchSettingsSchema.safeParse as jest.Mock).mockReturnValue({
+      success: false,
+      error: { issues: [{ path: ["municipality"], message: "Municipality is required" }] },
+    });
+
+    (customStore.hasChanges as jest.Mock).mockReturnValue(true);
     render(<MapConfig mapConfig={initialConfig} />);
 
     const saveBtn = screen.getByRole("button", { name: "Save Draft" });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(mockSaveVersion).not.toHaveBeenCalled();
+      // Verify modal interactions
+      expect(mockModalStore.setChildren).toHaveBeenCalled();
+      expect(mockModalStore.setIsOpen).toHaveBeenCalledWith(true);
+
+      // Verify error content
+      const modalContent = mockModalStore.setChildren.mock.calls[0][0];
+      const modalChildren = modalContent.props.children;
+
+      // Check the header
+      expect(modalChildren[0]).toEqual(
+        expect.objectContaining({
+          props: expect.objectContaining({
+            children: "Validation Errors",
+            className: "font-bold text-lg",
+          }),
+        })
+      );
+
+      // Check the content div
+      const contentDiv = modalChildren[1];
+      expect(contentDiv.props.children[0]).toEqual(
+        expect.objectContaining({
+          props: expect.objectContaining({
+            children: "Please fix the following errors before saving:",
+          }),
+        })
+      );
+
+      // Check the error list
+      const errorList = contentDiv.props.children[1];
+      expect(errorList.props.children).toEqual([
+        expect.objectContaining({
+          props: expect.objectContaining({
+            children: "General > title: Title is required",
+            className: "text-error",
+          }),
+        }),
+        expect.objectContaining({
+          props: expect.objectContaining({
+            children: "Search > municipality: Municipality is required",
+            className: "text-error",
+          }),
+        }),
+      ]);
+
+      // Verify saveVersion was not called
+      expect(customStore.saveVersion).not.toHaveBeenCalled();
     });
   });
 

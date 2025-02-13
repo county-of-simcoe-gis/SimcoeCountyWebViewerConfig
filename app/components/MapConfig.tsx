@@ -6,13 +6,15 @@ import { FaLock, FaPencilAlt, FaSave } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import axiosInstance from "@/lib/axiosInstance";
 import { useModalStore } from "@/stores/modalStore";
+import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
+import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
 
 interface MapConfigProps {
   mapConfig: MapConfigType;
 }
 
 const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
-  const { mapConfig, setMapConfig, selectedVersion, saveVersion, deleteMap, publishVersion, hasChanges } = useSettingsStore();
+  const { mapConfig, setMapConfig, selectedVersion, saveVersion, deleteMap, publishVersion, hasChanges, settings } = useSettingsStore();
   const validateMapName = useSettingsStore((state) => state.validateMapName);
   const { setIsOpen, setChildren } = useModalStore();
   const [nameError, setNameError] = useState<string>("");
@@ -106,8 +108,68 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
     setNameError("");
   };
 
+  const validateAllSettings = () => {
+    if (!settings) return false;
+
+    // Validate each settings section
+    const generalValidation = generalSettingsSchema.safeParse(settings.General);
+    const searchValidation = searchSettingsSchema.safeParse(settings.Search);
+
+    if (!generalValidation.success || !searchValidation.success) {
+      const errors: string[] = [];
+
+      if (!generalValidation.success) {
+        errors.push(
+          ...generalValidation.error.issues.map((issue) => {
+            const fieldPath = issue.path.join(" > ");
+            return `General > ${fieldPath}: ${issue.message}`;
+          })
+        );
+      }
+
+      if (!searchValidation.success) {
+        errors.push(
+          ...searchValidation.error.issues.map((issue) => {
+            const fieldPath = issue.path.join(" > ");
+            return `Search > ${fieldPath}: ${issue.message}`;
+          })
+        );
+      }
+
+      // Show validation errors in modal with improved formatting
+      setChildren(
+        <div>
+          <h3 className="font-bold text-lg">Validation Errors</h3>
+          <div className="py-4">
+            <p>Please fix the following errors before saving:</p>
+            <ul className="list-disc list-inside mt-2 space-y-1">
+              {errors.map((error, index) => (
+                <li key={index} className="text-error">
+                  {error}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="modal-action">
+            <button className="btn" onClick={() => setIsOpen(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      );
+      setIsOpen(true);
+      return false;
+    }
+
+    return true;
+  };
+
   const handleSaveDraft = async () => {
     if (nameError) return;
+
+    // Validate all settings before saving
+    if (!validateAllSettings()) return;
+
     saveVersion();
   };
 

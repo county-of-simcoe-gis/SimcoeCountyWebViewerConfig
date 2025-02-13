@@ -15,6 +15,8 @@ interface SettingsStore {
   settings: SettingsType | null;
   unalteredVersion: tbl_map_settings_json | null;
   hasChanges: () => boolean;
+  changedFields: Set<string>;
+  changedTabs: Set<string>;
   // Actions
   setSearchCategories: (categories: string[] | []) => void;
   setDefaultTemplate: (config: SettingsType | null) => void;
@@ -32,7 +34,7 @@ interface SettingsStore {
   deleteMap: () => Promise<boolean>;
   selectVersion: (version: tbl_map_settings_json) => Promise<void>;
   updateVersion: (updatedJson: string) => void;
-  saveVersion: () => Promise<void>;
+  saveVersion: () => Promise<boolean>;
   publishVersion: (versionId: string) => Promise<void>;
 
   // New utility functions
@@ -45,6 +47,10 @@ interface SettingsStore {
 
   // NEW: Validate the map name
   validateMapName: (newName: string) => Promise<{ isValid: boolean; error?: string }>;
+
+  revertField: (field: string, tab: string) => void;
+
+  isFieldChanged: (fieldPath: string) => boolean;
 }
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
@@ -56,6 +62,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   selectedVersion: null,
   settings: null,
   unalteredVersion: null,
+  changedFields: new Set<string>(),
+  changedTabs: new Set<string>(),
   // Basic setters
   setSearchCategories: (categories) => set({ searchCategories: categories }),
   setDefaultTemplate: (config) => set({ defaultTemplate: config }),
@@ -172,20 +180,32 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   saveVersion: async () => {
     const { selectedVersion, mapConfig } = get();
-    if (!selectedVersion || !mapConfig) return;
+    if (!selectedVersion || !mapConfig) return false;
 
     try {
-      const response = await axiosInstance.post(`/map/${mapConfig.id}/json`, {
+      const response = await axiosInstance.post(`/map/${selectedVersion.id}/json`, {
         parent_id: mapConfig.id,
         json: JSON.stringify(selectedVersion.json),
         active: false,
       });
 
-      await get().refreshVersions();
-      set({ selectedVersion: response.data });
+      if (response.status === 201) {
+        await get().refreshVersions();
+
+        // Update the unaltered version with the newly saved version
+        set(() => ({
+          selectedVersion: { ...response.data, json: JSON.parse(response.data.json) },
+          unalteredVersion: { ...response.data, json: JSON.parse(response.data.json) },
+          changedFields: new Set(), // Clear changed fields
+          changedTabs: new Set(), // Clear changed tabs
+        }));
+
+        return true;
+      }
     } catch (error) {
       console.error("Error saving version:", error);
     }
+    return false;
   },
 
   publishVersion: async () => {
@@ -257,17 +277,77 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   },
 
   handleChange: (newSettings: SettingsType) => {
-    const { selectedVersion, ObjectToJSON } = get();
-    if (!selectedVersion) return;
+    const { selectedVersion, ObjectToJSON, unalteredVersion } = get();
+    if (!selectedVersion || !unalteredVersion) return;
+
+    // Compare with original version to detect changes
+    const originalSettings = get().JSONToObject(unalteredVersion.json);
+    if (!originalSettings) return;
+
+    // Get current changed fields and tabs
+    const { changedFields, changedTabs } = get();
+    const updatedChangedFields = new Set(changedFields);
+    const updatedChangedTabs = new Set(changedTabs);
+
+    // Check each field for changes or reversion to original
+    Object.keys(newSettings).forEach((tab) => {
+      let tabHasChanges = false;
+
+      // Handle nested objects (like controls in General settings)
+      const checkForChanges = (obj1: Record<string, unknown>, obj2: Record<string, unknown>, prefix = "") => {
+        if (!obj1) return;
+
+        Object.keys(obj1).forEach((key) => {
+          const fieldPath = prefix ? `${prefix}.${key}` : key;
+
+          if (typeof obj1[key] === "object" && obj1[key] !== null) {
+            // Compare objects as JSON strings to detect changes
+            const currentValue = JSON.stringify(obj1[key]);
+            const originalValue = JSON.stringify(obj2?.[key] ?? null);
+
+            if (currentValue !== originalValue) {
+              updatedChangedFields.add(`${tab}.${fieldPath}`);
+              tabHasChanges = true;
+            } else {
+              updatedChangedFields.delete(`${tab}.${fieldPath}`);
+            }
+
+            // Still recurse into object for nested changes
+            checkForChanges(obj1[key] as Record<string, unknown>, (obj2?.[key] || {}) as Record<string, unknown>, fieldPath);
+          } else {
+            const currentValue = JSON.stringify(obj1[key]);
+            const originalValue = JSON.stringify(obj2?.[key]);
+
+            if (currentValue !== originalValue) {
+              updatedChangedFields.add(`${tab}.${fieldPath}`);
+              tabHasChanges = true;
+            } else {
+              updatedChangedFields.delete(`${tab}.${fieldPath}`);
+            }
+          }
+        });
+      };
+
+      // Compare the entire tab section
+      checkForChanges(newSettings[tab as keyof typeof newSettings] as Record<string, unknown>, originalSettings[tab as keyof typeof originalSettings] as Record<string, unknown>);
+
+      // Update tab status
+      if (tabHasChanges) {
+        updatedChangedTabs.add(tab);
+      } else {
+        updatedChangedTabs.delete(tab);
+      }
+    });
 
     const newJson = ObjectToJSON(newSettings);
-
     set({
       settings: newSettings,
       selectedVersion: {
         ...selectedVersion,
         json: JSON.parse(JSON.stringify(newJson)),
       },
+      changedFields: updatedChangedFields,
+      changedTabs: updatedChangedTabs,
     });
   },
 
@@ -287,5 +367,61 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     const { selectedVersion, unalteredVersion } = get();
     if (!selectedVersion || !unalteredVersion) return false;
     return JSON.stringify(selectedVersion.json) !== JSON.stringify(unalteredVersion.json);
+  },
+
+  revertField: (field: string, tab: string) => {
+    const { settings, unalteredVersion, changedFields, changedTabs, ObjectToJSON } = get();
+    if (!settings || !unalteredVersion) return;
+
+    const originalSettings = get().JSONToObject(unalteredVersion.json);
+    if (!originalSettings) return;
+
+    // Create updated settings
+    const updatedSettings = { ...settings };
+
+    // Handle nested objects (like defaultSearchType)
+    const fieldParts = field.split(".");
+    let currentOriginal = originalSettings[tab as keyof typeof originalSettings];
+    let currentNew = updatedSettings[tab as keyof typeof updatedSettings];
+
+    // For nested fields, traverse to the parent object
+    for (let i = 0; i < fieldParts.length - 1; i++) {
+      const key = fieldParts[i] as keyof typeof currentOriginal;
+      currentOriginal = currentOriginal[key] as Record<string, unknown>;
+      currentNew = currentNew[key] as Record<string, unknown>;
+    }
+
+    // Set the final value
+    const lastPart = fieldParts[fieldParts.length - 1] as keyof typeof currentOriginal;
+    (currentNew as Record<string, unknown>)[lastPart] = (currentOriginal as Record<string, unknown>)[lastPart];
+
+    // Remove the field from changedFields
+    const updatedChangedFields = new Set(changedFields);
+    updatedChangedFields.delete(`${tab}.${field}`);
+
+    // Check if the tab still has any changed fields
+    const tabStillHasChanges = Array.from(updatedChangedFields).some((f) => f.startsWith(`${tab}.`));
+    const updatedChangedTabs = new Set(changedTabs);
+    if (!tabStillHasChanges) {
+      updatedChangedTabs.delete(tab);
+    }
+
+    // Convert the updated settings back to JSON
+    const newJson = ObjectToJSON(updatedSettings);
+
+    set({
+      settings: updatedSettings,
+      selectedVersion: {
+        ...get().selectedVersion!,
+        json: JSON.parse(JSON.stringify(newJson)),
+      },
+      changedFields: updatedChangedFields,
+      changedTabs: updatedChangedTabs,
+    });
+  },
+
+  isFieldChanged: (fieldPath: string) => {
+    const { changedFields } = get();
+    return changedFields.has(fieldPath);
   },
 }));

@@ -1,84 +1,135 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { useSettingsStore } from "@/stores/settingsStore";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import SearchSettings from "@/components/SearchSettings";
+import { SessionProvider } from "next-auth/react";
+import { SettingsType } from "@/interfaces/SettingsType";
+import { useGlobalStore } from "@/stores/globalStore";
 
-// Mock the useSettingsStore hook
-jest.mock("@/stores/settingsStore");
+// Mock the stores
+const mockUpdateSettings = jest.fn();
+const mockFetchMunicipalities = jest.fn();
 
-describe("SearchSettings Component", () => {
-  const mockHandleChange = jest.fn();
-  const mockSettings = {
+jest.mock("@/stores/settingsStore", () => {
+  let mockSettings = {
     Search: {
       placeHolder: "Test Placeholder",
       hideTypes: false,
       defaultSearchType: { value: "All", label: "All" },
       municipality: "",
     },
-    General: {},
-    Layers: {},
-    Tools: {},
-    MyMaps: {},
-    Themes: {},
-    Reports: {},
-    Basemaps: {},
-    Security: {},
-  };
+  } as unknown as SettingsType;
 
-  beforeEach(() => {
-    (useSettingsStore as unknown as jest.Mock).mockReturnValue({
+  return {
+    useSettingsStore: () => ({
       settings: mockSettings,
       searchCategories: ["All", "Type1", "Type2"],
-      handleChange: mockHandleChange,
-    });
+      handleChange: (newSettings: Partial<SettingsType>) => {
+        if (newSettings.Search) {
+          mockUpdateSettings(newSettings);
+          mockSettings = {
+            ...mockSettings,
+            Search: { ...mockSettings.Search, ...newSettings.Search },
+          };
+        }
+      },
+      isFieldChanged: () => false,
+    }),
+  };
+});
+
+const mockGlobalStore = {
+  municipalities: [{ name: "Muni1" }, { name: "Muni2" }],
+  fetchMunicipalities: mockFetchMunicipalities,
+};
+
+jest.mock("@/stores/globalStore", () => ({
+  useGlobalStore: jest.fn(() => mockGlobalStore),
+}));
+
+jest.mock("next-auth/react", () => ({
+  useSession: () => ({
+    data: { user: { locations: ["Muni1"] } },
+    status: "authenticated",
+  }),
+  SessionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+const renderSearchSettings = () => {
+  return render(
+    <SessionProvider session={null}>
+      <SearchSettings />
+    </SessionProvider>
+  );
+};
+
+describe("SearchSettings Component", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
   });
 
-  test("renders SearchSettings component", () => {
-    render(<SearchSettings />);
+  it("renders with initial values", () => {
+    renderSearchSettings();
+    expect(screen.getByLabelText(/Municipality/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Placeholder Text/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Hide Types Filter/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Default Search Type/i)).toBeInTheDocument();
   });
 
-  test("updates placeholder text on input change", () => {
-    render(<SearchSettings />);
+  it("fetches municipalities on mount if empty", async () => {
+    (jest.mocked(useGlobalStore) as jest.Mock).mockReturnValueOnce({
+      municipalities: [],
+      fetchMunicipalities: mockFetchMunicipalities,
+    });
+
+    renderSearchSettings();
+    expect(mockFetchMunicipalities).toHaveBeenCalled();
+  });
+
+  it("updates placeholder text", async () => {
+    renderSearchSettings();
     const input = screen.getByLabelText(/Placeholder Text/i);
     fireEvent.change(input, { target: { value: "New Placeholder" } });
-    expect(mockHandleChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        Search: expect.objectContaining({
-          placeHolder: "New Placeholder",
-        }),
-      })
-    );
+    await waitFor(() => {
+      expect(mockUpdateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          Search: expect.objectContaining({
+            placeHolder: "New Placeholder",
+          }),
+        })
+      );
+    });
   });
 
-  test("toggles hideTypes checkbox", () => {
-    render(<SearchSettings />);
+  it("toggles hide types filter", async () => {
+    renderSearchSettings();
     const checkbox = screen.getByLabelText(/Hide Types Filter/i);
     fireEvent.click(checkbox);
-    expect(mockHandleChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        Search: expect.objectContaining({
-          hideTypes: true,
-        }),
-      })
-    );
+    await waitFor(() => {
+      expect(mockUpdateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          Search: expect.objectContaining({
+            hideTypes: true,
+          }),
+        })
+      );
+    });
   });
 
-  test("changes default search type", () => {
-    render(<SearchSettings />);
+  it("changes default search type", async () => {
+    renderSearchSettings();
     const select = screen.getByLabelText(/Default Search Type/i);
     fireEvent.change(select, { target: { value: "Type1" } });
-    expect(mockHandleChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        Search: expect.objectContaining({
-          defaultSearchType: expect.objectContaining({
-            value: "Type1",
-            label: "Type1",
+    await waitFor(() => {
+      expect(mockUpdateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          Search: expect.objectContaining({
+            defaultSearchType: expect.objectContaining({
+              value: "Type1",
+              label: "Type1",
+            }),
           }),
-        }),
-      })
-    );
+        })
+      );
+    });
   });
 });
