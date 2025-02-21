@@ -52,14 +52,36 @@ const ToolSettings: React.FC = () => {
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
       <div className="mb-4">
-        <label className="flex items-center">
+        <label className="flex items-center gap-2">
           <input type="checkbox" checked={settings?.Tools.hideTools === true} onChange={(e) => handleToolChange("hideTools", e.target.checked)} />
           <span className="ml-2">Hide Tools</span>
+          <div className="tooltip" data-tip="This will hide the Tools tab completely from the left sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              ></path>
+            </svg>
+          </div>
         </label>
       </div>
       <div className="form-control mb-5">
         <label className="label" htmlFor="title">
-          <span className="label-text">Title</span>
+          <span className="label-text flex items-center gap-2">
+            Title
+            <div className="tooltip" data-tip="This is the name of TAB for the Tools in the sidebar">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                ></path>
+              </svg>
+            </div>
+          </span>
           <span className="label-text-alt text-error">*Required</span>
         </label>
         <input
@@ -101,7 +123,22 @@ const ToolSettings: React.FC = () => {
         </select>
       </div>
       <div className="mt-4">
-        <h3 className="text-lg font-semibold mb-2">Available Tools</h3>
+        <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+          Available Tools
+          <div
+            className="tooltip"
+            data-tip='Check off any Tools you don&apos;t want included in your map. If you see "..." to the right of the Tool it means there are more options you can set.  The lock symbol shows if this tool is secured and should not be included in a public map.'
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              ></path>
+            </svg>
+          </div>
+        </h3>
         <ul className="space-y-2">
           {availableTools.map((tool) => {
             // const isSelected = settings?.Tools.sidebarToolComponents?.some((t) => t.componentName === tool.name);
