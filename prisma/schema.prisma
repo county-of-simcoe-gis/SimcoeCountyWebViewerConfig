@@ -36,19 +36,30 @@ model tbl_map_settings_json {
 }
 
 model tbl_municipality_lookup {
-  name             String           @id @db.VarChar(50)
-  description       String          @db.VarChar(250)
+  name        String @id @db.VarChar(50)
+  description String @db.VarChar(250)
+
   @@index([name])
 }
 
 model security_roles {
-  id                String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  azure_ad_group_id String   @db.VarChar(500)
-  azure_ad_tenant_id String  @db.VarChar(500)
-  azure_ad_app_id   String   @db.VarChar(500)
-  name              String   @db.VarChar(500)
-  created_date      DateTime @default(now()) @db.Timestamptz(6)
-  created_by        String?  @db.VarChar(500)
+  id                 String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  azure_ad_group_id  String   @db.VarChar(500)
+  azure_ad_tenant_id String   @db.VarChar(500)
+  azure_ad_app_id    String   @db.VarChar(500)
+  name               String   @db.VarChar(500)
+  created_date       DateTime @default(now()) @db.Timestamptz(6)
+  created_by         String?  @db.VarChar(500)
 
   @@index([azure_ad_group_id, azure_ad_tenant_id, azure_ad_app_id])
+}
+
+model tbl_opengis_sidebar_components {
+  id             Int      @id @default(autoincrement())
+  component_type String?  @db.VarChar(20)
+  name           String?  @db.VarChar(100)
+  is_secure      Boolean?
+  description    String?  @db.VarChar(500)
+  image_url      String?  @db.Text
+  component_id   Int?
 }

@@ -1,12 +1,14 @@
-import { ToolPrintType } from "./ToolPrintType";
+// import { ToolPrintType } from "./ToolPrintType";
 import { ToolType } from "./ToolType";
 interface ToolSettings {
   hideTools: boolean;
   default_tool?: string;
-  tools?: {
-    title: string;
-  };
-  sidebarToolComponents?: ToolType[] | ToolPrintType[];
+  title: string;
+  // tools?: { // Top level Tool Tab Name
+    
+  // };
+  sidebarToolComponents?: ToolType[] ;
+
 }
 
 export type ToolSettingsType = ToolSettings;

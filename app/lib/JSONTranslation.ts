@@ -121,22 +121,27 @@ const translationTable: { [section: string]: Mapping } = {
         sourceKey: "default_tool",
         default: "",
       },
-
       sidebarToolComponents: {
         transform: (src) => {
-          const typedSrc = src as { sidebarToolComponents?: unknown[]; printLogo?: string; printUrl?: string };
-          let comps = typedSrc.sidebarToolComponents ? [...typedSrc.sidebarToolComponents] : [];
-          comps = comps.map((comp: any) => {
-            if (comp.id === 3) {
-              comp.printLogo = typedSrc.printLogo;
-              comp.printUrl = typedSrc.printUrl;
-            }
-            return comp;
-          });
-
-          return comps;
+          const typedSrc = src as { sidebarToolComponents?: Array<{
+            id: number;
+            componentName: string;
+            disable: boolean;
+          }> };
+          return typedSrc.sidebarToolComponents || [];
         },
-        reverse: (value) => value,
+        reverse: (value) => {
+          // Ensure id is preserved during reverse transformation
+          return (value as Array<{
+            id: number;
+            componentName: string;
+            disable: boolean;
+          }>).map(comp => ({
+            id: comp.id,
+            componentName: comp.componentName,
+            disable: comp.disable
+          }));
+        },
       },
     },
   },

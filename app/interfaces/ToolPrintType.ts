@@ -1,11 +1,7 @@
-import { ToolType } from "./ToolType";
-
-interface PrintTool extends ToolType {
-  config?: {
-    mapTitle?: string;
-    printLogo?: string;
-    printUrl?: string;
-  };
+interface PrintTool {
+  mapTitle?: string;
+  printLogo?: string;
+  termsOfUse?: string;
 }
 
 export type ToolPrintType = PrintTool;
