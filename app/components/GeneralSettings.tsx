@@ -402,7 +402,7 @@ const GeneralSettings: React.FC = () => {
               id="feedback-contact"
               type="email"
               className={`input input-bordered ${validationErrors.feedback_contact ? "input-error" : ""}`}
-              value={settings?.General.feedback_contact}
+              value={settings?.General.feedback_contact || ""}
               onChange={(e) => handleLocalChange("feedback_contact", e.target.value)}
               title="Enter feedback contact email"
               placeholder="Enter feedback contact email"

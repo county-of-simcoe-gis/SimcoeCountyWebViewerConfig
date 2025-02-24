@@ -396,8 +396,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     (currentNew as Record<string, unknown>)[lastPart] = (currentOriginal as Record<string, unknown>)[lastPart];
 
     // Remove the field from changedFields
-    const updatedChangedFields = new Set(changedFields);
-    updatedChangedFields.delete(`${tab}.${field}`);
+    const updatedChangedFields = new Set(Array.from(changedFields).filter((f) => !f.startsWith(`${tab}.${field}`)));
 
     // Check if the tab still has any changed fields
     const tabStillHasChanges = Array.from(updatedChangedFields).some((f) => f.startsWith(`${tab}.`));

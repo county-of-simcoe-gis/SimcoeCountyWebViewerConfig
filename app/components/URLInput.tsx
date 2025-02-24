@@ -7,7 +7,7 @@ interface URLInputProps {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   error?: string;
-  field: string;
+  field?: string;
 }
 
 const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, field }) => (
@@ -15,7 +15,7 @@ const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, fiel
     <label className="label">
       <div className="flex items-center gap-2">
         <span className="label-text">{label}</span>
-        <RevertButton field={field} />
+        {field && <RevertButton field={field} />}
       </div>
     </label>
     <div className="relative">

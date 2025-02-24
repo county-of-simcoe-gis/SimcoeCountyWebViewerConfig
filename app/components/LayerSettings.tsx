@@ -1,12 +1,15 @@
 import React, { useState } from "react";
-import { LayerSourceType } from "@/interfaces/LayerSourceType";
+import { LayerSourceType, LayerSourceLayerBase } from "@/interfaces/LayerSourceType";
 import { useSettingsStore } from "@/stores/settingsStore";
 import LayerSource from "./LayerSource";
 import CollapsiblePanel from "./CollapsiblePanel";
+import ReorderableList from "./ReorderableList";
+import { FaEdit, FaTrashAlt, FaBars, FaLock } from "react-icons/fa";
+import RevertButton from "./RevertButton";
 
 const LayerSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
-  const [editingSource, setEditingSource] = useState<LayerSourceType | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const handleLayerSettingsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
@@ -15,7 +18,6 @@ const LayerSettings: React.FC = () => {
       Layers: {
         ...settings?.Layers,
         [name]: checked,
-        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
   };
@@ -26,38 +28,19 @@ const LayerSettings: React.FC = () => {
       Layers: {
         ...settings?.Layers,
         tocType: e.target.value as "FOLDER" | "LIST",
-        hideLayers: settings?.Layers?.hideLayers ?? false,
-      },
-    });
-  };
-
-  const handleAddSource = (newSource: LayerSourceType) => {
-    handleChange({
-      ...settings!,
-      Layers: {
-        ...settings?.Layers,
-        sources: [...(settings?.Layers?.sources || []), newSource],
-        hideLayers: settings?.Layers?.hideLayers ?? false,
       },
     });
   };
 
   const handleSaveSource = (updatedSource: LayerSourceType) => {
-    if (updatedSource === editingSource) {
-      // This is a cancel operation
-      setEditingSource(null);
-      return;
-    }
-
+    if (editingIndex === null) return;
     handleChange({
       ...settings!,
       Layers: {
         ...settings?.Layers,
-        sources: settings?.Layers?.sources?.map((source) => (source === editingSource ? updatedSource : source)) ?? [],
-        hideLayers: settings?.Layers?.hideLayers ?? false,
+        sources: settings?.Layers?.sources?.map((source, idx) => (idx === editingIndex ? updatedSource : source)) ?? [],
       },
     });
-    setEditingSource(null);
   };
 
   const handleRemoveSource = (index: number) => {
@@ -66,10 +49,105 @@ const LayerSettings: React.FC = () => {
       Layers: {
         ...settings?.Layers,
         sources: settings?.Layers?.sources?.filter((_, i) => i !== index) ?? [],
-        hideLayers: settings?.Layers?.hideLayers ?? false,
+      },
+    });
+    if (editingIndex === index) setEditingIndex(null);
+  };
+
+  const handleReorderSources = (newSources: LayerSourceType[]) => {
+    setEditingIndex(null);
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        sources: newSources,
       },
     });
   };
+
+  // New handler: adds a blank record and opens it for editing.
+  const handleAddSource = () => {
+    const newSource: LayerSourceType = {
+      type: "geoserver",
+      layerUrl: "",
+      primary: false,
+      secure: false,
+    };
+    const currentSources = settings?.Layers?.sources || [];
+    const updatedSources = [...currentSources, newSource];
+    const newIndex = updatedSources.length - 1;
+    handleChange({
+      ...settings!,
+      Layers: {
+        ...settings?.Layers,
+        sources: updatedSources,
+      },
+    });
+    setEditingIndex(newIndex);
+  };
+
+  const renderSourceItem = (source: LayerSourceType, index: number) => (
+    <div className="space-y-2" key={index}>
+      <div className="flex justify-between items-center bg-base-200 p-2 rounded">
+        <div className="flex items-center gap-4 flex-1 min-w-0">
+          <div className="flex items-center gap-2 w-48">
+            <FaBars className="h-4 w-4 text-base-content/50" />
+            <span className="text-sm text-base-content/70">{source.type ? source.type.charAt(0).toUpperCase() + source.type.slice(1) : "Geoserver"}</span>
+            <span>{(source as LayerSourceLayerBase).name}</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <input
+              type="text"
+              title={source.layerUrl}
+              className="input input-sm input-bordered w-full font-mono text-sm bg-base-300 overflow-x-auto whitespace-nowrap layer-source-url-input"
+              value={source.layerUrl}
+              readOnly
+            />
+          </div>
+          <div className="flex items-center gap-4 w-48">
+            <label className="cursor-pointer flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-sm checkbox-primary"
+                title="Primary"
+                checked={source.primary || false}
+                onChange={(e) => {
+                  const updatedSource = { ...source, primary: e.target.checked };
+                  handleChange({
+                    ...settings!,
+                    Layers: {
+                      ...settings?.Layers,
+                      sources: settings?.Layers?.sources?.map((s, idx) => (idx === index ? updatedSource : s)) ?? [],
+                      hideLayers: settings?.Layers?.hideLayers,
+                    },
+                  });
+                }}
+              />
+              <span className="text-sm">Primary</span>
+            </label>
+            {source.secure && <FaLock title="Secured" className="h-4 w-4 text-warning" />}
+          </div>
+        </div>
+        <div className="space-x-2 ml-4">
+          <button
+            className={`btn btn-ghost btn-sm p-1 ${editingIndex === index ? "text-primary" : ""}`}
+            onClick={() => setEditingIndex(editingIndex === index ? null : index)}
+            title={editingIndex === index ? "Close edit" : "Edit source"}
+          >
+            <FaEdit className="h-4 w-4" />
+          </button>
+          <button className="btn btn-ghost btn-sm p-1 text-error" onClick={() => handleRemoveSource(index)} title="Remove source">
+            <FaTrashAlt className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      {editingIndex === index && (
+        <div className="pl-8">
+          <LayerSource onSave={handleSaveSource} source={source} />
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -78,14 +156,20 @@ const LayerSettings: React.FC = () => {
         <div className="space-y-4">
           <div className="form-control">
             <label className="label">
-              <span className="label-text">Hide Layers</span>
+              <span className="label-text">
+                Hide Layers
+                <RevertButton field="Layers.hideLayers" />
+              </span>
             </label>
-            <input type="checkbox" name="hideLayers" checked={settings?.Layers?.hideLayers} onChange={handleLayerSettingsChange} className="checkbox" aria-label="Hide layers toggle" />
+            <input type="checkbox" name="hideLayers" checked={settings?.Layers?.hideLayers ?? false} onChange={handleLayerSettingsChange} className="checkbox" aria-label="Hide layers toggle" />
           </div>
 
           <div className="form-control">
             <label className="label">
-              <span className="label-text">Table of Contents Type</span>
+              <span className="label-text">
+                Table of Contents Type
+                <RevertButton field="Layers.tocType" />
+              </span>
             </label>
             <select name="tocType" value={settings?.Layers?.tocType} onChange={handleTocTypeChange} className="select select-bordered w-full" aria-label="Table of contents type selector">
               <option value="FOLDER">Folder</option>
@@ -99,29 +183,25 @@ const LayerSettings: React.FC = () => {
       <CollapsiblePanel title="Layer Sources" defaultOpen={true}>
         <div className="space-y-4">
           <div className="form-control">
-            <label className="label">
-              <span className="label-text">Sources</span>
-            </label>
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <span className="label-text">Sources</span>
+                <RevertButton field="Layers.sources" />
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={handleAddSource}>
+                Add Source
+              </button>
+            </div>
             <div className="bg-base-100 rounded-lg p-4">
-              <ul className="space-y-2">
-                {settings?.Layers?.sources?.map((source, index) => (
-                  <li key={index} className="flex justify-between items-center bg-base-200 p-2 rounded">
-                    <span>{source.name || source.layerUrl}</span>
-                    <div className="space-x-2">
-                      <button className="btn btn-primary btn-sm" onClick={() => setEditingSource(source)}>
-                        Edit
-                      </button>
-                      <button className="btn btn-error btn-sm" onClick={() => handleRemoveSource(index)}>
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex items-center gap-4 px-2 mb-2 text-sm font-semibold text-base-content/70">
+                <div className="w-48">Type / Name</div>
+                <div className="flex-1">URL</div>
+                <div className="w-48">Settings</div>
+                <div className="w-[88px]">Actions</div>
+              </div>
+              <ReorderableList items={settings?.Layers?.sources || []} onReorder={handleReorderSources} renderItem={renderSourceItem} />
             </div>
           </div>
-
-          {editingSource ? <LayerSource onAdd={handleAddSource} onSave={handleSaveSource} source={editingSource} isEdit={true} /> : <LayerSource onAdd={handleAddSource} />}
         </div>
       </CollapsiblePanel>
     </div>

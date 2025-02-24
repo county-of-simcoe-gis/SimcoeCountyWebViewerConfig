@@ -35,3 +35,7 @@ body {
   padding: 5px;
   margin: 5px 0;
 }
+.layer-source-url-input {
+  direction: rtl;
+  text-align: left;
+}

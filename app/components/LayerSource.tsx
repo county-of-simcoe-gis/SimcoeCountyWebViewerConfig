@@ -1,236 +1,210 @@
 import React, { useState, useEffect } from "react";
-import { LayerSourceType } from "@/interfaces/LayerSourceType";
+import { LayerSourceArcGIS, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceType } from "@/interfaces/LayerSourceType";
+import URLInput from "./URLInput";
 
 interface LayerSourceProps {
-  onAdd: (source: LayerSourceType) => void;
   onSave?: (source: LayerSourceType) => void;
   source?: LayerSourceType;
-  isEdit?: boolean;
 }
 
-const LayerSource: React.FC<LayerSourceProps> = ({ onAdd, onSave, source, isEdit = false }) => {
-  const [newSource, setNewSource] = useState<Partial<LayerSourceType>>({});
+const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
+  const [localSource, setLocalSource] = useState<Partial<LayerSourceType>>({});
 
   useEffect(() => {
-    if (source && isEdit) {
-      setNewSource(source);
+    if (source) {
+      setLocalSource(source);
+    } else if (!source) {
+      setLocalSource({});
     }
-  }, [source, isEdit]);
+  }, [source]);
 
-  const handleSubmit = () => {
-    if (newSource.layerUrl) {
-      if (isEdit && onSave) {
-        onSave(newSource as LayerSourceType);
-      } else {
-        onAdd(newSource as LayerSourceType);
-      }
-      setNewSource({}); // Reset form
+  const handleFieldChange = (field: string, value: LayerSourceType[keyof LayerSourceType]) => {
+    const updated = { ...localSource, [field]: value };
+    setLocalSource(updated);
+    if (onSave) {
+      onSave(updated as LayerSourceType);
     }
   };
 
-  const handleCancel = () => {
-    setNewSource({}); // Reset form
-    if (isEdit && onSave) {
-      onSave(source as LayerSourceType); // Restore original source
+  const getSourceTypeOptions = (type: string | undefined) => {
+    switch (type) {
+      case "layer":
+        return [
+          { value: "WMTS", label: "WMTS" },
+          { value: "ImageArcGISRest", label: "ImageArcGISRest" },
+        ];
+      default:
+        return [];
     }
+  };
+
+  const getSourceOptions = (type: string | undefined, sourceType: string | undefined) => {
+    if (type === "layer") {
+      if (sourceType === "WMTS") return [{ value: "WMTS", label: "WMTS" }];
+      if (sourceType === "ImageArcGISRest") return [{ value: "rest", label: "REST" }];
+    }
+    return [];
   };
 
   return (
-    <div className="collapse collapse-plus bg-base-100">
-      <label>
-        <span className="sr-only">Toggle layer source form</span>
-        <input type="checkbox" defaultChecked={isEdit} title="Toggle layer source form" aria-label="Toggle layer source form" />
-      </label>
-      <div className="collapse-title text-lg font-medium">{isEdit ? "Edit Source" : "Add New Source"}</div>
-      <div className="collapse-content">
-        <div className="space-y-4 pt-4">
-          <div className="form-control">
-            <label className="label">
-              <span className="label-text">Layer URL*</span>
-            </label>
-            <input
-              type="url"
-              placeholder="Enter the layer service URL"
-              className="input input-bordered"
-              value={newSource.layerUrl || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, layerUrl: e.target.value }))}
-              title="Enter the URL for the layer source"
-            />
-          </div>
+    <div className="bg-base-200 p-4 rounded shadow-sm">
+      <div className="form-control mb-2">
+        <label className="label">
+          <span className="label-text">Type</span>
+        </label>
+        <select
+          title="Select layer source type"
+          className="select select-bordered w-full"
+          value={localSource.type || ""}
+          onChange={(e) => handleFieldChange("type", e.target.value as "arcgis" | "layer" | "geoserver")}
+        >
+          <option value="">Select type...</option>
+          <option value="arcgis">ArcGIS</option>
+          <option value="layer">Layer</option>
+          <option value="geoserver">GeoServer</option>
+        </select>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Secured</span>
+            <input type="checkbox" className="checkbox" checked={localSource.secure || false} onChange={(e) => handleFieldChange("secure", e.target.checked)} />
+          </label>
+        </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Secure</span>
-                <input
-                  type="checkbox"
-                  className="checkbox"
-                  checked={newSource.secure || false}
-                  onChange={(e) => setNewSource((prev) => ({ ...prev, secure: e.target.checked }))}
-                  title="Enable for secure layer connections"
-                />
-              </label>
-            </div>
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Primary</span>
+            <input type="checkbox" className="checkbox" checked={localSource.primary || false} onChange={(e) => handleFieldChange("primary", e.target.checked)} />
+          </label>
+        </div>
+      </div>
+      <div className="form-control mb-2">
+        <URLInput label="Layer URL*" value={localSource.layerUrl ?? ""} aria-label="URL input" onChange={(e) => handleFieldChange("layerUrl", e.target.value)} />
+      </div>
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Primary</span>
-                <input
-                  type="checkbox"
-                  className="checkbox"
-                  checked={newSource.primary || false}
-                  onChange={(e) => setNewSource((prev) => ({ ...prev, primary: e.target.checked }))}
-                  title="Set as primary layer source"
-                />
-              </label>
-            </div>
-          </div>
-
-          <div className="form-control">
+      {localSource.type === "layer" && (
+        <>
+          <div className="form-control mb-2">
             <label className="label">
               <span className="label-text">Name</span>
             </label>
             <input
               type="text"
-              placeholder="Enter a descriptive name for the source"
-              className="input input-bordered"
-              value={newSource.name || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, name: e.target.value }))}
-              title="Enter a name for this layer source"
+              placeholder="Enter name"
+              className="input input-bordered w-full"
+              value={(localSource as LayerSourceLayerBase).name || ""}
+              onChange={(e) => handleFieldChange("name", e.target.value)}
             />
           </div>
 
-          <div className="form-control">
+          <div className="form-control mb-2">
             <label className="label">
               <span className="label-text">Layer Name</span>
             </label>
             <input
               type="text"
-              placeholder="Enter the layer's display name"
-              className="input input-bordered"
-              value={newSource.layerName || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, layerName: e.target.value }))}
-              title="Enter the name of the layer"
+              placeholder="Enter layer name"
+              className="input input-bordered w-full"
+              value={(localSource as Partial<LayerSourceLayerBase>).layerName || ""}
+              onChange={(e) => handleFieldChange("layerName", e.target.value)}
             />
           </div>
 
-          <div className="form-control">
-            <label className="label">
-              <span className="label-text">Type</span>
-            </label>
-            <select
-              className="select select-bordered w-full"
-              value={newSource.type || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, type: e.target.value as "arcgis" | "layer" | "geoserver" }))}
-              title="Select the type of service"
-              aria-label="Service Type"
-            >
-              <option value="">Select type...</option>
-              <option value="arcgis">ArcGIS</option>
-              <option value="layer">Layer</option>
-              <option value="geoserver">GeoServer</option>
-            </select>
-          </div>
-
-          <div className="form-control">
+          <div className="form-control mb-2">
             <label className="label">
               <span className="label-text">Source Type</span>
             </label>
             <select
-              className="select select-bordered w-full"
-              value={newSource.sourceType || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, sourceType: e.target.value as "WMTS" | "ImageArcGISRest" }))}
-              title="Select the source type for the layer"
               aria-label="Source Type"
+              className="select select-bordered w-full"
+              value={localSource.sourceType || ""}
+              onChange={(e) => {
+                const sourceType = e.target.value as "WMTS" | "ImageArcGISRest";
+                handleFieldChange("sourceType", sourceType);
+              }}
             >
               <option value="">Select source type...</option>
-              <option value="WMTS">WMTS</option>
-              <option value="ImageArcGISRest">ImageArcGISRest</option>
+              {getSourceTypeOptions(localSource.type).map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
 
-          <div className="form-control">
-            <label className="label">
-              <span className="label-text">Source</span>
-            </label>
-            <select
-              className="select select-bordered w-full"
-              value={newSource.source || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, source: e.target.value as "WMTS" | "rest" }))}
-              title="Select the source protocol"
-              aria-label="Source Protocol"
-            >
-              <option value="">Select source...</option>
-              <option value="WMTS">WMTS</option>
-              <option value="rest">REST</option>
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+          {localSource.sourceType && (
             <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Tiled</span>
-                <input
-                  type="checkbox"
-                  className="checkbox"
-                  checked={newSource.tiled || false}
-                  onChange={(e) => setNewSource((prev) => ({ ...prev, tiled: e.target.checked }))}
-                  title="Enable for tiled layer source"
-                />
+              <label className="label">
+                <span className="label-text">Source</span>
               </label>
+              <select title="Select source" className="select select-bordered w-full" value={localSource.source || ""} onChange={(e) => handleFieldChange("source", e.target.value as "WMTS" | "rest")}>
+                <option value="">Select source...</option>
+                {getSourceOptions(localSource.type, localSource.sourceType).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
+          )}
 
-            <div className="form-control">
-              <label className="cursor-pointer label">
-                <span className="label-text">Open</span>
-                <input
-                  type="checkbox"
-                  className="checkbox"
-                  checked={newSource.open || false}
-                  onChange={(e) => setNewSource((prev) => ({ ...prev, open: e.target.checked }))}
-                  title="Set layer as open by default"
-                />
-              </label>
-            </div>
-          </div>
-
-          <div className="form-control">
+          <div className="form-control mb-2">
             <label className="label">
               <span className="label-text">Projection</span>
             </label>
             <input
               type="text"
               placeholder="e.g., EPSG:4326"
-              className="input input-bordered"
-              value={newSource.projection || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, projection: e.target.value }))}
-              title="Enter the projection code (e.g., EPSG:4326)"
+              className="input input-bordered w-full"
+              value={(localSource as Partial<LayerSourceLayerBase>).projection || ""}
+              onChange={(e) => handleFieldChange("projection", e.target.value)}
             />
           </div>
+        </>
+      )}
 
-          <div className="form-control">
-            <label className="label">
-              <span className="label-text">URL Type</span>
-            </label>
-            <input
-              type="text"
-              placeholder="Specify the URL format type"
-              className="input input-bordered"
-              value={newSource.urlType || ""}
-              onChange={(e) => setNewSource((prev) => ({ ...prev, urlType: e.target.value }))}
-              title="Specify the type of URL being used"
-            />
-          </div>
-
-          <div className="flex gap-2">
-            <button className="btn btn-primary flex-1" onClick={handleSubmit} disabled={!newSource.layerUrl}>
-              {isEdit ? "Save Changes" : "Add Source"}
-            </button>
-            <button className="btn btn-ghost" onClick={handleCancel}>
-              Cancel
-            </button>
-          </div>
+      {localSource.type === "arcgis" && (
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text">Description Override</span>
+          </label>
+          <input
+            type="text"
+            placeholder="e.g., #Category=Labels"
+            className="input input-bordered"
+            value={(localSource as LayerSourceArcGIS).descriptionOverride || ""}
+            onChange={(e) => handleFieldChange("descriptionOverride", e.target.value)}
+          />
         </div>
+      )}
+
+      {localSource.type === "geoserver" && (
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text">URL Type</span>
+          </label>
+          <input
+            type="text"
+            placeholder="e.g., root"
+            className="input input-bordered"
+            value={(localSource as Partial<LayerSourceGeoserver>).urlType || ""}
+            onChange={(e) => handleFieldChange("urlType", e.target.value)}
+          />
+        </div>
+      )}
+
+      <div className="form-control">
+        <label className="cursor-pointer label">
+          <span className="label-text">Red Folders</span>
+          <input type="checkbox" className="checkbox" checked={localSource.useRedFolder || false} onChange={(e) => handleFieldChange("useRedFolder", e.target.checked)} />
+        </label>
+      </div>
+      <div className="form-control">
+        <label className="cursor-pointer label">
+          <span className="label-text">Open</span>
+          <input type="checkbox" className="checkbox" checked={localSource.open || false} onChange={(e) => handleFieldChange("open", e.target.checked)} />
+        </label>
       </div>
     </div>
   );

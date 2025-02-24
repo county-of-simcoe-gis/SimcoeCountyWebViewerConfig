@@ -7,7 +7,7 @@ export const generalSettingsSchema = z.object({
   viewerMode: z.enum(["basic", "advanced"]).optional(),
   maxZoom: z.number().min(1).max(20).optional(),
   helpUrl: z.union([z.string().min(8).url("Help URL must be a valid URL"), z.string().length(0)]).optional(),
-  feedback_contact: z.union([z.string().email(), z.string().length(0)]).optional(),
+  feedback_contact: z.union([z.string().min(5).email(), z.string().length(0)]).optional(),
   feedbackUrl: z.union([z.string().min(8).url("Feedback URL must be a valid URL"), z.string().length(0)]).optional(),
   whatsNewUrl: z.union([z.string().min(8).url("What's New URL must be a valid URL"), z.string().length(0)]).optional(),
   termsUrl: z.union([z.string().min(8).url("Terms URL must be a valid URL"), z.string().length(0)]).optional(),
