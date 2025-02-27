@@ -27,6 +27,27 @@ const ToolSettings: React.FC = () => {
     config?: ToolPrintType;
   } | null>(null);
 
+  const handleToolChange = React.useCallback(
+    (key: string, value: string | boolean) => {
+      const updatedSettings = {
+        ...settings!,
+        Tools: {
+          ...settings?.Tools,
+          [key]: value,
+        },
+      } as SettingsType;
+      handleChange(updatedSettings);
+    },
+    [settings, handleChange]
+  );
+
+  // Initialize title to "Tools" if it's blank
+  React.useEffect(() => {
+    if (settings?.Tools && (settings.Tools.title === undefined || settings.Tools.title === "")) {
+      handleToolChange("title", "Tools");
+    }
+  }, [settings?.Tools, handleToolChange]);
+
   React.useEffect(() => {
     const fetchTools = async () => {
       const response = await fetch("/api/sidebarComponents?component_type=TOOL");
@@ -37,17 +58,6 @@ const ToolSettings: React.FC = () => {
     };
     fetchTools();
   }, []);
-
-  const handleToolChange = (key: string, value: string | boolean) => {
-    const updatedSettings = {
-      ...settings!,
-      Tools: {
-        ...settings?.Tools,
-        [key]: value,
-      },
-    } as SettingsType;
-    handleChange(updatedSettings);
-  };
 
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
@@ -215,7 +225,7 @@ const ToolSettings: React.FC = () => {
                       setSelectedPrintComponent(printComponent);
                     }}
                   >
-                    ...
+                    Configure
                   </button>
                 )}
               </li>
@@ -227,6 +237,15 @@ const ToolSettings: React.FC = () => {
       {selectedPrintTool && selectedPrintComponent && (
         <dialog className="modal modal-open">
           <div className="modal-box max-w-4xl w-full">
+            <button
+              className="btn btn-sm btn-circle absolute right-2 top-2"
+              onClick={() => {
+                setSelectedPrintTool(null);
+                setSelectedPrintComponent(null);
+              }}
+            >
+              ✕
+            </button>
             <PrintSettings
               toolName={selectedPrintTool}
               toolComponent={selectedPrintComponent}
@@ -253,6 +272,9 @@ const ToolSettings: React.FC = () => {
       {selectedDescription && (
         <dialog className="modal modal-open" aria-modal="true" role="dialog">
           <div className="modal-box">
+            <button className="btn btn-sm btn-circle absolute right-2 top-2" onClick={() => setSelectedDescription(null)}>
+              ✕
+            </button>
             <h3 className="font-bold text-lg mb-4">Description</h3>
             <p className="whitespace-pre-wrap">{selectedDescription}</p>
             <div className="modal-action">

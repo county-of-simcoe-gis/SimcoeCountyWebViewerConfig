@@ -2,10 +2,7 @@ import { ThemeType } from "./ThemeType";
 interface ThemeSettings {
   hideThemes: boolean;
   default_theme?: string;
-
-  themes?: {
-    title: string;
-  };
+  title: string;
   sidebarThemeComponents?: ThemeType[];
 }
 
