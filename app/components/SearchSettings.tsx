@@ -83,6 +83,16 @@ const SearchSettings: React.FC = () => {
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+      <div className="form-control mb-5 max-w-[200px]">
+        <label className="cursor-pointer label" htmlFor="hideSearch">
+          <span className="label-text">
+            Hide Search
+            <RevertButton field="Search.hideSearch" />
+          </span>
+          <input id="hideSearch" className="checkbox" type="checkbox" checked={settings?.Search.hideSearch || false} onChange={(e) => handleLocalChange("hideSearch", e.target.checked)} />
+        </label>
+        {validationErrors.hideSearch && <span className="text-error text-sm mt-1">{validationErrors.hideSearch}</span>}
+      </div>
       <div className="form-control mb-5">
         <label className="label" htmlFor="municipality-select">
           <span className="label-text">
