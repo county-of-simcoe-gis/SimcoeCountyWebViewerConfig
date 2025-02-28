@@ -147,21 +147,75 @@ const translationTable: { [section: string]: Mapping } = {
   },
   MyMaps: {
     children: {
-      hideMyMaps: { sourceKey: "mainSidebarItems.hideMyMaps" },
-      mailingLabelUsePartnerData: { sourceKey: "mailingLabelUsePartnerData" },
-      buffer: { sourceKey: "mainSidebarItems.buffer" },
-      measure: { sourceKey: "mainSidebarItems.measure" },
-      symbolizer: { sourceKey: "mainSidebarItems.symbolizer" },
-      zoomto: { sourceKey: "mainSidebarItems.zoomto" },
-      delete: { sourceKey: "mainSidebarItems.delete" },
-      geometry: { sourceKey: "mainSidebarItems.geometry" },
-      export: { sourceKey: "mainSidebarItems.export" },
-      export_kml: { sourceKey: "mainSidebarItems.export_kml" },
-      export_esrijson: { sourceKey: "mainSidebarItems.export_esrijson" },
-      export_geojson: { sourceKey: "mainSidebarItems.export_geojson" },
-      report_problem: { sourceKey: "mainSidebarItems.report_problem" },
-      identify: { sourceKey: "mainSidebarItems.identify" },
+      hideMyMaps: { 
+        sourceKey: "mainSidebarItems.hideMyMaps",
+        reverse: (value: unknown) => value 
+      },
+      mailingLabelUsePartnerData: { 
+        sourceKey: "mailingLabelUsePartnerData",
+        reverse: (value: unknown) => value 
+      },
+      drawingOptionsToolsMenuVisibility: {
+        sourceKey: "mainSidebarItems.drawingOptionsToolsMenuVisibility",
+        transform: (src) => {
+          console.log("Transform drawingOptionsToolsMenuVisibility from JSON:", src);
+          const typedSrc = src as { mainSidebarItems?: { drawingOptionsToolsMenuVisibility?: Record<string, boolean> } };
+          return typedSrc.mainSidebarItems?.drawingOptionsToolsMenuVisibility || {
+            "sc-floating-menu-feature-report": false,
+            "sc-floating-menu-buffer": false,
+            "sc-floating-menu-measure": false,
+            "sc-floating-menu-symbolizer": false,
+            "sc-floating-menu-zoomto": false,
+            "sc-floating-menu-delete": false,
+            "sc-floating-menu-geometry": false,
+            "sc-floating-menu-export": false,
+            "sc-floating-menu-export-to-kml": false,
+            "sc-floating-menu-export-to-esrijson": false,
+            "sc-floating-menu-export-to-geojson": false,
+            "sc-floating-menu-report-problem": false,
+            "sc-floating-menu-identify": false
+          };
+        },
+        reverse: (value: unknown) => {
+          console.log("Reverse drawingOptionsToolsMenuVisibility to JSON:", value);
+          return value;
+        }
+      },
     },
+    // Add a reverse function for the entire MyMaps section
+    reverse: (value: unknown) => {
+      console.log("Reverse mapping MyMaps section:", value);
+      
+      const typedValue = value as {
+        hideMyMaps?: boolean;
+        mailingLabelUsePartnerData?: boolean;
+        drawingOptionsToolsMenuVisibility?: Record<string, boolean>;
+      };
+      
+      // Create a new object with the correct structure
+      const result: any = {};
+      
+      // Add mainSidebarItems structure
+      result.mainSidebarItems = {};
+      
+      // Handle hideMyMaps
+      if (typedValue.hideMyMaps !== undefined) {
+        result.mainSidebarItems.hideMyMaps = typedValue.hideMyMaps;
+      }
+      
+      // Handle drawingOptionsToolsMenuVisibility
+      if (typedValue.drawingOptionsToolsMenuVisibility) {
+        result.mainSidebarItems.drawingOptionsToolsMenuVisibility = { ...typedValue.drawingOptionsToolsMenuVisibility };
+      }
+      
+      // Handle mailingLabelUsePartnerData (outside of mainSidebarItems)
+      if (typedValue.mailingLabelUsePartnerData !== undefined) {
+        result.mailingLabelUsePartnerData = typedValue.mailingLabelUsePartnerData;
+      }
+      
+      console.log("Final JSON structure for MyMaps:", result);
+      return result;
+    }
   },
   Themes: {
     children: {
@@ -366,8 +420,12 @@ function removeEmptyValues(obj: any): any {
  * @param parentKey (Optional) The key name of the parent node.
  */
 function mapObjectToSource(obj: any, mapping: Mapping, parentKey?: string): any {
+  console.log(`mapObjectToSource called with obj:`, obj, `mapping:`, mapping, `parentKey:`, parentKey);
+  
   if (mapping.reverse) {
-    return mapping.reverse(obj);
+    const result = mapping.reverse(obj);
+    console.log(`Applied reverse function for ${parentKey}, result:`, result);
+    return result;
   }
   if (mapping.children) {
     const out: any = {};
@@ -376,6 +434,7 @@ function mapObjectToSource(obj: any, mapping: Mapping, parentKey?: string): any 
       const childValue = mapObjectToSource(obj ? obj[key] : undefined, childMapping, key);
       if (childMapping.sourceKey) {
         // Use the dot‑notation path from the mapping to assign the value.
+        console.log(`Setting value at path ${childMapping.sourceKey} to:`, childValue);
         setValueAtPath(out, childMapping.sourceKey, childValue);
       } else {
         out[key] = childValue;
@@ -383,11 +442,14 @@ function mapObjectToSource(obj: any, mapping: Mapping, parentKey?: string): any 
     }
     // If this node only produced one property that matches the parent key, unwrap it.
     if (parentKey && Object.keys(out).length === 1 && out[parentKey] !== undefined) {
+      console.log(`Unwrapping single property ${parentKey}`);
       return out[parentKey];
     }
+    console.log(`Returning output for ${parentKey}:`, out);
     return out;
   }
   // Leaf node: simply return its value.
+  console.log(`Returning leaf value for ${parentKey}:`, obj);
   return obj;
 }
 
@@ -401,6 +463,8 @@ function mapObjectToSource(obj: any, mapping: Mapping, parentKey?: string): any 
  * @returns A cleaned JSON configuration object
  */
 export function SettingsToJSON(settings: any): any {
+  console.log("SettingsToJSON called with:", settings);
+  
   let output: any = {};
   output.mainSidebarItems = {};
 
@@ -413,7 +477,9 @@ export function SettingsToJSON(settings: any): any {
 
   // Process each top-level section defined in the translation table
   for (const section in translationTable) {
+    console.log(`Processing section: ${section}`);
     const sectionOutput = mapObjectToSource(settings[section], translationTable[section], section);
+    console.log(`Output for section ${section}:`, sectionOutput);
 
     // For Themes and Tools, we don't want a top-level key; merge their values directly
     if (section === "Themes" || section === "Tools") {
@@ -447,5 +513,6 @@ export function SettingsToJSON(settings: any): any {
 
   // Clean the final output
   output = removeEmptyValues(output) || {};
+  console.log("Final JSON output:", output);
   return output;
 }
