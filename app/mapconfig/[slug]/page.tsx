@@ -45,7 +45,7 @@ export default function Page({ params }: Params) {
     fetchSearchCategories,
     searchCategories,
     defaultTemplate,
-    // handleChange,
+    handleChange,
     updateSelectedVersion,
     changedTabs,
   } = useSettingsStore();
@@ -244,7 +244,18 @@ export default function Page({ params }: Params) {
           {selectedTab === "mymaps" && (
             <div className="section">
               <h2 className="text-xl font-semibold">My Maps Settings</h2>
-              {selectedVersion && settings ? <MyMapsSettings settings={settings.MyMaps} /> : <p>Loading...</p>}
+              {selectedVersion && settings ? (
+                <MyMapsSettings
+                  settings={settings.MyMaps}
+                  onSettingsChange={(newMyMapsSettings) => {
+                    console.log("MyMapsSettings changed:", newMyMapsSettings);
+                    const updatedSettings = { ...settings, MyMaps: newMyMapsSettings };
+                    handleChange(updatedSettings);
+                  }}
+                />
+              ) : (
+                <p>Loading...</p>
+              )}
             </div>
           )}
           {selectedTab === "reports" && (
