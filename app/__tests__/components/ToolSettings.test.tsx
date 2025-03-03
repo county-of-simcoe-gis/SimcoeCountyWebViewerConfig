@@ -24,7 +24,15 @@ jest.mock("@/stores/settingsStore", () => {
       settings: mockSettings,
       handleChange: (newSettings: SettingsType) => {
         mockUpdateSettings(newSettings);
-        mockSettings = newSettings;
+        // Properly merge the settings
+        mockSettings = {
+          ...mockSettings,
+          ...newSettings,
+          Tools: {
+            ...mockSettings.Tools,
+            ...newSettings.Tools,
+          },
+        };
       },
     }),
     __resetMockSettings: () => {
