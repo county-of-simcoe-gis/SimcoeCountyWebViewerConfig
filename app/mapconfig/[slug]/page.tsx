@@ -261,7 +261,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "reports" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Reports Settings</h2>
-              {selectedVersion && settings ? <ReportsSettings settings={settings.Reports} /> : <p>Loading...</p>}
+              {selectedVersion ? <ReportsSettings /> : <p>Loading...</p>}
             </div>
           )}
           {selectedTab === "layers" && (
