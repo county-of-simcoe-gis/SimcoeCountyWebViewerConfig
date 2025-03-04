@@ -12,7 +12,7 @@ const mockSetChildren = jest.fn();
 const mockSetIsOpen = jest.fn();
 
 jest.mock("@/stores/settingsStore", () => {
-  let mockSettings = {
+  const mockSettings = {
     General: {
       favicon: "favicon.ico",
       title: "Test Title",
@@ -61,16 +61,10 @@ jest.mock("@/stores/settingsStore", () => {
   return {
     useSettingsStore: () => ({
       settings: mockSettings,
-      handleChange: (newSettings: Partial<SettingsType>) => {
-        if (newSettings.General) {
-          mockUpdateSettings(newSettings);
-          mockSettings = {
-            ...mockSettings,
-            General: { ...mockSettings.General, ...newSettings.General },
-          };
-        }
-      },
+      handleChange: mockUpdateSettings,
       isFieldChanged: () => false,
+      revertField: jest.fn(),
+      changedFields: new Set(),
     }),
   };
 });

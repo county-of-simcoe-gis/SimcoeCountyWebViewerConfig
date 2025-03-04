@@ -8,6 +8,7 @@ import { ThemeCommercialRealEstateType } from "@/interfaces/ThemeCommercialRealE
 import Zoning from "./Zoning";
 import { ThemeZoningType } from "@/interfaces/ThemeZoningType";
 import Avl from "./Avl";
+import RevertButton from "./RevertButton";
 // import { ThemeAvlType } from "@/interfaces/ThemeAvlType";
 
 const ThemeSettings: React.FC = () => {
@@ -59,12 +60,28 @@ const ThemeSettings: React.FC = () => {
     [settings, handleChange]
   );
 
-  // Initialize title to "Themes" if it's blank
+  // Initialize title to "Themes" if it's blank, but don't mark it as changed
   React.useEffect(() => {
-    if (settings?.Themes && (settings.Themes.title === undefined || settings.Themes.title === "")) {
-      handleThemeChange("title", "Themes");
-    }
-  }, [settings?.Themes, handleThemeChange]);
+    if (!settings?.Themes || settings.Themes.title !== undefined) return;
+
+    const updatedSettings = {
+      ...settings,
+      Themes: {
+        ...settings.Themes,
+        title: "Themes",
+      },
+    } as SettingsType;
+
+    const updatedDefaultSettings = {
+      ...settings,
+      Themes: {
+        ...settings.Themes,
+        title: "Themes",
+      },
+    } as SettingsType;
+
+    handleChange(updatedSettings, updatedDefaultSettings);
+  }, [settings?.Themes, handleChange]);
 
   React.useEffect(() => {
     const fetchThemes = async () => {
@@ -81,8 +98,11 @@ const ThemeSettings: React.FC = () => {
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
       <div className="mb-4">
         <label className="flex items-center gap-2">
+          <span className="flex items-center gap-2">
+            Hide Themes
+            <RevertButton field="Themes.hideThemes" />
+          </span>
           <input type="checkbox" checked={settings?.Themes.hideThemes === true} onChange={(e) => handleThemeChange("hideThemes", e.target.checked)} />
-          <span className="ml-2">Hide Themes</span>
           <div className="tooltip" data-tip="This will hide the Themes tab completely from the left sidebar">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
               <path
@@ -99,6 +119,7 @@ const ThemeSettings: React.FC = () => {
         <label className="label" htmlFor="title">
           <span className="label-text flex items-center gap-2">
             Title
+            <RevertButton field="Themes.title" />
             <div className="tooltip" data-tip="This is the name of TAB for the Themes in the sidebar">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
                 <path
@@ -130,6 +151,7 @@ const ThemeSettings: React.FC = () => {
       <div className="mb-4">
         <label htmlFor="default-theme" className="block mb-1 flex items-center gap-2">
           Default Theme
+          <RevertButton field="Themes.default_theme" />
           <div className="tooltip" data-tip="This theme will load automatically when the page is loaded">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
               <path
@@ -153,6 +175,7 @@ const ThemeSettings: React.FC = () => {
       <div className="mt-4">
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           Available Themes
+          <RevertButton field="Themes.sidebarThemeComponents" />
           <div className="tooltip" data-tip="Check off any Themes you don't want included in your map. The lock symbol shows if this theme is secured and should not be included in a public map.">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
               <path
