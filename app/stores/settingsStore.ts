@@ -13,6 +13,7 @@ interface SettingsStore {
   versions: tbl_map_settings_json[];
   selectedVersion: tbl_map_settings_json | null;
   settings: SettingsType | null;
+  defaultSettings: SettingsType | null;
   unalteredVersion: tbl_map_settings_json | null;
   hasChanges: () => boolean;
   changedFields: Set<string>;
@@ -41,7 +42,7 @@ interface SettingsStore {
   JSONToObject: (jsonString: string) => SettingsType | null;
   ObjectToJSON: (newSettings: SettingsType) => object;
 
-  handleChange: (newSettings: SettingsType) => void;
+  handleChange: (newSettings: SettingsType, newDefaultSettings?: SettingsType) => void;
 
   updateSelectedVersion: (json: string) => void;
 
@@ -61,6 +62,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   versions: [],
   selectedVersion: null,
   settings: null,
+  defaultSettings: null,
   unalteredVersion: null,
   changedFields: new Set<string>(),
   changedTabs: new Set<string>(),
@@ -276,9 +278,24 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     }
   },
 
-  handleChange: (newSettings: SettingsType) => {
+  handleChange: (newSettings: SettingsType, newDefaultSettings?: SettingsType) => {
     const { selectedVersion, ObjectToJSON, unalteredVersion } = get();
     if (!selectedVersion || !unalteredVersion) return;
+
+    // If newDefaultSettings is provided, update both settings and defaultSettings
+    if (newDefaultSettings) {
+      set({ defaultSettings: newDefaultSettings });
+      // Don't track changes when setting default values
+      const newJson = ObjectToJSON(newSettings);
+      set({
+        settings: newSettings,
+        selectedVersion: {
+          ...selectedVersion,
+          json: JSON.parse(JSON.stringify(newJson)),
+        },
+      });
+      return;
+    }
 
     // Compare with original version to detect changes
     const originalSettings = get().JSONToObject(unalteredVersion.json);
@@ -299,29 +316,62 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
         Object.keys(obj1).forEach((key) => {
           const fieldPath = prefix ? `${prefix}.${key}` : key;
-
-          if (typeof obj1[key] === "object" && obj1[key] !== null) {
+          
+          // Get values for comparison
+          const value1 = obj1[key];
+          const value2 = obj2?.[key];
+          
+          if (typeof value1 === "object" && value1 !== null) {
+            // Special case for drawingOptionsToolsMenuVisibility - only mark the specific option as changed, not parent fields
+            if (tab === "MyMaps" && fieldPath === "drawingOptionsToolsMenuVisibility") {
+              // Don't mark the parent object as changed
+              // Instead, we'll recurse and only mark individual options as changed
+              checkForChanges(value1 as Record<string, unknown>, (value2 || {}) as Record<string, unknown>, fieldPath);
+              return;
+            }
+            
             // Compare objects as JSON strings to detect changes
-            const currentValue = JSON.stringify(obj1[key]);
-            const originalValue = JSON.stringify(obj2?.[key] ?? null);
+            const currentValue = JSON.stringify(value1);
+            const originalValue = JSON.stringify(value2 ?? null);
 
             if (currentValue !== originalValue) {
+              console.log(`Adding changed field: ${tab}.${fieldPath}`, {
+                current: currentValue,
+                original: originalValue
+              });
               updatedChangedFields.add(`${tab}.${fieldPath}`);
               tabHasChanges = true;
             } else {
+              console.log(`Removing unchanged field: ${tab}.${fieldPath}`);
               updatedChangedFields.delete(`${tab}.${fieldPath}`);
             }
 
             // Still recurse into object for nested changes
-            checkForChanges(obj1[key] as Record<string, unknown>, (obj2?.[key] || {}) as Record<string, unknown>, fieldPath);
+            checkForChanges(value1 as Record<string, unknown>, (value2 || {}) as Record<string, unknown>, fieldPath);
           } else {
-            const currentValue = JSON.stringify(obj1[key]);
-            const originalValue = JSON.stringify(obj2?.[key]);
+            // For MyMaps tab, if the original value is undefined, compare against the default value instead
+            let effectiveOriginalValue = value2;
+            
+            if (tab === "MyMaps" && value2 === undefined) {
+              // Use default values for comparison if original is undefined
+              if (key === "hideMyMaps" || key === "mailingLabelUsePartnerData") {
+                effectiveOriginalValue = false;
+              }
+            }
+            
+            const currentValue = JSON.stringify(value1);
+            const originalValue = JSON.stringify(effectiveOriginalValue);
 
             if (currentValue !== originalValue) {
+              console.log(`Adding primitive changed field: ${tab}.${fieldPath}`, {
+                current: currentValue,
+                original: originalValue,
+                effectiveOriginal: effectiveOriginalValue
+              });
               updatedChangedFields.add(`${tab}.${fieldPath}`);
               tabHasChanges = true;
             } else {
+              console.log(`Removing unchanged primitive field: ${tab}.${fieldPath}`);
               updatedChangedFields.delete(`${tab}.${fieldPath}`);
             }
           }
@@ -421,6 +471,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   isFieldChanged: (fieldPath: string) => {
     const { changedFields } = get();
+    console.log(`Checking if field is changed: ${fieldPath}`, {
+      isChanged: changedFields.has(fieldPath),
+      changedFields: Array.from(changedFields)
+    });
     return changedFields.has(fieldPath);
   },
 }));

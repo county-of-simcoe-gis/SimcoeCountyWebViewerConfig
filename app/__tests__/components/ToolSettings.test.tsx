@@ -34,6 +34,10 @@ jest.mock("@/stores/settingsStore", () => {
           },
         };
       },
+      // Add mock implementations for RevertButton requirements
+      isFieldChanged: () => false,
+      revertField: jest.fn(),
+      changedFields: new Set(),
     }),
     __resetMockSettings: () => {
       mockSettings = createMockSettings();

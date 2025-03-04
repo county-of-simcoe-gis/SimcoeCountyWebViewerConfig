@@ -11,7 +11,14 @@ const mockHandleChange = jest.fn();
 
 // Mock the settingsStore hook.
 jest.mock("@/stores/settingsStore", () => ({
-  useSettingsStore: () => ({ settings: mockSettings, handleChange: mockHandleChange }),
+  useSettingsStore: () => ({
+    settings: mockSettings,
+    handleChange: mockHandleChange,
+    // Add mock implementations for RevertButton requirements
+    isFieldChanged: () => false,
+    revertField: jest.fn(),
+    changedFields: new Set(),
+  }),
 }));
 
 // Mock CollapsiblePanel to simply render its title and children.

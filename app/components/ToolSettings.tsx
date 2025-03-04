@@ -5,6 +5,7 @@ import { ToolUpdateType } from "@/interfaces/ToolType";
 import { ToolPrintType } from "@/interfaces/ToolPrintType";
 import PrintSettings from "./PrintSettings";
 import { FaLock, FaLockOpen } from "react-icons/fa";
+import RevertButton from "./RevertButton";
 
 const ToolSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
@@ -41,12 +42,29 @@ const ToolSettings: React.FC = () => {
     [settings, handleChange]
   );
 
-  // Initialize title to "Tools" if it's blank
+  // Initialize title to "Tools" if it's blank, but don't mark it as changed
   React.useEffect(() => {
-    if (settings?.Tools && (settings.Tools.title === undefined || settings.Tools.title === "")) {
-      handleToolChange("title", "Tools");
-    }
-  }, [settings?.Tools, handleToolChange]);
+    if (!settings?.Tools || settings.Tools.title !== undefined) return;
+
+    // Create both settings and defaultSettings with "Tools" as the title
+    const updatedSettings = {
+      ...settings,
+      Tools: {
+        ...settings.Tools,
+        title: "Tools",
+      },
+    } as SettingsType;
+
+    const updatedDefaultSettings = {
+      ...settings,
+      Tools: {
+        ...settings.Tools,
+        title: "Tools",
+      },
+    } as SettingsType;
+
+    handleChange(updatedSettings, updatedDefaultSettings);
+  }, [settings?.Tools, handleChange]);
 
   React.useEffect(() => {
     const fetchTools = async () => {
@@ -63,8 +81,11 @@ const ToolSettings: React.FC = () => {
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
       <div className="mb-4">
         <label className="flex items-center gap-2">
+          <span className="flex items-center gap-2">
+            Hide Tools
+            <RevertButton field="Tools.hideTools" />
+          </span>
           <input type="checkbox" checked={settings?.Tools.hideTools === true} onChange={(e) => handleToolChange("hideTools", e.target.checked)} />
-          <span className="ml-2">Hide Tools</span>
           <div className="tooltip" data-tip="This will hide the Tools tab completely from the left sidebar">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
               <path
@@ -81,6 +102,7 @@ const ToolSettings: React.FC = () => {
         <label className="label" htmlFor="title">
           <span className="label-text flex items-center gap-2">
             Title
+            <RevertButton field="Tools.title" />
             <div className="tooltip" data-tip="This is the name of TAB for the Tools in the sidebar">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
                 <path
@@ -112,6 +134,7 @@ const ToolSettings: React.FC = () => {
       <div className="mb-4">
         <label htmlFor="default-tool" className="block mb-1 flex items-center gap-2">
           Default Tool
+          <RevertButton field="Tools.default_tool" />
           <div className="tooltip" data-tip="This tool will load automatically when the page is loaded">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
               <path
@@ -135,6 +158,7 @@ const ToolSettings: React.FC = () => {
       <div className="mt-4">
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           Available Tools
+          <RevertButton field="Tools.sidebarToolComponents" />
           <div
             className="tooltip"
             data-tip='Check off any Tools you don&apos;t want included in your map. If you see "..." to the right of the Tool it means there are more options you can set.  The lock symbol shows if this tool is secured and should not be included in a public map.'

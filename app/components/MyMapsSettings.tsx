@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { MyMapSettingsType } from "../interfaces/MyMapSettingsType";
+import RevertButton from "./RevertButton";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 interface MyMapsSettingsProps {
   settings: MyMapSettingsType;
@@ -7,6 +9,8 @@ interface MyMapsSettingsProps {
 }
 
 const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsChange }) => {
+  const { changedFields, settings: storeSettings } = useSettingsStore();
+
   const defaultSettings: MyMapSettingsType = {
     hideMyMaps: false,
     mailingLabelUsePartnerData: false,
@@ -29,24 +33,39 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
 
   const [settingsWithDefaults, setSettingsWithDefaults] = useState<MyMapSettingsType>(defaultSettings);
 
-  // Update local state when props change
+  // Update local state when props change OR when store settings change (after a revert)
   useEffect(() => {
+    // First priority: use store values if available (to get reverted values)
+    const storeMyMaps = storeSettings?.MyMaps;
+
+    // Second priority: use props
+    // Third priority: use defaults
     const newSettings = {
-      hideMyMaps: settings.hideMyMaps ?? defaultSettings.hideMyMaps,
-      mailingLabelUsePartnerData: settings.mailingLabelUsePartnerData ?? defaultSettings.mailingLabelUsePartnerData,
+      hideMyMaps: storeMyMaps?.hideMyMaps ?? settings.hideMyMaps ?? defaultSettings.hideMyMaps,
+      mailingLabelUsePartnerData: storeMyMaps?.mailingLabelUsePartnerData ?? settings.mailingLabelUsePartnerData ?? defaultSettings.mailingLabelUsePartnerData,
       drawingOptionsToolsMenuVisibility: {
         ...defaultSettings.drawingOptionsToolsMenuVisibility,
         ...(settings.drawingOptionsToolsMenuVisibility || {}),
+        ...(storeMyMaps?.drawingOptionsToolsMenuVisibility || {}),
       },
     };
 
     setSettingsWithDefaults(newSettings);
-  }, [settings]);
+
+    // When the store settings change and we update the local state,
+    // notify the parent component to keep everything in sync
+    if (storeMyMaps && onSettingsChange && JSON.stringify(newSettings) !== JSON.stringify(settings)) {
+      onSettingsChange(newSettings);
+    }
+  }, [settings, storeSettings]);
 
   // Notify parent component of changes
   const notifyChanges = (updatedSettings: MyMapSettingsType) => {
     if (onSettingsChange) {
       onSettingsChange(updatedSettings);
+
+      // Log changedFields after the change
+      console.log("Changed fields in store:", Array.from(changedFields));
     } else {
       console.warn("No onSettingsChange callback provided to MyMapsSettings component");
     }
@@ -55,12 +74,16 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
   const handleCheckboxChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = event.target;
 
+    console.log("Checkbox changed:", { name, checked });
+    console.log("Current settings before update:", settingsWithDefaults);
+
     if (name === "hideMyMaps" || name === "mailingLabelUsePartnerData") {
       const updatedSettings = {
         ...settingsWithDefaults,
         [name]: checked,
       };
       setSettingsWithDefaults(updatedSettings);
+      console.log("Updated settings (top-level):", updatedSettings);
       notifyChanges(updatedSettings);
     } else {
       // For drawingOptionsToolsMenuVisibility options
@@ -73,6 +96,7 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
         },
       };
       setSettingsWithDefaults(updatedSettings);
+      console.log("Updated settings (drawingOptions):", updatedSettings);
       notifyChanges(updatedSettings);
     }
   };
@@ -96,7 +120,10 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
         <div className="mb-2">
           <label className="flex items-center cursor-pointer">
             <input type="checkbox" name="hideMyMaps" checked={settingsWithDefaults.hideMyMaps} onChange={handleCheckboxChange} className="checkbox checkbox-sm mr-2" />
-            <span className="label-text">Hide My Maps</span>
+            <span className="label-text">
+              Hide My Maps
+              <RevertButton field="MyMaps.hideMyMaps" />
+            </span>
           </label>
         </div>
 
@@ -109,7 +136,10 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
               onChange={handleCheckboxChange}
               className="checkbox checkbox-sm mr-2"
             />
-            <span className="label-text">Use Partner Data for Mailing Labels</span>
+            <span className="label-text">
+              Use Partner Data for Mailing Labels
+              <RevertButton field="MyMaps.mailingLabelUsePartnerData" />
+            </span>
           </label>
         </div>
 
@@ -125,7 +155,10 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
                 onChange={handleCheckboxChange}
                 className="checkbox checkbox-sm mr-2"
               />
-              <span className="label-text">{formatLabel(key)}</span>
+              <span className="label-text">
+                {formatLabel(key)}
+                <RevertButton field={`MyMaps.drawingOptionsToolsMenuVisibility.${key}`} />
+              </span>
             </label>
           </div>
         ))}
