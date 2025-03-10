@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import ReportsSettings from "../ReportsSettings";
+import ReportsSettings from "../../components/ReportsSettings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
 
