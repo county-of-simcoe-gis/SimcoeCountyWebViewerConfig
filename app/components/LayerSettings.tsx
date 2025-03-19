@@ -6,10 +6,12 @@ import CollapsiblePanel from "./CollapsiblePanel";
 import ReorderableList from "./ReorderableList";
 import { FaEdit, FaTrashAlt, FaBars, FaLock } from "react-icons/fa";
 import RevertButton from "./RevertButton";
+import PreviewLayers from "./previewLayers/PreviewLayers";
 
 const LayerSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [showPreview, setShowPreview] = useState<boolean>(false);
 
   const handleLayerSettingsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
@@ -188,11 +190,23 @@ const LayerSettings: React.FC = () => {
                 <span className="label-text">Sources</span>
                 <RevertButton field="Layers.sources" />
               </div>
-              <button className="btn btn-primary btn-sm" onClick={handleAddSource}>
-                Add Source
-              </button>
+              <div className="flex gap-2">
+                <button className={`btn ${showPreview ? "btn-secondary" : "btn-outline"} btn-sm`} onClick={() => setShowPreview(!showPreview)}>
+                  {showPreview ? "Hide Preview" : "Show Preview"}
+                </button>
+                <button className="btn btn-primary btn-sm" onClick={handleAddSource}>
+                  Add Source
+                </button>
+              </div>
             </div>
-            <div className="bg-base-100 rounded-lg p-4">
+
+            {showPreview && settings?.Layers?.sources && settings.Layers.sources.length > 0 && (
+              <div className="mt-4 p-4 bg-base-200 rounded-lg">
+                <PreviewLayers sources={settings.Layers.sources} tocType={settings?.Layers?.tocType || "LIST"} />
+              </div>
+            )}
+
+            <div className="bg-base-100 rounded-lg p-4 mt-4">
               <div className="flex items-center gap-4 px-2 mb-2 text-sm font-semibold text-base-content/70">
                 <div className="w-48">Type / Name</div>
                 <div className="flex-1">URL</div>

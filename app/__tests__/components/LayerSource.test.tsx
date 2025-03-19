@@ -43,6 +43,7 @@ describe("LayerSource Component", () => {
       sourceType: "WMTS" as const,
       projection: "EPSG:4326",
       source: "WMTS" as const,
+      tiled: true,
       secure: false,
       primary: false,
     };
@@ -63,6 +64,11 @@ describe("LayerSource Component", () => {
     // Check for "Source Type" select (using label text)
     const sourceTypeSelect = screen.getByLabelText("Source Type") as HTMLSelectElement;
     expect(sourceTypeSelect).toBeInTheDocument();
+
+    // Check for "Tiled" checkbox
+    const tiledCheckbox = screen.getByLabelText("Tiled") as HTMLInputElement;
+    expect(tiledCheckbox).toBeInTheDocument();
+    expect(tiledCheckbox.checked).toBe(true);
   });
 
   test('renders arcgis-specific field when type is "arcgis"', () => {
@@ -89,8 +95,10 @@ describe("LayerSource Component", () => {
     };
     render(<LayerSource source={source} />);
 
-    const urlTypeInput = screen.getByPlaceholderText("e.g., root") as HTMLInputElement;
-    expect(urlTypeInput).toHaveValue("root");
+    // Check for "Ignore Layer Groups" checkbox instead of text input
+    const ignoreLayerGroupsCheckbox = screen.getByLabelText("Ignore Layer Groups") as HTMLInputElement;
+    expect(ignoreLayerGroupsCheckbox).toBeInTheDocument();
+    expect(ignoreLayerGroupsCheckbox.checked).toBe(true);
   });
 
   test("updates layer URL and calls onSave when URLInput changes", () => {
@@ -126,7 +134,7 @@ describe("LayerSource Component", () => {
     expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ primary: true }));
   });
 
-  test("updates source type and renders source selection options", () => {
+  test("updates source type and automatically sets source value", () => {
     const onSaveMock = jest.fn();
     render(<LayerSource onSave={onSaveMock} />);
 
@@ -137,14 +145,270 @@ describe("LayerSource Component", () => {
     // Change Source Type to "ImageArcGISRest"
     const sourceTypeSelect = screen.getByLabelText("Source Type") as HTMLSelectElement;
     fireEvent.change(sourceTypeSelect, { target: { value: "ImageArcGISRest" } });
-    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ sourceType: "ImageArcGISRest" }));
 
-    // Now the Source select should appear
-    const sourceSelect = screen.getByTitle("Select source") as HTMLSelectElement;
-    expect(sourceSelect).toBeInTheDocument();
+    // Verify both sourceType and source are set correctly
+    expect(onSaveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceType: "ImageArcGISRest",
+        source: "rest",
+      })
+    );
+  });
 
-    // Change the Source value to "rest"
-    fireEvent.change(sourceSelect, { target: { value: "rest" } });
-    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ source: "rest" }));
+  test("handles tiled checkbox for layer type", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      secure: false,
+      primary: false,
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    const tiledCheckbox = screen.getByLabelText("Tiled") as HTMLInputElement;
+    expect(tiledCheckbox.checked).toBe(false);
+
+    fireEvent.click(tiledCheckbox);
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ tiled: true }));
+  });
+
+  test("handles layer groups functionality", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      secure: false,
+      primary: false,
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      groups: ["Group1", "Group2"],
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    // Check that existing groups are displayed
+    expect(screen.getByText("Group1")).toBeInTheDocument();
+    expect(screen.getByText("Group2")).toBeInTheDocument();
+
+    // Add a new group
+    const groupInput = screen.getByPlaceholderText("Add group and press Enter") as HTMLInputElement;
+    fireEvent.change(groupInput, { target: { value: "Group3" } });
+    fireEvent.keyDown(groupInput, { key: "Enter" });
+
+    // Check that onSave was called with the updated groups
+    expect(onSaveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        groups: expect.arrayContaining(["Group1", "Group2", "Group3"]),
+      })
+    );
+  });
+
+  test("handles geoserver urlType checkbox", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "geoserver" as const,
+      layerUrl: "http://example.com/geoserver",
+      secure: false,
+      primary: false,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    const ignoreLayerGroupsCheckbox = screen.getByLabelText("Ignore Layer Groups") as HTMLInputElement;
+    expect(ignoreLayerGroupsCheckbox.checked).toBe(false);
+
+    fireEvent.click(ignoreLayerGroupsCheckbox);
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ urlType: "root" }));
+
+    // Click again to uncheck
+    fireEvent.click(ignoreLayerGroupsCheckbox);
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ urlType: undefined }));
+  });
+
+  test("shows confirmation dialog when changing type with existing data", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      name: "Test Name",
+      layerName: "TestLayer",
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      secure: false,
+      primary: false,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    // Change type from "layer" to "arcgis"
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "arcgis" } });
+
+    // Verify confirmation dialog appears
+    expect(screen.getByText("Change Layer Source Type?")).toBeInTheDocument();
+    expect(screen.getByText("Changing the layer source type will clear all type-specific fields. Are you sure you want to continue?")).toBeInTheDocument();
+
+    // Verify that onSave has not been called yet with the new type
+    expect(onSaveMock).not.toHaveBeenCalledWith(expect.objectContaining({ type: "arcgis" }));
+  });
+
+  test("cancels type change when user clicks Cancel in confirmation dialog", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      name: "Test Name",
+      secure: false,
+      primary: false,
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    // Change type from "layer" to "arcgis"
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "arcgis" } });
+
+    // Click Cancel in the confirmation dialog
+    const cancelButton = screen.getByText("Cancel");
+    fireEvent.click(cancelButton);
+
+    // Verify that the confirmation dialog is closed
+    expect(screen.queryByText("Change Layer Source Type?")).not.toBeInTheDocument();
+
+    // Verify that the type has not changed
+    expect(typeSelect.value).toBe("layer");
+
+    // Verify that onSave has not been called with the new type
+    expect(onSaveMock).not.toHaveBeenCalledWith(expect.objectContaining({ type: "arcgis" }));
+  });
+
+  test("confirms type change when user clicks Confirm in confirmation dialog", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      name: "Test Name",
+      layerName: "TestLayer",
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      secure: true,
+      primary: false,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    // Change type from "layer" to "arcgis"
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "arcgis" } });
+
+    // Click Confirm in the confirmation dialog
+    const confirmButton = screen.getByText("Confirm");
+    fireEvent.click(confirmButton);
+
+    // Verify that the confirmation dialog is closed
+    expect(screen.queryByText("Change Layer Source Type?")).not.toBeInTheDocument();
+
+    // Verify that onSave has been called with the new type and only common fields
+    expect(onSaveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "arcgis",
+        layerUrl: "http://example.com",
+        secure: true,
+        primary: false,
+      })
+    );
+
+    // Verify that layer-specific fields are NOT present in the saved object
+    const savedObject = onSaveMock.mock.calls[onSaveMock.mock.calls.length - 1][0];
+    expect(savedObject).not.toHaveProperty("name");
+    expect(savedObject).not.toHaveProperty("layerName");
+    expect(savedObject).not.toHaveProperty("sourceType");
+    expect(savedObject).not.toHaveProperty("source");
+  });
+
+  test("does not show confirmation when setting type for the first time", () => {
+    const onSaveMock = jest.fn();
+    render(<LayerSource onSave={onSaveMock} />);
+
+    // Set type to "layer" for the first time
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "layer" } });
+
+    // Verify that no confirmation dialog appears
+    expect(screen.queryByText("Change Layer Source Type?")).not.toBeInTheDocument();
+
+    // Verify that onSave has been called with the new type
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ type: "layer" }));
+  });
+
+  test("clears type-specific fields when changing from layer to arcgis type after confirmation", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      name: "Test Name",
+      layerName: "TestLayer",
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      projection: "EPSG:4326",
+      tiled: true,
+      groups: ["Group1"],
+      secure: true,
+      primary: true,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    // Change type from "layer" to "arcgis"
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "arcgis" } });
+
+    // Click Confirm in the confirmation dialog
+    const confirmButton = screen.getByText("Confirm");
+    fireEvent.click(confirmButton);
+
+    // Verify that layer-specific fields are cleared but common fields remain
+    expect(onSaveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "arcgis",
+        layerUrl: "http://example.com",
+        secure: true,
+        primary: true,
+      })
+    );
+
+    // Verify that layer-specific fields are NOT present in the saved object
+    const savedObject = onSaveMock.mock.calls[onSaveMock.mock.calls.length - 1][0];
+    expect(savedObject).not.toHaveProperty("name");
+    expect(savedObject).not.toHaveProperty("layerName");
+    expect(savedObject).not.toHaveProperty("sourceType");
+    expect(savedObject).not.toHaveProperty("source");
+    expect(savedObject).not.toHaveProperty("projection");
+    expect(savedObject).not.toHaveProperty("tiled");
+    expect(savedObject).not.toHaveProperty("groups");
+  });
+
+  test("updates the type select value during pending confirmation", () => {
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      secure: false,
+      primary: false,
+    };
+    render(<LayerSource source={source} />);
+
+    // Change type from "layer" to "arcgis"
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "arcgis" } });
+
+    // Verify that the select shows the pending value during confirmation
+    expect(typeSelect.value).toBe("arcgis");
+
+    // Click Cancel in the confirmation dialog
+    const cancelButton = screen.getByText("Cancel");
+    fireEvent.click(cancelButton);
+
+    // Verify that the select reverts to the original value after cancellation
+    expect(typeSelect.value).toBe("layer");
   });
 });

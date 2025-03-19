@@ -8,6 +8,13 @@ export const authOptions: NextAuthOptions = {
       clientId: process.env.AZURE_AD_CLIENT_ID!,
       clientSecret: process.env.AZURE_AD_CLIENT_SECRET!,
       tenantId: process.env.AZURE_AD_TENANT_ID,
+      authorization: {
+        params: {
+          scope: `openid profile email offline_access${process.env.GEOSERVER_SCOPE ? ` ${process.env.GEOSERVER_SCOPE}` : ""}`,
+          // Add additional scopes as needed, for example:
+          // scope: "openid profile email User.Read Calendar.Read",
+        },
+      },
 
       profile(profile) {
         return {
@@ -26,7 +33,8 @@ export const authOptions: NextAuthOptions = {
     maxAge: 30 * 24 * 60 * 60,
   },
   callbacks: {
-    jwt: async ({ token, user, account, profile }) => { // eslint-disable-line @typescript-eslint/no-unused-vars
+    jwt: async ({ token, account, profile }) => {
+      // eslint-disable-line @typescript-eslint/no-unused-vars
       if (account && account.access_token) {
         // console.log("account", account);
         // console.log("token", token);
@@ -44,8 +52,9 @@ export const authOptions: NextAuthOptions = {
         return { ...token, roles: authorization.roles, locations: authorization.locations };
       } else return token;
     },
-    session: async ({ session, user, token }) => { // eslint-disable-line @typescript-eslint/no-unused-vars
-      return { ...session, user: { ...session.user, roles: token.roles, locations: token.locations } };
+    session: async ({ session, token }) => {
+      // eslint-disable-line @typescript-eslint/no-unused-vars
+      return { ...session, user: { ...session.user, roles: token.roles, locations: token.locations }, accessToken: token.accessToken };
     },
   },
 };

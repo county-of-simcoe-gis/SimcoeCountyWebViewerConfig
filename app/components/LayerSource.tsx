@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { LayerSourceArcGIS, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceType } from "@/interfaces/LayerSourceType";
+import { LayerSourceArcGIS, LayerSourceBase, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceType } from "@/interfaces/LayerSourceType";
 import URLInput from "./URLInput";
 
 interface LayerSourceProps {
@@ -9,6 +9,8 @@ interface LayerSourceProps {
 
 const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
   const [localSource, setLocalSource] = useState<Partial<LayerSourceType>>({});
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [pendingTypeChange, setPendingTypeChange] = useState<string | null>(null);
 
   useEffect(() => {
     if (source) {
@@ -26,61 +28,122 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     }
   };
 
+  const handleBatchFieldChange = (updates: Partial<LayerSourceType>) => {
+    const updated = { ...localSource, ...updates } as Partial<LayerSourceType>;
+    setLocalSource(updated);
+    if (onSave) {
+      onSave(updated as LayerSourceType);
+    }
+  };
+
+  const getSourceOptions = (sourceType: string | undefined) => {
+    if (sourceType === "WMTS") return "WMTS";
+    if (sourceType === "ImageArcGISRest" || sourceType === "TileArcGISRest") return "rest";
+    if (sourceType === "ImageWMS" || sourceType === "TileWMS") return "WMS";
+    if (sourceType === "XYZ") return "XYZ";
+    return "";
+  };
+
   const getSourceTypeOptions = (type: string | undefined) => {
     switch (type) {
       case "layer":
         return [
           { value: "WMTS", label: "WMTS" },
           { value: "ImageArcGISRest", label: "ImageArcGISRest" },
+          { value: "TileArcGISRest", label: "TileArcGISRest" },
+          { value: "ImageWMS", label: "ImageWMS" },
+          { value: "TileWMS", label: "TileWMS" },
+          { value: "XYZ", label: "XYZ" },
         ];
       default:
         return [];
     }
   };
 
-  const getSourceOptions = (type: string | undefined, sourceType: string | undefined) => {
-    if (type === "layer") {
-      if (sourceType === "WMTS") return [{ value: "WMTS", label: "WMTS" }];
-      if (sourceType === "ImageArcGISRest") return [{ value: "rest", label: "REST" }];
+  const getCommonFields = (source: Partial<LayerSourceType>) => {
+    const { type, layerUrl, secure, primary, useRedFolder, open } = source;
+    return { type, layerUrl, secure, primary, useRedFolder, open };
+  };
+
+  const handleTypeChangeAttempt = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newType = e.target.value;
+
+    // If changing from empty to a type, or changing to empty, no confirmation needed
+    if (!localSource.type || !newType) {
+      handleTypeChange(newType as "arcgis" | "layer" | "geoserver");
+      return;
     }
-    return [];
+
+    // If changing between types, show confirmation
+    if (newType !== localSource.type) {
+      setPendingTypeChange(newType);
+      setShowConfirmation(true);
+    }
+  };
+
+  const handleTypeChange = (newType: "arcgis" | "layer" | "geoserver" | "") => {
+    const commonFields = getCommonFields(localSource);
+    const updated = { ...commonFields, type: newType || undefined };
+
+    setLocalSource(updated);
+    if (onSave) {
+      onSave(updated as LayerSourceType);
+    }
+  };
+
+  const confirmTypeChange = () => {
+    if (pendingTypeChange) {
+      handleTypeChange(pendingTypeChange as "arcgis" | "layer" | "geoserver");
+      setPendingTypeChange(null);
+    }
+    setShowConfirmation(false);
+  };
+
+  const cancelTypeChange = () => {
+    setPendingTypeChange(null);
+    setShowConfirmation(false);
+  };
+
+  const handleSourceTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const sourceType = e.target.value as LayerSourceBase["sourceType"];
+    const source = getSourceOptions(sourceType);
+
+    // Use batch update to change both values at once
+    handleBatchFieldChange({
+      sourceType,
+      source: source || undefined,
+    });
   };
 
   return (
     <div className="bg-base-200 p-4 rounded shadow-sm">
+      {showConfirmation && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-base-100 p-6 rounded-lg shadow-lg max-w-md w-full">
+            <h3 className="text-lg font-bold mb-4">Change Layer Source Type?</h3>
+            <p className="mb-4">Changing the layer source type will clear all type-specific fields. Are you sure you want to continue?</p>
+            <div className="flex justify-end gap-2">
+              <button className="btn btn-outline" onClick={cancelTypeChange}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={confirmTypeChange}>
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="form-control mb-2">
         <label className="label">
           <span className="label-text">Type</span>
         </label>
-        <select
-          title="Select layer source type"
-          className="select select-bordered w-full"
-          value={localSource.type || ""}
-          onChange={(e) => handleFieldChange("type", e.target.value as "arcgis" | "layer" | "geoserver")}
-        >
+        <select title="Select layer source type" className="select select-bordered w-full" value={pendingTypeChange || localSource.type || ""} onChange={handleTypeChangeAttempt}>
           <option value="">Select type...</option>
           <option value="arcgis">ArcGIS</option>
           <option value="layer">Layer</option>
           <option value="geoserver">GeoServer</option>
         </select>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="form-control">
-          <label className="cursor-pointer label">
-            <span className="label-text">Secured</span>
-            <input type="checkbox" className="checkbox" checked={localSource.secure || false} onChange={(e) => handleFieldChange("secure", e.target.checked)} />
-          </label>
-        </div>
-
-        <div className="form-control">
-          <label className="cursor-pointer label">
-            <span className="label-text">Primary</span>
-            <input type="checkbox" className="checkbox" checked={localSource.primary || false} onChange={(e) => handleFieldChange("primary", e.target.checked)} />
-          </label>
-        </div>
-      </div>
-      <div className="form-control mb-2">
-        <URLInput label="Layer URL*" value={localSource.layerUrl ?? ""} aria-label="URL input" onChange={(e) => handleFieldChange("layerUrl", e.target.value)} />
       </div>
 
       {localSource.type === "layer" && (
@@ -110,20 +173,20 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
               onChange={(e) => handleFieldChange("layerName", e.target.value)}
             />
           </div>
+        </>
+      )}
 
+      <div className="form-control mb-2">
+        <URLInput label="Layer URL *" value={localSource.layerUrl ?? ""} aria-label="URL input" onChange={(e) => handleFieldChange("layerUrl", e.target.value)} />
+      </div>
+
+      {localSource.type === "layer" && (
+        <>
           <div className="form-control mb-2">
             <label className="label">
               <span className="label-text">Source Type</span>
             </label>
-            <select
-              aria-label="Source Type"
-              className="select select-bordered w-full"
-              value={localSource.sourceType || ""}
-              onChange={(e) => {
-                const sourceType = e.target.value as "WMTS" | "ImageArcGISRest";
-                handleFieldChange("sourceType", sourceType);
-              }}
-            >
+            <select aria-label="Source Type" className="select select-bordered w-full" value={localSource.sourceType ?? ""} onChange={handleSourceTypeChange}>
               <option value="">Select source type...</option>
               {getSourceTypeOptions(localSource.type).map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -132,22 +195,6 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
               ))}
             </select>
           </div>
-
-          {localSource.sourceType && (
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Source</span>
-              </label>
-              <select title="Select source" className="select select-bordered w-full" value={localSource.source || ""} onChange={(e) => handleFieldChange("source", e.target.value as "WMTS" | "rest")}>
-                <option value="">Select source...</option>
-                {getSourceOptions(localSource.type, localSource.sourceType).map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           <div className="form-control mb-2">
             <label className="label">
@@ -161,11 +208,60 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
               onChange={(e) => handleFieldChange("projection", e.target.value)}
             />
           </div>
+
+          <div className="form-control mb-2">
+            <label className="cursor-pointer label">
+              <span className="label-text">Tiled</span>
+              <input type="checkbox" className="checkbox" checked={(localSource as Partial<LayerSourceLayerBase>).tiled || false} onChange={(e) => handleFieldChange("tiled", e.target.checked)} />
+            </label>
+          </div>
+
+          <div className="form-control mb-2">
+            <label className="label">
+              <span className="label-text">Layer Groups</span>
+            </label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {(localSource as Partial<LayerSourceLayerBase>).groups?.map((group, index) => (
+                <div key={index} className="badge badge-primary gap-1">
+                  {group}
+                  <button
+                    type="button"
+                    className="btn btn-xs btn-ghost"
+                    onClick={() => {
+                      const newGroups = [...((localSource as Partial<LayerSourceLayerBase>).groups || [])];
+                      newGroups.splice(index, 1);
+                      handleFieldChange("groups", newGroups as unknown as LayerSourceType[keyof LayerSourceType]);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Add group and press Enter"
+                className="input input-bordered w-full"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                    e.preventDefault();
+                    const newGroup = e.currentTarget.value.trim();
+                    const currentGroups = (localSource as Partial<LayerSourceLayerBase>).groups || [];
+                    if (!currentGroups.includes(newGroup)) {
+                      handleFieldChange("groups", [...currentGroups, newGroup] as unknown as LayerSourceType[keyof LayerSourceType]);
+                      e.currentTarget.value = "";
+                    }
+                  }
+                }}
+              />
+            </div>
+          </div>
         </>
       )}
 
       {localSource.type === "arcgis" && (
-        <div className="form-control">
+        <div className="form-control mb-2">
           <label className="label">
             <span className="label-text">Description Override</span>
           </label>
@@ -180,31 +276,48 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
       )}
 
       {localSource.type === "geoserver" && (
-        <div className="form-control">
-          <label className="label">
-            <span className="label-text">URL Type</span>
+        <div className="form-control mb-2">
+          <label className="cursor-pointer label">
+            <span className="label-text">Ignore Layer Groups</span>
+            <input
+              type="checkbox"
+              className="checkbox"
+              checked={(localSource as Partial<LayerSourceGeoserver>).urlType === "root"}
+              onChange={(e) => handleFieldChange("urlType", e.target.checked ? "root" : undefined)}
+            />
           </label>
-          <input
-            type="text"
-            placeholder="e.g., root"
-            className="input input-bordered"
-            value={(localSource as Partial<LayerSourceGeoserver>).urlType || ""}
-            onChange={(e) => handleFieldChange("urlType", e.target.value)}
-          />
         </div>
       )}
 
-      <div className="form-control">
-        <label className="cursor-pointer label">
-          <span className="label-text">Red Folders</span>
-          <input type="checkbox" className="checkbox" checked={localSource.useRedFolder || false} onChange={(e) => handleFieldChange("useRedFolder", e.target.checked)} />
-        </label>
+      <div className="grid grid-cols-2 gap-4 mb-2">
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Secured</span>
+            <input type="checkbox" className="checkbox" checked={localSource.secure || false} onChange={(e) => handleFieldChange("secure", e.target.checked)} />
+          </label>
+        </div>
+
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Primary</span>
+            <input type="checkbox" className="checkbox" checked={localSource.primary || false} onChange={(e) => handleFieldChange("primary", e.target.checked)} />
+          </label>
+        </div>
       </div>
-      <div className="form-control">
-        <label className="cursor-pointer label">
-          <span className="label-text">Open</span>
-          <input type="checkbox" className="checkbox" checked={localSource.open || false} onChange={(e) => handleFieldChange("open", e.target.checked)} />
-        </label>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Red Folders</span>
+            <input type="checkbox" className="checkbox" checked={localSource.useRedFolder || false} onChange={(e) => handleFieldChange("useRedFolder", e.target.checked)} />
+          </label>
+        </div>
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Open</span>
+            <input type="checkbox" className="checkbox" checked={localSource.open || false} onChange={(e) => handleFieldChange("open", e.target.checked)} />
+          </label>
+        </div>
       </div>
     </div>
   );

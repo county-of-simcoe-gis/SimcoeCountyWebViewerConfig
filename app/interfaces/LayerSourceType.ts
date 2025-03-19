@@ -1,22 +1,23 @@
 export interface LayerSourceBase {
-  type?: "arcgis" | "layer" | "geoserver";
+  type: "arcgis" | "geoserver" | "layer";
   layerUrl: string;
   secure: boolean;
   primary: boolean;
   open?: boolean;
   useRedFolder?: boolean;
-
   group?: {
     name: string;
     displayName: string;
     visibleLayers: string[];
   };
+  sourceType?: "WMTS" | "ImageWMS" | "TileWMS" | "TileArcGISRest" | "ImageArcGISRest" | "XYZ" | "OSM";
+  source?: string;
 }
 
 export interface LayerSourceArcGIS extends LayerSourceBase {
   type: "arcgis";
   visibleLayers?: string[];
-  descriptionOverride?: string; // "descriptionOverride":"#Category=Labels"
+  descriptionOverride?: string;
 }
 
 export interface LayerSourceLayerBase extends LayerSourceBase {
@@ -28,20 +29,49 @@ export interface LayerSourceLayerBase extends LayerSourceBase {
   projection?: string;
   tiled?: boolean;
 }
+
 export interface LayerSourceLayerWMTS extends LayerSourceLayerBase {
   sourceType: "WMTS";
   source: "WMTS";
 }
 
-export interface LayerSourceLayerImageArcGISRest extends LayerSourceBase {
+export interface LayerSourceLayerImageArcGISRest extends LayerSourceLayerBase {
   sourceType: "ImageArcGISRest";
   source: "rest";
 }
 
+export interface LayerSourceLayerImageWMS extends LayerSourceLayerBase {
+  sourceType: "ImageWMS";
+  source: "WMS";
+}
+
+export interface LayerSourceLayerTileWMS extends LayerSourceLayerBase {
+  sourceType: "TileWMS";
+  source: "WMS";
+}
+
+export interface LayerSourceLayerXYZ extends LayerSourceLayerBase {
+  sourceType: "XYZ";
+  source: "XYZ";
+}
+
+export interface LayerSourceLayerOSM extends LayerSourceLayerBase {
+  sourceType: "OSM";
+  source: "OSM";
+}
+
 export interface LayerSourceGeoserver extends LayerSourceBase {
-  type?: "geoserver";
-  urlType?: "root";
+  type: "geoserver";
+  urlType?: "root" | "group";
   visibleLayers?: string[];
 }
 
-export type LayerSourceType = LayerSourceArcGIS | LayerSourceLayerWMTS | LayerSourceLayerImageArcGISRest | LayerSourceGeoserver;
+export type LayerSourceType =
+  | LayerSourceArcGIS
+  | LayerSourceGeoserver
+  | LayerSourceLayerWMTS
+  | LayerSourceLayerImageArcGISRest
+  | LayerSourceLayerImageWMS
+  | LayerSourceLayerTileWMS
+  | LayerSourceLayerXYZ
+  | LayerSourceLayerOSM;

@@ -76,6 +76,20 @@ jest.mock("@/components/RevertButton", () => {
   return RevertButton;
 });
 
+// Mock PreviewLayers component
+jest.mock("@/components/previewLayers/PreviewLayers", () => {
+  const PreviewLayers = ({ sources, tocType }: any) => (
+    <div data-testid="preview-layers">
+      Preview Layers Component
+      <div>Source Count: {sources?.length || 0}</div>
+      <div>TOC Type: {tocType || "LIST"}</div>
+      <button data-testid="preview-refresh-button">Refresh Preview</button>
+    </div>
+  );
+  PreviewLayers.displayName = "PreviewLayers";
+  return PreviewLayers;
+});
+
 describe("LayerSettings Component", () => {
   beforeEach(() => {
     // Reinitialize the mock settings for each test.
