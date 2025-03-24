@@ -1,5 +1,6 @@
 import CollapsiblePanel from "@/components/CollapsiblePanel";
 import MapComponent from "@/components/map/MapComponent";
+import Tooltip from "@/components/Tooltip";
 import URLInput from "@/components/URLInput";
 import { GeneralSettingsType } from "@/interfaces/GeneralSettingsType";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
@@ -108,10 +109,11 @@ const GeneralSettings: React.FC = () => {
     setIsOpen(true);
   };
 
-  const renderFieldLabel = (fieldPath: string, label: string) => {
+  const renderFieldLabel = (fieldPath: string, label: string, tooltip?: string) => {
     return (
       <div className="flex items-center gap-2">
         <span className="label-text">{label}</span>
+        {tooltip && <Tooltip text={tooltip} />}
         <RevertButton field={`General.${fieldPath}`} />
       </div>
     );
@@ -123,7 +125,7 @@ const GeneralSettings: React.FC = () => {
       <CollapsiblePanel title="Basic Information" defaultOpen={true}>
         <div className="space-y-4 pt-4">
           <div className="form-control">
-            <label className="label">{renderFieldLabel("title", "Title")}</label>
+            <label className="label">{renderFieldLabel("title", "Title", "Enter the title of the map")}</label>
             <input
               type="text"
               className={`input input-bordered ${validationErrors.title ? "input-error" : ""}`}
@@ -141,11 +143,12 @@ const GeneralSettings: React.FC = () => {
             onChange={(e) => handleLocalChange("headerLogoImageName", e.target.value)}
             error={validationErrors.headerLogoImageName}
             field="General.headerLogoImageName"
+            tooltip="Enter the URL of the header logo image"
           />
 
           <div className="form-control">
             <label className="label" htmlFor="viewer-mode-select">
-              {renderFieldLabel("viewerMode", "Viewer Mode")}
+              {renderFieldLabel("viewerMode", "Viewer Mode", "Choose between basic and advanced viewing modes")}
             </label>
             <select
               id="viewer-mode-select"
@@ -174,7 +177,7 @@ const GeneralSettings: React.FC = () => {
 
           <div className="form-control">
             <label className="label" htmlFor="max-zoom-range">
-              {renderFieldLabel("maxZoom", "Max Zoom")}
+              {renderFieldLabel("maxZoom", "Max Zoom", "Maximum zoom level allowed in the map")}
               <span className="label-text-alt">{settings?.General.maxZoom ?? 20}</span>
             </label>
             <input
@@ -205,13 +208,13 @@ const GeneralSettings: React.FC = () => {
           <div className="grid grid-cols-2 gap-4">
             <div key={"controls.rotate"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.rotate`, "Rotate")}
+                {renderFieldLabel(`controls.rotate`, "Rotate", "Enables map rotation control")}
                 <input type="checkbox" className={`checkbox`} checked={settings?.General.controls?.rotate ?? false} onChange={(e) => handleControlChange("rotate" as ControlKey, e.target.checked)} />
               </label>
             </div>
             <div key={"controls.fullScreen"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.fullScreen`, "Full Screen")}
+                {renderFieldLabel(`controls.fullScreen`, "Full Screen", "Enables full screen control for the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -223,7 +226,7 @@ const GeneralSettings: React.FC = () => {
 
             <div key={"controls.zoomInOut"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.zoomInOut`, "Zoom In/Out")}
+                {renderFieldLabel(`controls.zoomInOut`, "Zoom In/Out", "Enables zoom in/out controls on the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -235,7 +238,7 @@ const GeneralSettings: React.FC = () => {
 
             <div key={"controls.currentLocation"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.currentLocation`, "Current Location")}
+                {renderFieldLabel(`controls.currentLocation`, "Current Location", "Enables current location control on the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -247,7 +250,7 @@ const GeneralSettings: React.FC = () => {
 
             <div key={"controls.zoomExtent"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.zoomExtent`, "Zoom Extent")}
+                {renderFieldLabel(`controls.zoomExtent`, "Zoom Extent", "Enables zoom to extent control on the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -259,14 +262,14 @@ const GeneralSettings: React.FC = () => {
 
             <div key={"controls.scale"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.scale`, "Scale")}
+                {renderFieldLabel(`controls.scale`, "Scale", "Enables scale control on the map")}
                 <input type="checkbox" className={`checkbox`} checked={settings?.General.controls?.scale ?? false} onChange={(e) => handleControlChange("scale" as ControlKey, e.target.checked)} />
               </label>
             </div>
 
             <div key={"controls.scaleLine"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.scaleLine`, "Scale Line")}
+                {renderFieldLabel(`controls.scaleLine`, "Scale Line", "Enables scale line control on the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -278,14 +281,14 @@ const GeneralSettings: React.FC = () => {
 
             <div key={"controls.basemap"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.basemap`, "Basemap")}
+                {renderFieldLabel(`controls.basemap`, "Basemap", "Enables basemap control on the map")}
                 <input type="checkbox" className={`checkbox`} checked={settings?.General.controls?.basemap ?? false} onChange={(e) => handleControlChange("basemap" as ControlKey, e.target.checked)} />
               </label>
             </div>
 
             <div key={"controls.gitHubButton"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.gitHubButton`, "GitHub Button")}
+                {renderFieldLabel(`controls.gitHubButton`, "GitHub Button", "Enables GitHub button control on the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -297,7 +300,7 @@ const GeneralSettings: React.FC = () => {
 
             <div key={"controls.scaleSelector"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
-                {renderFieldLabel(`controls.scaleSelector`, "Scale Selector")}
+                {renderFieldLabel(`controls.scaleSelector`, "Scale Selector", "Enables scale selector control on the map")}
                 <input
                   type="checkbox"
                   className={`checkbox`}
@@ -315,21 +318,21 @@ const GeneralSettings: React.FC = () => {
         <div className="space-y-4 pt-4">
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("leftClickIdentify", "Left Click Identify")}
+              {renderFieldLabel("leftClickIdentify", "Left Click Identify", "Enables left click identify control on the map")}
               <input type="checkbox" className={`checkbox`} checked={settings?.General.leftClickIdentify ?? false} onChange={(e) => handleLocalChange("leftClickIdentify", e.target.checked)} />
             </label>
           </div>
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("allowIdentityExport", "Allow Identity Export")}
+              {renderFieldLabel("allowIdentityExport", "Allow Identity Export", "Enables identity export control on the map")}
               <input type="checkbox" className={`checkbox`} checked={settings?.General.allowIdentityExport ?? false} onChange={(e) => handleLocalChange("allowIdentityExport", e.target.checked)} />
             </label>
           </div>
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showFloatingMenuHeader", "Show Floating Menu Header")}
+              {renderFieldLabel("showFloatingMenuHeader", "Show Floating Menu Header", "Enables floating menu header control on the map")}
               <input
                 type="checkbox"
                 className={`checkbox`}
@@ -346,7 +349,7 @@ const GeneralSettings: React.FC = () => {
         <div className="space-y-4 pt-4">
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showWhatsNewPopupOnStartup", "Show What's New Popup")}
+              {renderFieldLabel("showWhatsNewPopupOnStartup", "Show What's New Popup", "Enables what's new popup control on the map")}
               <input
                 type="checkbox"
                 className={`checkbox`}
@@ -358,14 +361,14 @@ const GeneralSettings: React.FC = () => {
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showTermsOnStartup", "Show Terms on Startup")}
+              {renderFieldLabel("showTermsOnStartup", "Show Terms on Startup", "Enables terms on startup control on the map")}
               <input type="checkbox" className={`checkbox`} checked={settings?.General.showTermsOnStartup ?? false} onChange={(e) => handleLocalChange("showTermsOnStartup", e.target.checked)} />
             </label>
           </div>
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showFeedbackMessageOnStartup", "Show Feedback Message on Startup")}
+              {renderFieldLabel("showFeedbackMessageOnStartup", "Show Feedback Message on Startup", "Enables feedback message on startup control on the map")}
               <input
                 type="checkbox"
                 className={`checkbox`}
@@ -382,7 +385,7 @@ const GeneralSettings: React.FC = () => {
         <div className="space-y-4 pt-4">
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showHelpButtonInsteadOfFeedback", "Show Help Button Instead of Feedback")}
+              {renderFieldLabel("showHelpButtonInsteadOfFeedback", "Show Help Button Instead of Feedback", "Enables help button instead of feedback control on the map")}
               <input
                 type="checkbox"
                 className={`checkbox`}
@@ -392,11 +395,18 @@ const GeneralSettings: React.FC = () => {
             </label>
           </div>
 
-          <URLInput label="Help URL" value={settings?.General.helpUrl || ""} onChange={(e) => handleLocalChange("helpUrl", e.target.value)} error={validationErrors.helpUrl} field="General.helpUrl" />
+          <URLInput
+            label="Help URL"
+            value={settings?.General.helpUrl || ""}
+            onChange={(e) => handleLocalChange("helpUrl", e.target.value)}
+            error={validationErrors.helpUrl}
+            field="General.helpUrl"
+            tooltip="Enter the help URL"
+          />
 
           <div className="form-control">
             <label className="label" htmlFor="feedback-contact">
-              {renderFieldLabel("feedback_contact", "Feedback Contact")}
+              {renderFieldLabel("feedback_contact", "Feedback Contact", "Enter the feedback contact email")}
             </label>
             <input
               id="feedback-contact"
@@ -416,6 +426,7 @@ const GeneralSettings: React.FC = () => {
             onChange={(e) => handleLocalChange("feedbackUrl", e.target.value)}
             error={validationErrors.feedbackUrl}
             field="General.feedbackUrl"
+            tooltip="Enter the feedback URL"
           />
 
           <URLInput
@@ -424,6 +435,7 @@ const GeneralSettings: React.FC = () => {
             onChange={(e) => handleLocalChange("whatsNewUrl", e.target.value)}
             error={validationErrors.whatsNewUrl}
             field="General.whatsNewUrl"
+            tooltip="Enter the what's new URL"
           />
 
           <URLInput
@@ -432,6 +444,7 @@ const GeneralSettings: React.FC = () => {
             onChange={(e) => handleLocalChange("termsUrl", e.target.value)}
             error={validationErrors.termsUrl}
             field="General.termsUrl"
+            tooltip="Enter the terms URL"
           />
         </div>
       </CollapsiblePanel>

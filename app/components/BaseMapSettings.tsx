@@ -1,20 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { BasemapSourceType, BasemapImageryService, TopoService, SpecialService } from "@/interfaces/BasemapSourceType";
-
-// Helper component for tooltips
-const HelpTooltip: React.FC<{ text: string }> = ({ text }) => (
-  <div className="tooltip" data-tip={text}>
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-      ></path>
-    </svg>
-  </div>
-);
+import Tooltip from "./Tooltip";
 
 // URL validation function
 const isValidUrl = (url: string): boolean => {
@@ -26,6 +13,21 @@ const isValidUrl = (url: string): boolean => {
     return false;
   }
 };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mergeObj(targetObj: any, sourceObj: any, append = false) {
+  Object.keys(sourceObj).forEach((key) => {
+    if (typeof targetObj[key] === "object" && !(targetObj[key] instanceof Array)) {
+      targetObj[key] = mergeObj(targetObj[key], sourceObj[key]);
+    } else {
+      if (targetObj[key] instanceof Array && append) {
+        // Use spread operator instead of concat to avoid type issues
+        targetObj[key] = [...sourceObj[key], ...targetObj[key]];
+      } else targetObj[key] = sourceObj[key];
+    }
+  });
+  return targetObj;
+}
 
 // URL input component with validation
 export const ValidatedUrlInput: React.FC<{
@@ -277,25 +279,56 @@ const DEFAULT_BASEMAP_CONFIG: BasemapSourceType = {
 const BaseMapSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
   const [activeTab, setActiveTab] = useState<"general" | "imagery" | "topo">("general");
-
+  const [basemapConfig, setBasemapConfig] = useState<BasemapSourceType>(DEFAULT_BASEMAP_CONFIG);
   // Initialize with default values if settings are blank
   useEffect(() => {
     if (!settings?.Basemaps || isBasemapEmpty(settings.Basemaps)) {
-      handleChange({
-        ...settings!,
-        Basemaps: DEFAULT_BASEMAP_CONFIG,
-      });
+      setBasemapConfig(DEFAULT_BASEMAP_CONFIG);
     } else {
       // Merge any missing properties with defaults
       const mergedBasemaps = mergeWithDefaults(settings.Basemaps, DEFAULT_BASEMAP_CONFIG);
       if (JSON.stringify(mergedBasemaps) !== JSON.stringify(settings.Basemaps)) {
-        handleChange({
-          ...settings!,
-          Basemaps: mergedBasemaps,
-        });
+        setBasemapConfig(mergedBasemaps);
       }
     }
-  }, [settings, handleChange]);
+  }, []);
+
+  useEffect(() => {
+    //remove any items from imageryServices array that match the default values comparing all values in each object to ensure they are unique and index in array, up to the first differing item then keep the rest of the array
+    let hasChanged = false;
+    const filteredImageryServices = basemapConfig.imageryServices?.filter((service, idx) => {
+      const defaultService = DEFAULT_BASEMAP_CONFIG.imageryServices?.[idx];
+      if (!defaultService) return true; // Keep services without a corresponding default
+
+      // Compare properties
+      if (
+        service.url !== defaultService.url ||
+        service.name !== defaultService.name ||
+        JSON.stringify(service.fullExtent) !== JSON.stringify(defaultService.fullExtent) ||
+        service.type !== defaultService.type
+      ) {
+        hasChanged = true;
+      }
+      return hasChanged;
+    });
+    const filteredTopoServices = basemapConfig.topoServices?.filter((service) => {
+      return !DEFAULT_BASEMAP_CONFIG.topoServices?.some((defaultService) => {
+        return (
+          service.name === defaultService.name &&
+          service.image === defaultService.image &&
+          service.index === defaultService.index &&
+          JSON.stringify(service.layers) === JSON.stringify(defaultService.layers)
+        );
+      });
+    });
+    //strip out any values that match the default values
+    const currentBasemapConfig = { ...basemapConfig, topoServices: filteredTopoServices || [], imageryServices: filteredImageryServices || [] };
+    const filteredBasemapConfig = {
+      ...Object.fromEntries(Object.entries(currentBasemapConfig).filter(([key, value]) => value !== DEFAULT_BASEMAP_CONFIG[key as keyof BasemapSourceType])),
+    } as BasemapSourceType;
+
+    updateBasemapSettings(filteredBasemapConfig);
+  }, [basemapConfig]);
 
   // Check if basemap settings are empty or incomplete
   const isBasemapEmpty = (basemap: BasemapSourceType): boolean => {
@@ -304,13 +337,14 @@ const BaseMapSettings: React.FC = () => {
 
   // Merge current settings with defaults for any missing properties
   const mergeWithDefaults = (current: BasemapSourceType, defaults: BasemapSourceType): BasemapSourceType => {
+    current = mergeObj(current, defaults, true);
     return {
       defaultButton: current.defaultButton || defaults.defaultButton,
       streetService: current.streetService || defaults.streetService,
       bathymetryService: current.bathymetryService || defaults.bathymetryService,
       worldImageryService: current.worldImageryService || defaults.worldImageryService,
-      topoServices: current.topoServices?.length ? current.topoServices : defaults.topoServices,
-      imageryServices: current.imageryServices?.length ? current.imageryServices : defaults.imageryServices,
+      topoServices: current.topoServices?.length ? [...new Map(current.topoServices.reverse().map((item) => [item["name"], item])).values()] : defaults.topoServices,
+      imageryServices: current.imageryServices?.length ? [...new Map(current.imageryServices.reverse().map((item) => [item["name"], item])).values()] : defaults.imageryServices,
     };
   };
 
@@ -339,31 +373,31 @@ const BaseMapSettings: React.FC = () => {
       };
     }
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       [serviceType]: updatedService,
     });
   };
 
   // Handle world imagery service change
   const handleWorldImageryChange = (value: string) => {
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       worldImageryService: value,
     });
   };
 
   // Handle default button change
   const handleDefaultButtonChange = (value: string) => {
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       defaultButton: value,
     });
   };
 
   // Handle imagery service changes
   const handleImageryServiceChange = (index: number, field: keyof BasemapImageryService, value: string | number[]) => {
-    const newServices = [...(settings?.Basemaps.imageryServices || [])];
+    const newServices = [...(basemapConfig.imageryServices || [])];
 
     if (field === "fullExtent" && Array.isArray(value)) {
       newServices[index] = {
@@ -377,8 +411,26 @@ const BaseMapSettings: React.FC = () => {
       };
     }
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
+      imageryServices: newServices,
+    });
+  };
+
+  // Reorder imagery services (move up or down)
+  const reorderImageryService = (index: number, direction: "up" | "down") => {
+    const newServices = [...(basemapConfig.imageryServices || [])];
+
+    if (direction === "up" && index > 0) {
+      // Swap with previous item
+      [newServices[index - 1], newServices[index]] = [newServices[index], newServices[index - 1]];
+    } else if (direction === "down" && index < newServices.length - 1) {
+      // Swap with next item
+      [newServices[index], newServices[index + 1]] = [newServices[index + 1], newServices[index]];
+    }
+
+    setBasemapConfig({
+      ...basemapConfig,
       imageryServices: newServices,
     });
   };
@@ -387,35 +439,35 @@ const BaseMapSettings: React.FC = () => {
   const addImageryService = () => {
     const newService: BasemapImageryService = {
       url: "",
-      name: `New Imagery ${settings?.Basemaps.imageryServices?.length ? settings?.Basemaps.imageryServices?.length + 1 : 1}`,
+      name: `New Imagery ${basemapConfig.imageryServices?.length ? basemapConfig.imageryServices?.length + 1 : 1}`,
       fullExtent: [0, 0, 0, 0],
       type: "TileImage",
     };
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
-      imageryServices: [...(settings?.Basemaps.imageryServices || []), newService],
+    setBasemapConfig({
+      ...basemapConfig,
+      imageryServices: [...(basemapConfig.imageryServices || []), newService],
     });
   };
 
   // Remove imagery service
   const removeImageryService = (index: number) => {
-    const newServices = [...(settings?.Basemaps.imageryServices || [])];
+    const newServices = [...(basemapConfig.imageryServices || [])];
     newServices.splice(index, 1);
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       imageryServices: newServices,
     });
   };
 
   // Handle topo service changes
   const handleTopoServiceChange = (index: number, field: keyof TopoService, value: string | number | number[]) => {
-    const newServices = [...(settings?.Basemaps.topoServices || [])];
+    const newServices = [...(basemapConfig.topoServices || [])];
     newServices[index] = { ...newServices[index], [field]: value };
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       topoServices: newServices,
     });
   };
@@ -423,21 +475,21 @@ const BaseMapSettings: React.FC = () => {
   // Add new topo service
   const addTopoService = () => {
     const newService: TopoService = {
-      name: `New Topo ${settings?.Basemaps.topoServices?.length ? settings?.Basemaps.topoServices?.length + 1 : 1}`,
+      name: `New Topo ${basemapConfig.topoServices?.length ? basemapConfig.topoServices?.length + 1 : 1}`,
       image: "",
-      index: settings?.Basemaps.topoServices?.length || 0,
+      index: basemapConfig.topoServices?.length || 0,
       layers: [],
     };
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
-      topoServices: [...(settings?.Basemaps.topoServices || []), newService],
+    setBasemapConfig({
+      ...basemapConfig,
+      topoServices: [...(basemapConfig.topoServices || []), newService],
     });
   };
 
   // Remove topo service
   const removeTopoService = (index: number) => {
-    const newServices = [...(settings?.Basemaps.topoServices || [])];
+    const newServices = [...(basemapConfig.topoServices || [])];
     newServices.splice(index, 1);
 
     // Update indexes after removal
@@ -446,15 +498,15 @@ const BaseMapSettings: React.FC = () => {
       index: idx,
     }));
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       topoServices: updatedServices,
     });
   };
 
   // Add new layer to a topo service
   const addTopoLayer = (topoIndex: number) => {
-    const newServices = [...(settings?.Basemaps.topoServices || [])];
+    const newServices = [...(basemapConfig.topoServices || [])];
     const newLayer = {
       url: "",
       type: "ESRI_TILED",
@@ -466,15 +518,15 @@ const BaseMapSettings: React.FC = () => {
       layers: [...newServices[topoIndex].layers, newLayer],
     };
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       topoServices: newServices,
     });
   };
 
   // Remove layer from a topo service
   const removeTopoLayer = (topoIndex: number, layerIndex: number) => {
-    const newServices = [...(settings?.Basemaps.topoServices || [])];
+    const newServices = [...(basemapConfig.topoServices || [])];
     const newLayers = [...newServices[topoIndex].layers];
     newLayers.splice(layerIndex, 1);
 
@@ -483,15 +535,15 @@ const BaseMapSettings: React.FC = () => {
       layers: newLayers,
     };
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       topoServices: newServices,
     });
   };
 
   // Handle topo layer changes
   const handleTopoLayerChange = (topoIndex: number, layerIndex: number, field: string, value: string | boolean | number[]) => {
-    const newServices = [...(settings?.Basemaps.topoServices || [])];
+    const newServices = [...(basemapConfig.topoServices || [])];
     const newLayers = [...newServices[topoIndex].layers];
 
     if (field === "fullExtent" && Array.isArray(value)) {
@@ -511,8 +563,8 @@ const BaseMapSettings: React.FC = () => {
       layers: newLayers,
     };
 
-    updateBasemapSettings({
-      ...settings!.Basemaps,
+    setBasemapConfig({
+      ...basemapConfig,
       topoServices: newServices,
     });
   };
@@ -537,27 +589,27 @@ const BaseMapSettings: React.FC = () => {
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">General Basemap Settings</h2>
 
-          <div>
+          <div className="form-control">
             <label className="label">
-              <span className="flex items-center gap-2">
-                Default Button
-                <HelpTooltip text="Sets the default basemap type that will be active when the application loads" />
+              <span className="label-text flex items-center gap-2">
+                Default Basemap Button
+                <Tooltip text="Sets the default basemap type that will be active when the application loads" />
               </span>
             </label>
-            <select className="select select-bordered w-full" value={settings?.Basemaps.defaultButton || "topo"} onChange={(e) => handleDefaultButtonChange(e.target.value)}>
+            <select className="select select-bordered w-full" value={basemapConfig.defaultButton || "topo"} onChange={(e) => handleDefaultButtonChange(e.target.value)}>
               <option value="topo">Topo</option>
               <option value="imagery">Imagery</option>
             </select>
           </div>
 
-          <div>
+          <div className="form-control">
             <label className="label">
-              <span className="flex items-center gap-2">
+              <span className="label-text flex items-center gap-2">
                 World Imagery Service URL
-                <HelpTooltip text="URL for the world imagery service that provides global satellite imagery" />
+                <Tooltip text="URL for the world imagery service that provides global satellite imagery" />
               </span>
             </label>
-            <ValidatedUrlInput value={settings?.Basemaps.worldImageryService || ""} onChange={(value) => handleWorldImageryChange(value)} placeholder="World Imagery Service URL" />
+            <ValidatedUrlInput value={basemapConfig.worldImageryService || ""} onChange={handleWorldImageryChange} placeholder="World Imagery Service URL" />
           </div>
 
           <h3 className="text-lg font-semibold mt-4 flex items-center gap-2">Street Service</h3>
@@ -566,22 +618,22 @@ const BaseMapSettings: React.FC = () => {
               <label className="label">
                 <span className="flex items-center gap-2">
                   URL
-                  <HelpTooltip text="URL for the street map service that provides road and street data" />
+                  <Tooltip text="URL for the street map service that provides road and street data" />
                 </span>
               </label>
-              <ValidatedUrlInput value={settings?.Basemaps.streetService?.url || ""} onChange={(value) => handleSpecialServiceChange("streetService", "url", value)} placeholder="Street Service URL" />
+              <ValidatedUrlInput value={basemapConfig.streetService?.url || ""} onChange={(value) => handleSpecialServiceChange("streetService", "url", value)} placeholder="Street Service URL" />
             </div>
             <div>
               <label className="label">
                 <span className="flex items-center gap-2">
                   Full Extent [minX, minY, maxX, maxY]
-                  <HelpTooltip text="The geographic extent of the street service in map coordinates (minX, minY, maxX, maxY)" />
+                  <Tooltip text="The geographic extent of the street service in map coordinates (minX, minY, maxX, maxY)" />
                 </span>
               </label>
               <input
                 type="text"
                 className="input input-bordered w-full"
-                value={(settings?.Basemaps.streetService?.fullExtent || [0, 0, 0, 0]).join(", ")}
+                value={(basemapConfig.streetService?.fullExtent || [0, 0, 0, 0]).join(", ")}
                 onChange={(e) => {
                   const values = e.target.value.split(",").map((v) => parseFloat(v.trim()));
                   if (values.length === 4 && values.every((v) => !isNaN(v))) {
@@ -599,26 +651,26 @@ const BaseMapSettings: React.FC = () => {
               <label className="label">
                 <span className="flex items-center gap-2">
                   URL
-                  <HelpTooltip text="URL for the bathymetry service that provides underwater depth data" />
+                  <Tooltip text="URL for the bathymetry service that provides underwater depth data" />
                 </span>
               </label>
               <ValidatedUrlInput
-                value={settings?.Basemaps.bathymetryService?.url || ""}
+                value={basemapConfig.bathymetryService?.url || ""}
                 onChange={(value) => handleSpecialServiceChange("bathymetryService", "url", value)}
-                placeholder="Bathymetry Service URL"
+                placeholder="https://example.com/bathymetry/{z}/{y}/{x}"
               />
             </div>
             <div>
               <label className="label">
                 <span className="flex items-center gap-2">
                   Full Extent [minX, minY, maxX, maxY]
-                  <HelpTooltip text="The geographic extent of the bathymetry service in map coordinates (minX, minY, maxX, maxY)" />
+                  <Tooltip text="The geographic extent of the bathymetry service in map coordinates (minX, minY, maxX, maxY)" />
                 </span>
               </label>
               <input
                 type="text"
                 className="input input-bordered w-full"
-                value={(settings?.Basemaps.bathymetryService?.fullExtent || [0, 0, 0, 0]).join(", ")}
+                value={(basemapConfig.bathymetryService?.fullExtent || [0, 0, 0, 0]).join(", ")}
                 onChange={(e) => {
                   const values = e.target.value.split(",").map((v) => parseFloat(v.trim()));
                   if (values.length === 4 && values.every((v) => !isNaN(v))) {
@@ -638,7 +690,7 @@ const BaseMapSettings: React.FC = () => {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold flex items-center gap-2">
               Imagery Services
-              <HelpTooltip text="Imagery services provide aerial and satellite imagery for different years or sources" />
+              <Tooltip text="Imagery services provide aerial and satellite imagery for different years or sources" />
             </h2>
             <button className="btn btn-primary btn-sm" onClick={addImageryService}>
               Add Imagery Service
@@ -646,20 +698,28 @@ const BaseMapSettings: React.FC = () => {
           </div>
 
           <ul className="space-y-4">
-            {settings?.Basemaps.imageryServices.map((service, index) => (
+            {basemapConfig.imageryServices?.map((service, index) => (
               <li key={index} className="p-4 border rounded-lg bg-white shadow-sm">
                 <div className="flex justify-between items-center mb-2">
                   <h3 className="text-lg font-semibold">{service.name || `Imagery ${index + 1}`}</h3>
-                  <button className="btn btn-error btn-sm" onClick={() => removeImageryService(index)}>
-                    Remove
-                  </button>
+                  <div className="flex gap-2">
+                    <button className="btn btn-secondary btn-sm" onClick={() => reorderImageryService(index, "up")} disabled={index === 0} title="Move Up">
+                      ↑
+                    </button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => reorderImageryService(index, "down")} disabled={index === basemapConfig.imageryServices!.length - 1} title="Move Down">
+                      ↓
+                    </button>
+                    <button className="btn btn-error btn-sm" onClick={() => removeImageryService(index)}>
+                      Remove
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="label">
                       <span className="flex items-center gap-2">
                         Name
-                        <HelpTooltip text="Display name for this imagery service (e.g., year or source)" />
+                        <Tooltip text="Display name for this imagery service (e.g., year or source)" />
                       </span>
                     </label>
                     <input
@@ -674,7 +734,7 @@ const BaseMapSettings: React.FC = () => {
                     <label className="label">
                       <span className="flex items-center gap-2">
                         URL
-                        <HelpTooltip text="URL endpoint for the imagery service" />
+                        <Tooltip text="URL endpoint for the imagery service" />
                       </span>
                     </label>
                     <ValidatedUrlInput value={service.url || ""} onChange={(value) => handleImageryServiceChange(index, "url", value)} placeholder="Service URL" />
@@ -683,7 +743,7 @@ const BaseMapSettings: React.FC = () => {
                     <label className="label">
                       <span className="flex items-center gap-2">
                         Type
-                        <HelpTooltip text="The type of imagery service (TileImage for standard tile services, XYZ for services using x/y/z coordinates)" />
+                        <Tooltip text="The type of imagery service (TileImage for standard tile services, XYZ for services using x/y/z coordinates)" />
                       </span>
                     </label>
                     <select className="select select-bordered w-full" value={service.type || "TileImage"} onChange={(e) => handleImageryServiceChange(index, "type", e.target.value)}>
@@ -695,7 +755,7 @@ const BaseMapSettings: React.FC = () => {
                     <label className="label">
                       <span className="flex items-center gap-2">
                         Full Extent [minX, minY, maxX, maxY]
-                        <HelpTooltip text="The geographic extent of the imagery in map coordinates (minX, minY, maxX, maxY)" />
+                        <Tooltip text="The geographic extent of the imagery in map coordinates (minX, minY, maxX, maxY)" />
                       </span>
                     </label>
                     <input
@@ -724,7 +784,7 @@ const BaseMapSettings: React.FC = () => {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold flex items-center gap-2">
               Topo Services
-              <HelpTooltip text="Topographic services provide map layers with terrain, roads, and other geographic features" />
+              <Tooltip text="Topographic services provide map layers with terrain, roads, and other geographic features" />
             </h2>
             <button className="btn btn-primary btn-sm" onClick={addTopoService}>
               Add Topo Service
@@ -732,7 +792,7 @@ const BaseMapSettings: React.FC = () => {
           </div>
 
           <ul className="space-y-8">
-            {settings?.Basemaps.topoServices.map((service, topoIndex) => (
+            {basemapConfig.topoServices?.map((service, topoIndex) => (
               <li key={topoIndex} className="p-4 border rounded-lg bg-white shadow-sm">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">{service.name || `Topo ${topoIndex + 1}`}</h3>
@@ -746,7 +806,7 @@ const BaseMapSettings: React.FC = () => {
                     <label className="label">
                       <span className="flex items-center gap-2">
                         Name
-                        <HelpTooltip text="Display name for this topographic service" />
+                        <Tooltip text="Display name for this topographic service" />
                       </span>
                     </label>
                     <input
@@ -761,7 +821,7 @@ const BaseMapSettings: React.FC = () => {
                     <label className="label">
                       <span className="flex items-center gap-2">
                         Image
-                        <HelpTooltip text="Path to the thumbnail image representing this topographic style" />
+                        <Tooltip text="Path to the thumbnail image representing this topographic style" />
                       </span>
                     </label>
                     <input
@@ -776,7 +836,7 @@ const BaseMapSettings: React.FC = () => {
                     <label className="label">
                       <span className="flex items-center gap-2">
                         Index
-                        <HelpTooltip text="Display order for this topographic service (lower numbers appear first)" />
+                        <Tooltip text="Display order for this topographic service (lower numbers appear first)" />
                       </span>
                     </label>
                     <input
@@ -793,7 +853,7 @@ const BaseMapSettings: React.FC = () => {
                   <div className="flex justify-between items-center mb-2">
                     <h4 className="font-medium flex items-center gap-2">
                       Layers
-                      <HelpTooltip text="Layers that make up this topographic service (can include multiple map layers stacked together)" />
+                      <Tooltip text="Layers that make up this topographic service (can include multiple map layers stacked together)" />
                     </h4>
                     <button className="btn btn-secondary btn-sm" onClick={() => addTopoLayer(topoIndex)}>
                       Add Layer
@@ -815,7 +875,7 @@ const BaseMapSettings: React.FC = () => {
                             <label className="label">
                               <span className="flex items-center gap-2">
                                 URL
-                                <HelpTooltip text="URL endpoint for this map layer" />
+                                <Tooltip text="URL endpoint for this map layer" />
                               </span>
                             </label>
                             <ValidatedUrlInput
@@ -829,7 +889,7 @@ const BaseMapSettings: React.FC = () => {
                             <label className="label">
                               <span className="flex items-center gap-2">
                                 Type
-                                <HelpTooltip text="The type of map layer (ESRI_TILED for tile services, ESRI_VECTOR_TILED for vector tiles, SIMCOE_TILED for Simcoe County tiles, OSM for OpenStreetMap)" />
+                                <Tooltip text="The type of map layer (ESRI_TILED for tile services, ESRI_VECTOR_TILED for vector tiles, SIMCOE_TILED for Simcoe County tiles, OSM for OpenStreetMap)" />
                               </span>
                             </label>
                             <select
@@ -850,7 +910,7 @@ const BaseMapSettings: React.FC = () => {
                                 <label className="label">
                                   <span className="flex items-center gap-2">
                                     Full Extent (if applicable)
-                                    <HelpTooltip text="The geographic extent of this layer in map coordinates (minX, minY, maxX, maxY)" />
+                                    <Tooltip text="The geographic extent of this layer in map coordinates (minX, minY, maxX, maxY)" />
                                   </span>
                                 </label>
                                 <input
@@ -872,7 +932,7 @@ const BaseMapSettings: React.FC = () => {
                                   <label className="label">
                                     <span className="flex items-center gap-2">
                                       Root Path
-                                      <HelpTooltip text="Path to the root JSON style file for vector tile services" />
+                                      <Tooltip text="Path to the root JSON style file for vector tile services" />
                                     </span>
                                   </label>
                                   <ValidatedUrlInput
@@ -889,7 +949,7 @@ const BaseMapSettings: React.FC = () => {
                                   <label className="label">
                                     <span className="flex items-center gap-2">
                                       Min Zoom
-                                      <HelpTooltip text="Minimum zoom level at which this layer is visible" />
+                                      <Tooltip text="Minimum zoom level at which this layer is visible" />
                                     </span>
                                   </label>
                                   <input
@@ -907,7 +967,7 @@ const BaseMapSettings: React.FC = () => {
                                   <label className="label">
                                     <span className="flex items-center gap-2">
                                       Max Zoom
-                                      <HelpTooltip text="Maximum zoom level at which this layer is visible" />
+                                      <Tooltip text="Maximum zoom level at which this layer is visible" />
                                     </span>
                                   </label>
                                   <input
@@ -931,7 +991,7 @@ const BaseMapSettings: React.FC = () => {
                                     />
                                     <span className="label-text flex items-center gap-2">
                                       Is Overlay
-                                      <HelpTooltip text="When enabled, this layer will be drawn on top of other layers" />
+                                      <Tooltip text="When enabled, this layer will be drawn on top of other layers" />
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2 mt-2">
@@ -943,7 +1003,7 @@ const BaseMapSettings: React.FC = () => {
                                     />
                                     <span className="label-text flex items-center gap-2">
                                       Exclude Print
-                                      <HelpTooltip text="When enabled, this layer will not be included in printed maps" />
+                                      <Tooltip text="When enabled, this layer will not be included in printed maps" />
                                     </span>
                                   </div>
                                 </div>

@@ -12,6 +12,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Helper function to create roles string from user locations
+    function createRolesString(locations: string[]): string {
+      // Use a Set to ensure unique values
+      const uniqueRoles = [...new Set(locations)];
+      if (!uniqueRoles.includes("COUNTY OF SIMCOE")) {
+        uniqueRoles.push("COUNTY OF SIMCOE");
+      }
+      return uniqueRoles.join(",");
+    }
+
     // Parse the request body and extract the versionId
     const { versionId } = await req.json();
 
@@ -70,9 +80,9 @@ export async function POST(req: NextRequest) {
         map_name: await generateUniqueMapName(existingMap.map_name || "new-map", isTemplate),
         changed_by: token.email || "unknown",
         is_default: false, // Never copy the is_default status
-        is_secured: existingMap.is_secured,
-        allowed_roles: existingMap.allowed_roles,
-        editor_roles: existingMap.editor_roles,
+        is_secured: true, // Always secure copied maps
+        allowed_roles: createRolesString(token.locations as string[]),
+        editor_roles: createRolesString(token.locations as string[]),
         is_archived: false,
       },
     });

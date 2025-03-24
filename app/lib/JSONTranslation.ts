@@ -123,23 +123,27 @@ const translationTable: { [section: string]: Mapping } = {
       },
       sidebarToolComponents: {
         transform: (src) => {
-          const typedSrc = src as { sidebarToolComponents?: Array<{
-            id: number;
-            componentName: string;
-            disable: boolean;
-          }> };
+          const typedSrc = src as {
+            sidebarToolComponents?: Array<{
+              id: number;
+              componentName: string;
+              disable: boolean;
+            }>;
+          };
           return typedSrc.sidebarToolComponents || [];
         },
         reverse: (value) => {
           // Ensure id is preserved during reverse transformation
-          return (value as Array<{
-            id: number;
-            componentName: string;
-            disable: boolean;
-          }>).map(comp => ({
+          return (
+            value as Array<{
+              id: number;
+              componentName: string;
+              disable: boolean;
+            }>
+          ).map((comp) => ({
             id: comp.id,
             componentName: comp.componentName,
-            disable: comp.disable
+            disable: comp.disable,
           }));
         },
       },
@@ -147,75 +151,77 @@ const translationTable: { [section: string]: Mapping } = {
   },
   MyMaps: {
     children: {
-      hideMyMaps: { 
+      hideMyMaps: {
         sourceKey: "mainSidebarItems.hideMyMaps",
-        reverse: (value: unknown) => value 
+        reverse: (value: unknown) => value,
       },
-      mailingLabelUsePartnerData: { 
+      mailingLabelUsePartnerData: {
         sourceKey: "mailingLabelUsePartnerData",
-        reverse: (value: unknown) => value 
+        reverse: (value: unknown) => value,
       },
       drawingOptionsToolsMenuVisibility: {
         sourceKey: "mainSidebarItems.drawingOptionsToolsMenuVisibility",
         transform: (src) => {
           console.log("Transform drawingOptionsToolsMenuVisibility from JSON:", src);
           const typedSrc = src as { mainSidebarItems?: { drawingOptionsToolsMenuVisibility?: Record<string, boolean> } };
-          return typedSrc.mainSidebarItems?.drawingOptionsToolsMenuVisibility || {
-            "sc-floating-menu-feature-report": false,
-            "sc-floating-menu-buffer": false,
-            "sc-floating-menu-measure": false,
-            "sc-floating-menu-symbolizer": false,
-            "sc-floating-menu-zoomto": false,
-            "sc-floating-menu-delete": false,
-            "sc-floating-menu-geometry": false,
-            "sc-floating-menu-export": false,
-            "sc-floating-menu-export-to-kml": false,
-            "sc-floating-menu-export-to-esrijson": false,
-            "sc-floating-menu-export-to-geojson": false,
-            "sc-floating-menu-report-problem": false,
-            "sc-floating-menu-identify": false
-          };
+          return (
+            typedSrc.mainSidebarItems?.drawingOptionsToolsMenuVisibility || {
+              "sc-floating-menu-feature-report": false,
+              "sc-floating-menu-buffer": false,
+              "sc-floating-menu-measure": false,
+              "sc-floating-menu-symbolizer": false,
+              "sc-floating-menu-zoomto": false,
+              "sc-floating-menu-delete": false,
+              "sc-floating-menu-geometry": false,
+              "sc-floating-menu-export": false,
+              "sc-floating-menu-export-to-kml": false,
+              "sc-floating-menu-export-to-esrijson": false,
+              "sc-floating-menu-export-to-geojson": false,
+              "sc-floating-menu-report-problem": false,
+              "sc-floating-menu-identify": false,
+            }
+          );
         },
         reverse: (value: unknown) => {
           console.log("Reverse drawingOptionsToolsMenuVisibility to JSON:", value);
           return value;
-        }
+        },
       },
     },
     // Add a reverse function for the entire MyMaps section
     reverse: (value: unknown) => {
       console.log("Reverse mapping MyMaps section:", value);
-      
+
       const typedValue = value as {
         hideMyMaps?: boolean;
         mailingLabelUsePartnerData?: boolean;
         drawingOptionsToolsMenuVisibility?: Record<string, boolean>;
       };
-      
+
       // Create a new object with the correct structure
       const result: any = {};
-      
+
       // Add mainSidebarItems structure
       result.mainSidebarItems = {};
-      
+
       // Handle hideMyMaps
       if (typedValue.hideMyMaps !== undefined) {
         result.mainSidebarItems.hideMyMaps = typedValue.hideMyMaps;
       }
-      
+
       // Handle drawingOptionsToolsMenuVisibility
       if (typedValue.drawingOptionsToolsMenuVisibility) {
         result.mainSidebarItems.drawingOptionsToolsMenuVisibility = { ...typedValue.drawingOptionsToolsMenuVisibility };
       }
-      
+
       // Handle mailingLabelUsePartnerData (outside of mainSidebarItems)
       if (typedValue.mailingLabelUsePartnerData !== undefined) {
         result.mailingLabelUsePartnerData = typedValue.mailingLabelUsePartnerData;
       }
-      
+
       console.log("Final JSON structure for MyMaps:", result);
       return result;
-    }
+    },
   },
   Themes: {
     children: {
@@ -233,6 +239,7 @@ const translationTable: { [section: string]: Mapping } = {
   Basemaps: {
     children: {
       imageryServices: { sourceKey: "baseMapServices.imageryServices", default: [] },
+      topoServices: { sourceKey: "baseMapServices.topoServices", default: [] },
     },
   },
 };
@@ -421,7 +428,7 @@ function removeEmptyValues(obj: any): any {
  */
 function mapObjectToSource(obj: any, mapping: Mapping, parentKey?: string): any {
   console.log(`mapObjectToSource called with obj:`, obj, `mapping:`, mapping, `parentKey:`, parentKey);
-  
+
   if (mapping.reverse) {
     const result = mapping.reverse(obj);
     console.log(`Applied reverse function for ${parentKey}, result:`, result);
@@ -464,7 +471,7 @@ function mapObjectToSource(obj: any, mapping: Mapping, parentKey?: string): any 
  */
 export function SettingsToJSON(settings: any): any {
   console.log("SettingsToJSON called with:", settings);
-  
+
   let output: any = {};
   output.mainSidebarItems = {};
 

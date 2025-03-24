@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.tbl_map_settings
     allowed_roles text COLLATE pg_catalog."default",
     editor_roles text COLLATE pg_catalog."default",
     is_archived boolean NOT NULL DEFAULT false,
+    description text COLLATE pg_catalog."default",
     CONSTRAINT tbl_map_settings_uuid_pk PRIMARY KEY (id),
     CONSTRAINT tbl_map_settings_map_name_unique UNIQUE (map_name)
 )

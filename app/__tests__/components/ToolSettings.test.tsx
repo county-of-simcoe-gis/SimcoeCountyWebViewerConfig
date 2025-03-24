@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ToolSettings from "@/components/ToolSettings";
 import { SettingsType } from "@/interfaces/SettingsType";
+import { MapConfigType } from "@/interfaces/MapConfig";
 
 // Mock the stores
 const mockUpdateSettings = jest.fn();
@@ -39,10 +40,17 @@ jest.mock("@/stores/settingsStore", () => {
     } as unknown as SettingsType);
 
   let mockSettings = createMockSettings();
+  // Add mock mapConfig with is_secured default to false
+  let mockMapConfig = {
+    id: "123",
+    map_name: "Test Map",
+    is_secured: false,
+  } as unknown as MapConfigType;
 
   return {
     useSettingsStore: () => ({
       settings: mockSettings,
+      mapConfig: mockMapConfig,
       handleChange: (newSettings: SettingsType) => {
         // Extract the specific value we're looking for in the test
         if (newSettings.Tools?.default_tool === "Tool1") {
@@ -95,11 +103,14 @@ jest.mock("@/stores/settingsStore", () => {
     __resetMockSettings: () => {
       mockSettings = createMockSettings();
     },
+    __setMapSecured: (isSecured: boolean) => {
+      mockMapConfig = { ...mockMapConfig, is_secured: isSecured };
+    },
   };
 });
 
 // Now we can import from the mock
-const { __resetMockSettings } = jest.requireMock("@/stores/settingsStore");
+const { __resetMockSettings, __setMapSecured } = jest.requireMock("@/stores/settingsStore");
 
 // Mock fetch for tools
 global.fetch = jest.fn(() =>
@@ -131,6 +142,8 @@ describe("ToolSettings Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     __resetMockSettings();
+    // Reset map to non-secured by default
+    __setMapSecured(false);
   });
 
   it("renders with initial values", async () => {
@@ -140,9 +153,10 @@ describe("ToolSettings Component", () => {
     expect(screen.getByLabelText(/Title/i)).toBeInTheDocument();
     expect(screen.getByText(/Default Tool/i)).toBeInTheDocument();
 
-    // Wait for tools to load
+    // Wait for tools to load - only non-secure tools should be shown
     await waitFor(() => {
-      expect(screen.getByText("Tool1")).toBeInTheDocument();
+      expect(screen.queryByText("Tool1")).not.toBeInTheDocument(); // Secure tool should NOT be visible
+      expect(screen.getByText("print")).toBeInTheDocument(); // Non-secure tool should be visible
     });
   });
 
@@ -151,6 +165,29 @@ describe("ToolSettings Component", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith("/api/sidebarComponents?component_type=TOOL");
+    });
+  });
+
+  it("shows secure tools when map is secured", async () => {
+    // Set map to secured
+    __setMapSecured(true);
+
+    render(<ToolSettings />);
+
+    // Both secure and non-secure tools should be visible
+    await waitFor(() => {
+      expect(screen.getByText("Tool1")).toBeInTheDocument(); // Secure tool should be visible
+      expect(screen.getByText("print")).toBeInTheDocument(); // Non-secure tool should be visible
+    });
+  });
+
+  it("hides secure tools when map is not secured", async () => {
+    render(<ToolSettings />);
+
+    // Only non-secure tools should be visible
+    await waitFor(() => {
+      expect(screen.queryByText("Tool1")).not.toBeInTheDocument(); // Secure tool should NOT be visible
+      expect(screen.getByText("print")).toBeInTheDocument(); // Non-secure tool should be visible
     });
   });
 
@@ -189,10 +226,14 @@ describe("ToolSettings Component", () => {
   });
 
   it("changes default tool", async () => {
+    // Set map to secured so we can see Tool1
+    __setMapSecured(true);
+
     render(<ToolSettings />);
 
     await waitFor(() => {
       expect(screen.getByRole("combobox")).toBeInTheDocument();
+      expect(screen.getByText("Tool1")).toBeInTheDocument();
     });
 
     const select = screen.getByRole("combobox");
@@ -210,12 +251,20 @@ describe("ToolSettings Component", () => {
   });
 
   it("toggles tool exclusion", async () => {
+    // Set map to secured so we can see Tool1
+    __setMapSecured(true);
+
     render(<ToolSettings />);
 
     await waitFor(() => {
-      const excludeCheckbox = screen.getAllByLabelText(/Exclude/i)[0];
-      fireEvent.click(excludeCheckbox);
+      expect(screen.getByText("Tool1")).toBeInTheDocument();
     });
+
+    // Use a simpler approach to find the checkbox - get all checkboxes and click the first one
+    // (since we're in a secured map, Tool1 will be the first tool)
+    const checkboxes = screen.getAllByRole("checkbox");
+    // Skip the first checkbox (which is "Hide Tools")
+    fireEvent.click(checkboxes[1]);
 
     await waitFor(() => {
       expect(mockUpdateSettings).toHaveBeenCalledWith(
@@ -235,10 +284,14 @@ describe("ToolSettings Component", () => {
   });
 
   it("shows description modal when clicking description", async () => {
+    // Set map to secured so we can see Tool1
+    __setMapSecured(true);
+
     render(<ToolSettings />);
 
     // Click the description
     await waitFor(() => {
+      expect(screen.getByText("Tool1")).toBeInTheDocument();
       const descriptionInput = screen.getByDisplayValue("Tool 1 description");
       fireEvent.click(descriptionInput);
     });

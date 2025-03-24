@@ -38,6 +38,6 @@ export interface BasemapSourceType {
   streetService?: SpecialService;
   bathymetryService?: SpecialService;
   worldImageryService?: string;
-  topoServices: TopoService[];
-  imageryServices: BasemapImageryService[];
+  topoServices?: TopoService[];
+  imageryServices?: BasemapImageryService[];
 }

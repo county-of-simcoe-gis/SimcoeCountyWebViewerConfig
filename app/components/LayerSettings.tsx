@@ -7,6 +7,7 @@ import ReorderableList from "./ReorderableList";
 import { FaEdit, FaTrashAlt, FaBars, FaLock } from "react-icons/fa";
 import RevertButton from "./RevertButton";
 import PreviewLayers from "./previewLayers/PreviewLayers";
+import Tooltip from "./Tooltip";
 
 const LayerSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
@@ -157,20 +158,29 @@ const LayerSettings: React.FC = () => {
       <CollapsiblePanel title="Display Options" defaultOpen={true}>
         <div className="space-y-4">
           <div className="form-control">
-            <label className="label">
-              <span className="label-text">
+            <label className="label cursor-pointer justify-start gap-2">
+              <span className="label-text flex items-center gap-2">
                 Hide Layers
                 <RevertButton field="Layers.hideLayers" />
               </span>
+              <Tooltip text="When enabled, the Layers tab will be hidden from the left sidebar" />
+              <input
+                type="checkbox"
+                name="hideLayers"
+                className="toggle toggle-primary ml-auto"
+                checked={settings?.Layers?.hideLayers ?? false}
+                onChange={handleLayerSettingsChange}
+                aria-label="Hide layers toggle"
+              />
             </label>
-            <input type="checkbox" name="hideLayers" checked={settings?.Layers?.hideLayers ?? false} onChange={handleLayerSettingsChange} className="checkbox" aria-label="Hide layers toggle" />
           </div>
 
           <div className="form-control">
             <label className="label">
-              <span className="label-text">
+              <span className="label-text flex items-center gap-2">
                 Table of Contents Type
                 <RevertButton field="Layers.tocType" />
+                <Tooltip text="Choose between Folder (hierarchical) or List (flat) view for layer organization" />
               </span>
             </label>
             <select name="tocType" value={settings?.Layers?.tocType} onChange={handleTocTypeChange} className="select select-bordered w-full" aria-label="Table of contents type selector">
@@ -189,6 +199,7 @@ const LayerSettings: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="label-text">Sources</span>
                 <RevertButton field="Layers.sources" />
+                <Tooltip text="Configure the layer sources that will be available in your map" />
               </div>
               <div className="flex gap-2">
                 <button className={`btn ${showPreview ? "btn-secondary" : "btn-outline"} btn-sm`} onClick={() => setShowPreview(!showPreview)}>

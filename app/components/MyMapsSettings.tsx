@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { MyMapSettingsType } from "../interfaces/MyMapSettingsType";
 import RevertButton from "./RevertButton";
 import { useSettingsStore } from "@/stores/settingsStore";
+import Tooltip from "./Tooltip";
 
 interface MyMapsSettingsProps {
   settings: MyMapSettingsType;
@@ -117,33 +118,41 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
   return (
     <div className="bg-white p-6 rounded-lg shadow-sm">
       <form>
-        <div className="mb-2">
-          <label className="flex items-center cursor-pointer">
-            <input type="checkbox" name="hideMyMaps" checked={settingsWithDefaults.hideMyMaps} onChange={handleCheckboxChange} className="checkbox checkbox-sm mr-2" />
-            <span className="label-text">
-              Hide My Maps
-              <RevertButton field="MyMaps.hideMyMaps" />
-            </span>
-          </label>
+        <div className="flex flex-col">
+          <div className="form-control mb-4">
+            <label className="label cursor-pointer justify-start gap-2" htmlFor="hideMyMaps">
+              <span className="label-text flex items-center gap-2">
+                Hide My Maps
+                <RevertButton field="MyMaps.hideMyMaps" />
+              </span>
+              <Tooltip text="This will hide the My Maps tab in the Sidebar" />
+              <input id="hideMyMaps" name="hideMyMaps" className="toggle toggle-primary ml-auto" type="checkbox" checked={settingsWithDefaults.hideMyMaps || false} onChange={handleCheckboxChange} />
+            </label>
+          </div>
         </div>
 
-        <div className="mb-2">
-          <label className="flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              name="mailingLabelUsePartnerData"
-              checked={settingsWithDefaults.mailingLabelUsePartnerData ?? true}
-              onChange={handleCheckboxChange}
-              className="checkbox checkbox-sm mr-2"
-            />
-            <span className="label-text">
+        <div className="form-control mb-4">
+          <label className="label cursor-pointer justify-start gap-2" htmlFor="mailingLabelUsePartnerData">
+            <span className="label-text flex items-center gap-2">
               Use Partner Data for Mailing Labels
               <RevertButton field="MyMaps.mailingLabelUsePartnerData" />
             </span>
+            <Tooltip text="When enabled, will use partner data sources for mailing label generation" />
+            <input
+              id="mailingLabelUsePartnerData"
+              name="mailingLabelUsePartnerData"
+              className="toggle toggle-primary ml-auto"
+              type="checkbox"
+              checked={settingsWithDefaults.mailingLabelUsePartnerData ?? true}
+              onChange={handleCheckboxChange}
+            />
           </label>
         </div>
 
-        <h3 className="font-bold mt-4 mb-2">Drawing Options Visibility</h3>
+        <h3 className="font-bold mt-4 mb-2 flex items-center gap-2">
+          Drawing Options Visibility
+          <Tooltip text="Controls which drawing tools are visible when drawing shapes on the map" />
+        </h3>
 
         {Object.keys(settingsWithDefaults.drawingOptionsToolsMenuVisibility).map((key) => (
           <div className="mb-2" key={key}>
@@ -155,7 +164,7 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
                 onChange={handleCheckboxChange}
                 className="checkbox checkbox-sm mr-2"
               />
-              <span className="label-text">
+              <span className="label-text flex items-center gap-2">
                 {formatLabel(key)}
                 <RevertButton field={`MyMaps.drawingOptionsToolsMenuVisibility.${key}`} />
               </span>

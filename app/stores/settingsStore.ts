@@ -316,11 +316,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
         Object.keys(obj1).forEach((key) => {
           const fieldPath = prefix ? `${prefix}.${key}` : key;
-          
+
           // Get values for comparison
           const value1 = obj1[key];
           const value2 = obj2?.[key];
-          
+
           if (typeof value1 === "object" && value1 !== null) {
             // Special case for drawingOptionsToolsMenuVisibility - only mark the specific option as changed, not parent fields
             if (tab === "MyMaps" && fieldPath === "drawingOptionsToolsMenuVisibility") {
@@ -329,7 +329,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
               checkForChanges(value1 as Record<string, unknown>, (value2 || {}) as Record<string, unknown>, fieldPath);
               return;
             }
-            
+
             // Compare objects as JSON strings to detect changes
             const currentValue = JSON.stringify(value1);
             const originalValue = JSON.stringify(value2 ?? null);
@@ -337,7 +337,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
             if (currentValue !== originalValue) {
               console.log(`Adding changed field: ${tab}.${fieldPath}`, {
                 current: currentValue,
-                original: originalValue
+                original: originalValue,
               });
               updatedChangedFields.add(`${tab}.${fieldPath}`);
               tabHasChanges = true;
@@ -351,14 +351,14 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           } else {
             // For MyMaps tab, if the original value is undefined, compare against the default value instead
             let effectiveOriginalValue = value2;
-            
+
             if (tab === "MyMaps" && value2 === undefined) {
               // Use default values for comparison if original is undefined
               if (key === "hideMyMaps" || key === "mailingLabelUsePartnerData") {
                 effectiveOriginalValue = false;
               }
             }
-            
+
             const currentValue = JSON.stringify(value1);
             const originalValue = JSON.stringify(effectiveOriginalValue);
 
@@ -366,7 +366,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
               console.log(`Adding primitive changed field: ${tab}.${fieldPath}`, {
                 current: currentValue,
                 original: originalValue,
-                effectiveOriginal: effectiveOriginalValue
+                effectiveOriginal: effectiveOriginalValue,
               });
               updatedChangedFields.add(`${tab}.${fieldPath}`);
               tabHasChanges = true;
@@ -473,7 +473,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     const { changedFields } = get();
     console.log(`Checking if field is changed: ${fieldPath}`, {
       isChanged: changedFields.has(fieldPath),
-      changedFields: Array.from(changedFields)
+      changedFields: Array.from(changedFields),
     });
     return changedFields.has(fieldPath);
   },

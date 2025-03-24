@@ -8,6 +8,7 @@ interface MapConfig {
   allowed_roles: string; // text
   editor_roles: string; // text
   is_archived: boolean; // boolean, default false
+  description: string; // text
 }
 
 export type MapConfigType = MapConfig;

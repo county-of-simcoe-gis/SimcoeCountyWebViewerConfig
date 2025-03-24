@@ -1,20 +1,22 @@
 import { FaExternalLinkAlt } from "react-icons/fa";
 import React from "react";
 import RevertButton from "./RevertButton";
-
+import Tooltip from "./Tooltip";
 interface URLInputProps {
   label: string;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   error?: string;
   field?: string;
+  tooltip?: string;
 }
 
-const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, field }) => (
+const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, field, tooltip }) => (
   <div className="form-control">
     <label className="label">
       <div className="flex items-center gap-2">
         <span className="label-text">{label}</span>
+        {tooltip && <Tooltip text={tooltip} />}
         {field && <RevertButton field={field} />}
       </div>
     </label>

@@ -2,8 +2,11 @@
 // "esri/identity/OAuthInfo",
 // "esri/identity/IdentityManager",
 // "esri/portal/PortalQueryParams";
-import OAuthInfo from "@arcgis/core/identity/OAuthInfo";
-import IdentityManager from "@arcgis/core/identity/IdentityManager";
+
+// Remove static imports and use dynamic imports
+// import OAuthInfo from "@arcgis/core/identity/OAuthInfo";
+// import IdentityManager from "@arcgis/core/identity/IdentityManager";
+
 // Default configuration
 const defaultConfig = {
   securedArcGIS: {
@@ -15,29 +18,80 @@ const defaultConfig = {
 };
 
 let credential = undefined;
-
 let oauthInfo = undefined;
-const initialize = (appId, portalUrl) => {
+let IdentityManager = undefined;
+
+// Helper to load ESRI modules using dynamic import
+const loadEsriModules = async () => {
+  if (typeof window === "undefined") {
+    console.log("Running on server - skipping ESRI module loading");
+    return { OAuthInfo: null, IdentityManager: null };
+  }
+
+  try {
+    const [OAuthInfoModule, IdentityManagerModule] = await Promise.all([import("@arcgis/core/identity/OAuthInfo"), import("@arcgis/core/identity/IdentityManager")]);
+
+    return {
+      OAuthInfo: OAuthInfoModule.default,
+      IdentityManager: IdentityManagerModule.default,
+    };
+  } catch (error) {
+    console.error("Error loading ESRI modules:", error);
+    return { OAuthInfo: null, IdentityManager: null };
+  }
+};
+
+const initialize = async (appId, portalUrl) => {
+  if (typeof window === "undefined") return;
+
   if (!oauthInfo) {
     console.log("Initializing ESRI auth with appId:", appId, "portalUrl:", portalUrl);
-    oauthInfo = new OAuthInfo({
-      appId,
-      portalUrl,
-      flowType: "implicit",
-      preserveUrlHash: false,
-      popup: false,
-      expiration: 20160, //Set to max allowed (14 days) but this will be limited by the server max value
-    });
-    IdentityManager.registerOAuthInfos([oauthInfo]);
+
+    try {
+      const { OAuthInfo, IdentityManager: IdentityManagerModule } = await loadEsriModules();
+
+      if (!OAuthInfo || !IdentityManagerModule) {
+        console.warn("ESRI modules failed to load");
+        return;
+      }
+
+      // Store IdentityManager for reuse
+      IdentityManager = IdentityManagerModule;
+
+      oauthInfo = new OAuthInfo({
+        appId,
+        portalUrl,
+        flowType: "implicit",
+        preserveUrlHash: false,
+        popup: false,
+        expiration: 20160, //Set to max allowed (14 days) but this will be limited by the server max value
+      });
+
+      IdentityManager.registerOAuthInfos([oauthInfo]);
+    } catch (error) {
+      console.error("Error initializing ESRI auth:", error);
+    }
   }
 };
 
 const checkCurrentStatus = async () => {
+  if (typeof window === "undefined") return null;
+
   try {
     if (!oauthInfo || !oauthInfo.portalUrl) {
       console.warn("oauthInfo not properly initialized");
       return null;
     }
+
+    if (!IdentityManager) {
+      const { IdentityManager: IdentityManagerModule } = await loadEsriModules();
+      if (!IdentityManagerModule) {
+        console.warn("IdentityManager module failed to load");
+        return null;
+      }
+      IdentityManager = IdentityManagerModule;
+    }
+
     return await IdentityManager.checkSignInStatus(`${oauthInfo.portalUrl}/sharing`);
   } catch (err) {
     console.error("Error checking status:", err);
@@ -46,6 +100,8 @@ const checkCurrentStatus = async () => {
 };
 
 const signIn = async () => {
+  if (typeof window === "undefined") return null;
+
   if (!credential) {
     try {
       credential = await checkCurrentStatus();
@@ -71,18 +127,45 @@ const signIn = async () => {
 };
 
 export const signOut = async () => {
-  // make sure the identitymanager has
-  // the credential so it can destroy it
-  await signIn();
-  IdentityManager.destroyCredentials();
+  if (typeof window === "undefined") return;
+
+  try {
+    // make sure the identitymanager has the credential so it can destroy it
+    await signIn();
+
+    if (!IdentityManager) {
+      const { IdentityManager: IdentityManagerModule } = await loadEsriModules();
+      if (!IdentityManagerModule) {
+        console.warn("IdentityManager module failed to load during signOut");
+        return;
+      }
+      IdentityManager = IdentityManagerModule;
+    }
+
+    IdentityManager.destroyCredentials();
+  } catch (error) {
+    console.error("Error during sign out:", error);
+  }
 };
 
 const fetchCredentials = async () => {
+  if (typeof window === "undefined") return null;
+
   try {
     if (!oauthInfo || !oauthInfo.portalUrl) {
       console.warn("oauthInfo not properly initialized for fetchCredentials");
       return null;
     }
+
+    if (!IdentityManager) {
+      const { IdentityManager: IdentityManagerModule } = await loadEsriModules();
+      if (!IdentityManagerModule) {
+        console.warn("IdentityManager module failed to load during fetchCredentials");
+        return null;
+      }
+      IdentityManager = IdentityManagerModule;
+    }
+
     credential = await IdentityManager.getCredential(`${oauthInfo.portalUrl}/sharing`, {
       error: null,
       oAuthPopupConfirmation: false,
@@ -95,13 +178,21 @@ const fetchCredentials = async () => {
   }
 };
 
-export const login = (callback) => {
+export const login = async (callback) => {
+  if (typeof window === "undefined") {
+    if (callback) callback(null);
+    return;
+  }
+
   try {
     // Try to get config from window if available, otherwise use default
     const configSecured = defaultConfig;
 
     // Initialize with config values or fallback to environment variables
-    initialize(configSecured.securedArcGIS.appId || process.env.NEXT_PUBLIC_ESRI_APP_ID, configSecured.securedArcGIS.portalUrl || process.env.NEXT_PUBLIC_ESRI_PORTAL_URL || "https://www.arcgis.com");
+    await initialize(
+      configSecured.securedArcGIS.appId || process.env.NEXT_PUBLIC_ESRI_APP_ID,
+      configSecured.securedArcGIS.portalUrl || process.env.NEXT_PUBLIC_ESRI_PORTAL_URL || "https://www.arcgis.com"
+    );
 
     // Use Promise-based approach
     let creds = new Promise((resolve, reject) => {

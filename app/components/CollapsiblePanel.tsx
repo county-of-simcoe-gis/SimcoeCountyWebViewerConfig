@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { FaChevronDown } from "react-icons/fa";
 
 interface CollapsiblePanelProps {
   title: string;
@@ -30,9 +31,7 @@ const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({ title, defaultOpen,
         onClick={handleToggle}
       >
         <span>{title}</span>
-        <svg className={`${isPanelOpen ? "transform rotate-180" : ""} w-5 h-5 text-gray-500`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-          <path fillRule="evenodd" d="M10 3a1 1 0 01.7.3l6 6a1 1 0 01-1.4 1.4L10 5.42 4.7 10.7A1 1 0 113.3 9.3l6-6A1 1 0 0110 3z" clipRule="evenodd" />
-        </svg>
+        <FaChevronDown className={`${isPanelOpen ? "transform rotate-180" : ""} w-5 h-5 text-gray-500`} />
       </button>
       {isPanelOpen && <div className="px-4 pt-4 pb-2 text-sm text-gray-500">{children}</div>}
     </div>

@@ -9,6 +9,21 @@ import { useModalStore } from "@/stores/modalStore";
 import axiosInstance from "@/lib/axiosInstance";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
 import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
+import { useSession } from "next-auth/react";
+
+// Define the props type outside of the mock
+type RoleSelectorProps = {
+  roles: string;
+  onRolesChange: (roles: string) => void;
+  availableRoles: string[];
+  isLoading: boolean;
+  isAdmin: boolean;
+  isEditing: boolean;
+  badgeColor: "primary" | "secondary";
+  label: string;
+  tooltip: string;
+  setIsEditing?: () => void;
+};
 
 const initialConfig = {
   id: "1",
@@ -20,6 +35,7 @@ const initialConfig = {
   changed_by: "tester",
   is_default: false,
   is_archived: false,
+  description: "This is a test map",
 };
 
 let customStore: SettingsStore;
@@ -28,6 +44,53 @@ jest.mock("@/components/DebugView", () => {
   const DebugView = () => <div data-testid="debug-view">Debug View</div>;
   DebugView.displayName = "DebugView";
   return DebugView;
+});
+
+// Mock the RoleSelector component
+jest.mock("@/components/RoleSelector", () => {
+  return function MockRoleSelector(props: RoleSelectorProps) {
+    const { roles, onRolesChange, isEditing, label, setIsEditing } = props;
+    return (
+      <div data-testid={`role-selector-${label.replace(/\s+/g, "-").toLowerCase()}`}>
+        <div data-testid={`role-selector-value-${label.replace(/\s+/g, "-").toLowerCase()}`}>{roles}</div>
+        <button
+          data-testid={`add-role-${label.replace(/\s+/g, "-").toLowerCase()}`}
+          onClick={() => {
+            if (setIsEditing) setIsEditing();
+            onRolesChange(roles ? `${roles},new-role` : "new-role");
+          }}
+        >
+          Add Test Role
+        </button>
+        {isEditing && (
+          <button
+            data-testid={`remove-role-${label.replace(/\s+/g, "-").toLowerCase()}`}
+            onClick={() => {
+              const roleList = roles.split(",");
+              if (roleList.length > 0) {
+                const newRoles = roleList.slice(0, -1).join(",");
+                onRolesChange(newRoles);
+              }
+            }}
+          >
+            Remove Role
+          </button>
+        )}
+      </div>
+    );
+  };
+});
+
+// Mock the CollapsiblePanel component to be open by default in tests
+jest.mock("@/components/CollapsiblePanel", () => {
+  return function MockCollapsiblePanel({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+      <div data-testid="collapsible-panel">
+        <button data-testid="panel-toggle">{title}</button>
+        <div data-testid="panel-content">{children}</div>
+      </div>
+    );
+  };
 });
 
 jest.mock("@/stores/settingsStore", () => ({
@@ -44,6 +107,18 @@ jest.mock("next/navigation", () => ({
 // Add mock for axios instance
 jest.mock("@/lib/axiosInstance", () => ({
   put: jest.fn(),
+  get: jest.fn(),
+}));
+
+// Mock the next-auth session
+jest.mock("next-auth/react", () => ({
+  useSession: jest.fn().mockReturnValue({
+    data: {
+      user: {
+        roles: ["admin"],
+      },
+    },
+  }),
 }));
 
 // Update the modal store mock with more complete implementation
@@ -87,6 +162,14 @@ jest.mock("@/schemas/searchSettingsSchema", () => ({
 describe("MapConfig Component", () => {
   beforeEach(() => {
     window.open = jest.fn();
+
+    // Mock axios get for roles endpoint
+    (axiosInstance.get as jest.Mock).mockResolvedValue({
+      status: 200,
+      data: {
+        locations: ["admin", "editor", "viewer"],
+      },
+    });
 
     customStore = {
       mapConfig: initialConfig, // valid mapConfig ensures the component isn't in loading state
@@ -166,8 +249,8 @@ describe("MapConfig Component", () => {
     const input = screen.getByPlaceholderText("Enter name") as HTMLInputElement;
     expect(input.value).toBe("test-map");
 
-    // The FaLock icon renders with a title attribute "This map is secured"
-    expect(screen.getByTitle("This map is secured")).toBeInTheDocument();
+    // The FaLock icon renders with a title attribute
+    expect(screen.getByTitle("This map requires user authentication")).toBeInTheDocument();
   });
 
   it("updates map name and triggers validation with error for invalid name", async () => {
@@ -365,54 +448,47 @@ describe("MapConfig Component", () => {
   });
 
   describe("Map Name Renaming", () => {
-    it("starts in read-only mode with rename button visible", () => {
+    it("starts in read-only mode with edit button visible", () => {
       render(<MapConfig mapConfig={initialConfig} />);
       const input = screen.getByPlaceholderText("Enter name") as HTMLInputElement;
-      const renameButton = screen.getByTitle("Rename map");
+      const editButton = screen.getByTitle("Edit map settings");
 
       expect(input.readOnly).toBe(true);
-      expect(renameButton).toBeInTheDocument();
+      expect(editButton).toBeInTheDocument();
     });
 
-    it("enters edit mode when rename button is clicked", () => {
+    it("enters edit mode when edit button is clicked", () => {
       render(<MapConfig mapConfig={initialConfig} />);
-      const renameButton = screen.getByTitle("Rename map");
+      const editButton = screen.getByTitle("Edit map settings");
 
-      fireEvent.click(renameButton);
+      fireEvent.click(editButton);
 
       const input = screen.getByPlaceholderText("Enter name") as HTMLInputElement;
       expect(input.readOnly).toBe(false);
-      expect(screen.getByTitle("Save map name")).toBeInTheDocument();
-      expect(screen.getByTitle("Cancel rename")).toBeInTheDocument();
+      expect(screen.getByTitle("Save changes")).toBeInTheDocument();
+      expect(screen.getByTitle("Cancel changes")).toBeInTheDocument();
     });
 
-    it("shows warning modal when save is clicked", async () => {
-      const mockSetChildren = jest.fn();
-      const mockSetIsOpen = jest.fn();
-      (useModalStore as unknown as jest.Mock).mockImplementation(() => ({
-        setChildren: mockSetChildren,
-        setIsOpen: mockSetIsOpen,
-      }));
-
+    it("shows warning modal when save is clicked with changed map name", async () => {
       render(<MapConfig mapConfig={initialConfig} />);
 
-      // Enter rename mode
-      fireEvent.click(screen.getByTitle("Rename map"));
+      // Enter edit mode
+      fireEvent.click(screen.getByTitle("Edit map settings"));
 
       // Change the name
       const input = screen.getByPlaceholderText("Enter name");
       fireEvent.change(input, { target: { value: "new-map-name" } });
 
       // Click save
-      fireEvent.click(screen.getByTitle("Save map name"));
+      fireEvent.click(screen.getByTitle("Save changes"));
 
       await waitFor(() => {
-        expect(mockSetChildren).toHaveBeenCalled();
-        expect(mockSetIsOpen).toHaveBeenCalledWith(true);
+        expect(mockModalStore.setChildren).toHaveBeenCalled();
+        expect(mockModalStore.setIsOpen).toHaveBeenCalledWith(true);
       });
 
       // Get the modal content
-      const modalContentCall = mockSetChildren.mock.calls[0][0];
+      const modalContentCall = mockModalStore.setChildren.mock.calls[0][0];
 
       // Find the paragraph element containing the map names and URL
       const paragraphContent = modalContentCall.props.children.find((child: React.ReactElement) => child.type === "p");
@@ -444,21 +520,28 @@ describe("MapConfig Component", () => {
       );
     });
 
-    it("reverts name when cancel is clicked", () => {
+    it("reverts all values when cancel is clicked", async () => {
       render(<MapConfig mapConfig={initialConfig} />);
 
-      // Enter rename mode
-      fireEvent.click(screen.getByTitle("Rename map"));
+      // Enter edit mode
+      fireEvent.click(screen.getByTitle("Edit map settings"));
 
       // Change the name
       const input = screen.getByPlaceholderText("Enter name");
       fireEvent.change(input, { target: { value: "new-map-name" } });
 
-      // Click cancel
-      fireEvent.click(screen.getByTitle("Cancel rename"));
+      // Change security toggle
+      const toggle = screen.getByRole("checkbox");
+      fireEvent.click(toggle);
 
-      // Verify name reverted
-      expect((screen.getByPlaceholderText("Enter name") as HTMLInputElement).value).toBe("test-map");
+      // Click cancel
+      fireEvent.click(screen.getByTitle("Cancel changes"));
+
+      // Verify name and toggle reverted
+      await waitFor(() => {
+        expect((screen.getByPlaceholderText("Enter name") as HTMLInputElement).value).toBe("test-map");
+        expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false); // Original is secured, so checked=false
+      });
     });
 
     it("updates map name when save is confirmed", async () => {
@@ -476,15 +559,15 @@ describe("MapConfig Component", () => {
 
       render(<MapConfig mapConfig={initialConfig} />);
 
-      // Enter rename mode
-      fireEvent.click(screen.getByTitle("Rename map"));
+      // Enter edit mode
+      fireEvent.click(screen.getByTitle("Edit map settings"));
 
       // Change the name
       const input = screen.getByPlaceholderText("Enter name");
       fireEvent.change(input, { target: { value: "new-map-name" } });
 
       // Click initial save to show modal
-      fireEvent.click(screen.getByTitle("Save map name"));
+      fireEvent.click(screen.getByTitle("Save changes"));
 
       // Find and click the Save Changes button in the modal content
       const modalContent = savedModalContent as React.ReactElement;
@@ -497,7 +580,15 @@ describe("MapConfig Component", () => {
       });
 
       await waitFor(() => {
-        expect(axiosInstance.put).toHaveBeenCalledWith("/map/1", expect.objectContaining({ map_name: "new-map-name" }));
+        expect(axiosInstance.put).toHaveBeenCalledWith(
+          "/map/1",
+          expect.objectContaining({
+            map_name: "new-map-name",
+            is_secured: true,
+            allowed_roles: "admin",
+            editor_roles: "editor",
+          })
+        );
       });
     });
 
@@ -517,10 +608,10 @@ describe("MapConfig Component", () => {
 
       render(<MapConfig mapConfig={initialConfig} />);
 
-      // Enter rename mode and trigger initial save
-      fireEvent.click(screen.getByTitle("Rename map"));
+      // Enter edit mode and trigger initial save
+      fireEvent.click(screen.getByTitle("Edit map settings"));
       fireEvent.change(screen.getByPlaceholderText("Enter name"), { target: { value: "new-map-name" } });
-      fireEvent.click(screen.getByTitle("Save map name"));
+      fireEvent.click(screen.getByTitle("Save changes"));
 
       // Find and click the Save Changes button in the modal content
       const modalContent = savedModalContent as React.ReactElement;
@@ -537,6 +628,137 @@ describe("MapConfig Component", () => {
       });
 
       consoleErrorSpy.mockRestore();
+    });
+  });
+
+  describe("Role Management", () => {
+    it("renders RoleSelector components with correct initial values", async () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      await waitFor(() => {
+        // Check that RoleSelector components exists in the panel content
+        expect(screen.getByTestId("role-selector-allowed-roles")).toBeInTheDocument();
+        expect(screen.getByTestId("role-selector-editor-roles")).toBeInTheDocument();
+
+        // Check initial values
+        expect(screen.getByTestId("role-selector-value-allowed-roles").textContent).toBe("admin");
+        expect(screen.getByTestId("role-selector-value-editor-roles").textContent).toBe("editor");
+      });
+    });
+
+    it("hides RoleSelector components when user is not an admin", async () => {
+      // Mock session without admin role
+      (useSession as jest.Mock).mockReturnValue({
+        data: {
+          user: {
+            roles: ["viewer"],
+          },
+        },
+      });
+
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      await waitFor(() => {
+        // Verify that the role selectors are not in the document
+        expect(screen.queryByTestId("role-selector-allowed-roles")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("role-selector-editor-roles")).not.toBeInTheDocument();
+      });
+    });
+
+    it("shows RoleSelector components when user is an admin", async () => {
+      // Mock session with admin role (default in beforeEach)
+      (useSession as jest.Mock).mockReturnValue({
+        data: {
+          user: {
+            roles: ["admin"],
+          },
+        },
+      });
+
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      await waitFor(() => {
+        // Verify that the role selectors are in the document
+        expect(screen.getByTestId("role-selector-allowed-roles")).toBeInTheDocument();
+        expect(screen.getByTestId("role-selector-editor-roles")).toBeInTheDocument();
+      });
+    });
+
+    it("updates allowed roles when a role is added", async () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Click edit button to enter edit mode
+      fireEvent.click(screen.getByTitle("Edit map settings"));
+
+      // Add a role using our mock button
+      fireEvent.click(screen.getByTestId("add-role-allowed-roles"));
+
+      await waitFor(() => {
+        // Check if the store was updated with new roles
+        expect(customStore.setMapConfig).toHaveBeenCalledWith(
+          expect.objectContaining({
+            allowed_roles: "admin,new-role",
+          })
+        );
+      });
+    });
+
+    it("updates editor roles when a role is added", async () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Click edit button to enter edit mode
+      fireEvent.click(screen.getByTitle("Edit map settings"));
+
+      // Add a role using our mock button
+      fireEvent.click(screen.getByTestId("add-role-editor-roles"));
+
+      await waitFor(() => {
+        // Check if the store was updated with new roles
+        expect(customStore.setMapConfig).toHaveBeenCalledWith(
+          expect.objectContaining({
+            editor_roles: "editor,new-role",
+          })
+        );
+      });
+    });
+
+    it("updates allowed roles when a role is removed", async () => {
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Click edit button to enter edit mode
+      fireEvent.click(screen.getByTitle("Edit map settings"));
+
+      // Remove a role using our mock button
+      fireEvent.click(screen.getByTestId("remove-role-allowed-roles"));
+
+      await waitFor(() => {
+        // Check if the store was updated with empty roles
+        expect(customStore.setMapConfig).toHaveBeenCalledWith(
+          expect.objectContaining({
+            allowed_roles: "",
+          })
+        );
+      });
+    });
+
+    it("updates admin status based on session data", async () => {
+      // Mock session without admin role
+      (useSession as jest.Mock).mockReturnValue({
+        data: {
+          user: {
+            roles: ["viewer"],
+          },
+        },
+      });
+
+      render(<MapConfig mapConfig={initialConfig} />);
+
+      // Wait for admin status to be set
+      await waitFor(() => {
+        // Our test can't directly check the isAdmin state,
+        // but we can verify it was set based on session data
+        expect(useSession).toHaveBeenCalled();
+      });
     });
   });
 });

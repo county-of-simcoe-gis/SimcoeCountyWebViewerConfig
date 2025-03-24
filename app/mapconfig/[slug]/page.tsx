@@ -1,22 +1,22 @@
 "use client";
-import { FaCog, FaDatabase, FaSearch, FaWrench, FaLayerGroup, FaPalette, FaFileAlt, FaMap, FaLock, FaFileCode, FaHistory } from "react-icons/fa";
-import MapConfig from "@/components/MapConfig";
-import VersionHistory from "@/components/VersionHistory";
-import { useSettingsStore } from "@/stores/settingsStore";
-import React, { useEffect, useState } from "react";
-import GeneralSettings from "@/components/GeneralSettings";
-import ThemeSettings from "@/components/ThemeSettings";
-import ToolSettings from "@/components/ToolSettings";
 import BaseMapSettings from "@/components/BaseMapSettings";
-import SecuritySettings from "@/components/SecuritySettings";
-import MyMapsSettings from "@/components/MyMapsSettings";
-import SearchSettings from "@/components/SearchSettings";
+import GeneralSettings from "@/components/GeneralSettings";
 import JSONEditor from "@/components/JSONEditor";
 import JSONViewer from "@/components/JSONViewer";
-import { useGlobalStore } from "@/stores/globalStore";
 import LayerSettings from "@/components/LayerSettings";
+import MapConfig from "@/components/MapConfig";
+import MyMapsSettings from "@/components/MyMapsSettings";
 import ReportsSettings from "@/components/ReportsSettings";
+import SearchSettings from "@/components/SearchSettings";
+import ThemeSettings from "@/components/ThemeSettings";
+import ToolSettings from "@/components/ToolSettings";
+import VersionHistory from "@/components/VersionHistory";
+import { useGlobalStore } from "@/stores/globalStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useSession } from "next-auth/react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { FaCog, FaDatabase, FaFileAlt, FaFileCode, FaHistory, FaLayerGroup, FaMap, FaPalette, FaSearch, FaWrench } from "react-icons/fa";
 
 interface Params {
   params: Promise<{ slug: string }>;
@@ -27,6 +27,10 @@ export default function Page({ params }: Params) {
   const isAdmin = (session?.user?.roles as string[])?.includes("admin");
   const [slug, setSlug] = useState<string | null>(null);
   const { fetchMunicipalities } = useGlobalStore();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  // Track if the component is mounted to handle navigation
+  const [isMounted, setIsMounted] = useState(false);
 
   // Prefetch data
   useEffect(() => {
@@ -48,12 +52,36 @@ export default function Page({ params }: Params) {
     handleChange,
     updateSelectedVersion,
     changedTabs,
+    setMapConfig,
   } = useSettingsStore();
-  const [selectedTab, setSelectedTab] = useState<string>("versions");
+
+  // Define valid tab names
+  const validTabs = ["general", "layers", "search", "tools", "mymaps", "themes", "reports", "basemap", "security", "viewJson", "editJson", "versions"];
+
+  // Initialize with URL parameter if available, otherwise default to "general"
+  const [selectedTab, setSelectedTab] = useState<string>("general");
+
+  // Handle URL parameter for tab selection
+  useEffect(() => {
+    if (searchParams) {
+      const tabParam = searchParams.get("tab");
+      if (tabParam && validTabs.includes(tabParam)) {
+        setSelectedTab(tabParam);
+      }
+    }
+  }, [searchParams]);
+
   useEffect(() => {
     if (!defaultTemplate) fetchDefaultTemplate();
     if (searchCategories.length <= 0) fetchSearchCategories();
   }, []);
+
+  // Set mounted state when component mounts
+  useEffect(() => {
+    setIsMounted(true);
+    return () => setIsMounted(false);
+  }, []);
+
   useEffect(() => {
     const fetchSlug = async () => {
       const resolvedParams = await params;
@@ -62,12 +90,17 @@ export default function Page({ params }: Params) {
     fetchSlug();
   }, [params]);
 
+  // Ensure data is refreshed when path changes or when revisiting the page
   useEffect(() => {
-    if (slug) {
+    if (slug && isMounted) {
+      // Clear any existing data to ensure fresh fetch
+      setMapConfig(null);
       fetchMapConfig(slug);
+      fetchVersions();
     }
-  }, [slug, fetchMapConfig]);
+  }, [slug, pathname, isMounted, fetchMapConfig]);
 
+  // Only fetch versions after map config is loaded
   useEffect(() => {
     if (mapConfig?.id) {
       fetchVersions();
@@ -165,15 +198,7 @@ export default function Page({ params }: Params) {
                 </span>
               )}
             </li>
-            <li onClick={() => setSelectedTab("security")} className={getTabStyle("security")}>
-              <FaLock size={24} />
-              <span className="ml-2">Security</span>
-              {changedTabs.has("Security") && (
-                <span className="ml-auto text-warning" title="Changes have been made to this tab">
-                  *
-                </span>
-              )}
-            </li>
+
             {isAdmin && (
               <>
                 <li onClick={() => setSelectedTab("viewJson")} className={getTabStyle("viewJson")}>
@@ -238,7 +263,7 @@ export default function Page({ params }: Params) {
           {selectedTab === "security" && (
             <div className="section">
               <h2 className="text-xl font-semibold">Security Settings</h2>
-              {selectedVersion ? <SecuritySettings /> : <p>Loading...</p>}
+              <p>Security settings have been moved to the main Map Configuration panel.</p>
             </div>
           )}
           {selectedTab === "mymaps" && (

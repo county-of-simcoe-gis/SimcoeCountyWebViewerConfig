@@ -28,8 +28,16 @@ interface ImageryService {
   type: string;
 }
 
+interface TopoService {
+  url: string;
+  name: string;
+  fullExtent: [number, number, number, number];
+  type: string;
+}
+
 interface BaseMapServices {
   imageryServices: ImageryService[];
+  topoServices: TopoService[];
 }
 
 interface SidebarToolComponent {

@@ -20,3 +20,24 @@ export async function AuthorizeUser(groups: string[]) {
     return { roles: [], locations: [] };
   }
 }
+export async function GetAllRoles() {
+  const locations: string[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const roles: string[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const appId = process.env.AZURE_AD_CLIENT_ID;
+  try {
+    const result = await prisma.$queryRaw`
+    SELECT DISTINCT name, azure_ad_app_id FROM public.usp_get_security_roles(${process.env.AZURE_AD_TENANT_ID}, ${appId}) ORDER BY name
+  `;
+    (result as Array<{ name: string; azure_ad_app_id: string }>)?.forEach((record) => {
+      if (record.azure_ad_app_id) {
+        roles.push(record.name);
+      } else {
+        locations.push(record.name);
+      }
+    });
+    return { roles: roles, locations: locations };
+  } catch (error) {
+    console.log(error);
+    return { roles: [], locations: [] };
+  }
+}

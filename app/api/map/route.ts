@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
         is_default: true,
         is_secured: true,
         is_archived: true,
+        description: true,
       },
     });
     return NextResponse.json(result, { status: 200 });
@@ -72,11 +73,12 @@ export async function POST(req: NextRequest) {
         allowed_roles: rolesString,
         editor_roles: rolesString,
         is_archived: data.is_archived || false,
+        description: data.description,
       },
     });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("Error saving map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

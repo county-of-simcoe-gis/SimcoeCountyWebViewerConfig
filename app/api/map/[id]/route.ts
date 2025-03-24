@@ -52,13 +52,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       where: { id },
       data: {
         map_name: data.map_name,
-        changed_by: data.changed_by,
         is_default: data.is_default,
         is_secured: data.is_secured,
         allowed_roles: data.allowed_roles,
         editor_roles: data.editor_roles,
         is_archived: data.is_archived,
+        changed_by: (token.email as string) || data.changed_by,
         changed_date: new Date(),
+        description: data.description,
       },
     });
 

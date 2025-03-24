@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ThemeZoningType } from "@/interfaces/ThemeZoningType";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
+import Tooltip from "./Tooltip";
 
 interface ZoningProps {
   themeName: string;
@@ -124,16 +125,7 @@ const Zoning: React.FC<ZoningProps> = ({ themeName, themeComponent, onClose }) =
           <label className="label" htmlFor="themeColor">
             <span className="label-text flex items-center gap-2">
               Theme Color
-              <div className="tooltip tooltip-right" data-tip="Color used for the theme's UI elements">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
-              </div>
+              <Tooltip text="Color used for the theme's UI elements" className="tooltip-right" />
             </span>
           </label>
           <div className="flex gap-2 items-center">
@@ -166,16 +158,7 @@ const Zoning: React.FC<ZoningProps> = ({ themeName, themeComponent, onClose }) =
           <label className="label" htmlFor="termsUrl">
             <span className="label-text flex items-center gap-2">
               Terms URL
-              <div className="tooltip" data-tip="URL to the terms of use document">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
-              </div>
+              <Tooltip text="URL to the terms of use document" />
             </span>
           </label>
           <input
@@ -200,16 +183,7 @@ const Zoning: React.FC<ZoningProps> = ({ themeName, themeComponent, onClose }) =
           <label className="label" htmlFor="byLawUrl">
             <span className="label-text flex items-center gap-2">
               By-Law URL
-              <div className="tooltip" data-tip="URL to the by-law document">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
-              </div>
+              <Tooltip text="URL to the by-law document" />
             </span>
           </label>
           <input
@@ -234,16 +208,7 @@ const Zoning: React.FC<ZoningProps> = ({ themeName, themeComponent, onClose }) =
           <label className="label" htmlFor="contactUsEmail">
             <span className="label-text flex items-center gap-2">
               Contact Us Email
-              <div className="tooltip" data-tip="Email address for contact inquiries">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
-              </div>
+              <Tooltip text="Email address for contact inquiries" />
             </span>
           </label>
           <input
@@ -268,16 +233,7 @@ const Zoning: React.FC<ZoningProps> = ({ themeName, themeComponent, onClose }) =
           <label className="label">
             <span className="label-text flex items-center gap-2">
               Query Layers
-              <div className="tooltip" data-tip="Layers that can be queried in the theme">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
-              </div>
+              <Tooltip text="Layers that can be queried in the theme" />
             </span>
           </label>
           <div className="bg-base-200 p-2 rounded-lg">

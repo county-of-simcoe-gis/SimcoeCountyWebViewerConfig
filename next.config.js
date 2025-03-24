@@ -4,6 +4,8 @@ const nextConfig = {
   experimental: {
     forceSwcTransforms: true,
   },
+  // Add transpilePackages to ensure ArcGIS modules are handled correctly
+  transpilePackages: ["@arcgis/core"],
 };
 
 module.exports = nextConfig;

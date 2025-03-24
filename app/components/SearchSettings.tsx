@@ -5,6 +5,8 @@ import { useGlobalStore } from "@/stores/globalStore";
 import { useSession } from "next-auth/react";
 import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
 import RevertButton from "./RevertButton";
+import Tooltip from "./Tooltip";
+
 const SearchSettings: React.FC = () => {
   const { settings, searchCategories, handleChange } = useSettingsStore();
   const { municipalities, fetchMunicipalities } = useGlobalStore();
@@ -83,21 +85,29 @@ const SearchSettings: React.FC = () => {
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-      <div className="form-control mb-5 max-w-[200px]">
-        <label className="cursor-pointer label" htmlFor="hideSearch">
-          <span className="label-text">
+      <div className="form-control mb-5">
+        <label className="label cursor-pointer justify-start gap-2" htmlFor="hideSearch">
+          <span className="label-text flex items-center gap-2">
             Hide Search
             <RevertButton field="Search.hideSearch" />
           </span>
-          <input id="hideSearch" className="checkbox" type="checkbox" checked={settings?.Search.hideSearch || false} onChange={(e) => handleLocalChange("hideSearch", e.target.checked)} />
+          <Tooltip text="When enabled, the Search functionality will be hidden from the map" />
+          <input
+            id="hideSearch"
+            className="toggle toggle-primary ml-auto"
+            type="checkbox"
+            checked={settings?.Search.hideSearch || false}
+            onChange={(e) => handleLocalChange("hideSearch", e.target.checked)}
+          />
         </label>
         {validationErrors.hideSearch && <span className="text-error text-sm mt-1">{validationErrors.hideSearch}</span>}
       </div>
       <div className="form-control mb-5">
         <label className="label" htmlFor="municipality-select">
-          <span className="label-text">
+          <span className="label-text flex items-center gap-2">
             Municipality
             <RevertButton field="Search.municipality" />
+            <Tooltip text="Select the municipality for address and property searches" />
           </span>
         </label>
         <select
@@ -118,9 +128,10 @@ const SearchSettings: React.FC = () => {
       </div>
       <div className="form-control mb-5">
         <label className="label" htmlFor="placeholderText">
-          <span className="label-text">
+          <span className="label-text flex items-center gap-2">
             Placeholder Text
             <RevertButton field="Search.placeHolder" />
+            <Tooltip text="The text that appears in the search box when it's empty" />
           </span>
         </label>
         <input id="placeholderText" className="input input-bordered" type="text" value={settings?.Search.placeHolder} onChange={(e) => handleLocalChange("placeHolder", e.target.value)} />
@@ -128,9 +139,10 @@ const SearchSettings: React.FC = () => {
       </div>
       <div className="form-control mb-5 max-w-[200px]">
         <label className="cursor-pointer label" htmlFor="hideTypesFilter">
-          <span className="label-text">
+          <span className="label-text flex items-center gap-2">
             Hide Types Filter
             <RevertButton field="Search.hideTypes" />
+            <Tooltip text="When enabled, the search type dropdown selector will be hidden" />
           </span>
           <input id="hideTypesFilter" className="checkbox" type="checkbox" checked={settings?.Search.hideTypes} onChange={(e) => handleLocalChange("hideTypes", e.target.checked)} />
         </label>
@@ -138,9 +150,10 @@ const SearchSettings: React.FC = () => {
       </div>
       <div className="form-control mb-5">
         <label className="label" htmlFor="defaultSearchType">
-          <span className="label-text">
+          <span className="label-text flex items-center gap-2">
             Default Search Type
             <RevertButton field="Search.defaultSearchType" />
+            <Tooltip text="The search category that will be selected by default when the application loads" />
           </span>
         </label>
         <select

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ThemeCommercialRealEstateType } from "@/interfaces/ThemeCommercialRealEstateType";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
+import { FaInfoCircle } from "react-icons/fa";
 
 interface CommercialRealEstateProps {
   themeName: string;
@@ -176,14 +177,7 @@ const CommercialRealEstate: React.FC<CommercialRealEstateProps> = ({ themeName, 
             <span className="label-text flex items-center gap-2">
               Incentive WFS URL
               <div className="tooltip tooltip-right" data-tip="URL for the WFS service with incentive properties">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
+                <FaInfoCircle className="w-4 h-4 text-blue-500" />
               </div>
             </span>
           </label>
@@ -210,14 +204,7 @@ const CommercialRealEstate: React.FC<CommercialRealEstateProps> = ({ themeName, 
             <span className="label-text flex items-center gap-2">
               Polygon Layer Name
               <div className="tooltip" data-tip="Name of the polygon layer for property listings">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
+                <FaInfoCircle className="w-4 h-4 text-blue-500" />
               </div>
             </span>
           </label>
@@ -239,14 +226,7 @@ const CommercialRealEstate: React.FC<CommercialRealEstateProps> = ({ themeName, 
             <span className="label-text flex items-center gap-2">
               Point Layer Name
               <div className="tooltip" data-tip="Name of the point layer for property listings">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
+                <FaInfoCircle className="w-4 h-4 text-blue-500" />
               </div>
             </span>
           </label>
@@ -268,14 +248,7 @@ const CommercialRealEstate: React.FC<CommercialRealEstateProps> = ({ themeName, 
             <span className="label-text flex items-center gap-2">
               Geoserver URL
               <div className="tooltip" data-tip="Base URL for the Geoserver instance">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
+                <FaInfoCircle className="w-4 h-4 text-blue-500" />
               </div>
             </span>
           </label>
@@ -302,14 +275,7 @@ const CommercialRealEstate: React.FC<CommercialRealEstateProps> = ({ themeName, 
             <span className="label-text flex items-center gap-2">
               Toggle Layers
               <div className="tooltip" data-tip="Layers that can be toggled on/off in the theme">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
-                </svg>
+                <FaInfoCircle className="w-4 h-4 text-blue-500" />
               </div>
             </span>
           </label>

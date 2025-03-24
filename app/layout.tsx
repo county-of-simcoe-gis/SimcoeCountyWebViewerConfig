@@ -29,9 +29,12 @@ export default async function RootLayout({
             <Header />
 
             {session && (
-              <span className="text-green">
+              <span className="text-green text-sm max-w-[250px] text-ellipsis">
                 Welcome, {session?.user?.name}
-                {JSON.stringify(session)}
+                <br />
+                Roles: {session?.user?.roles?.map((role: string) => role).join(", ")}
+                <br />
+                Locations: {session?.user?.locations?.map((location: string) => location).join(", ")}
               </span>
             )}
             {children}

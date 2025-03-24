@@ -9,10 +9,11 @@ import Zoning from "./Zoning";
 import { ThemeZoningType } from "@/interfaces/ThemeZoningType";
 import Avl from "./Avl";
 import RevertButton from "./RevertButton";
+import Tooltip from "./Tooltip";
 // import { ThemeAvlType } from "@/interfaces/ThemeAvlType";
 
 const ThemeSettings: React.FC = () => {
-  const { settings, handleChange } = useSettingsStore();
+  const { settings, handleChange, mapConfig } = useSettingsStore();
   const [availableThemes, setAvailableThemes] = React.useState<
     Array<{
       id: number;
@@ -88,31 +89,32 @@ const ThemeSettings: React.FC = () => {
       const response = await fetch("/api/sidebarComponents?component_type=THEME");
       if (response.ok) {
         const data = await response.json();
-        setAvailableThemes(data);
+        // Filter out secure themes if the mapConfig.is_secured is not true
+        const filteredThemes = data.filter((theme: { is_secure: boolean }) => {
+          return !theme.is_secure || mapConfig?.is_secured === true;
+        });
+        setAvailableThemes(filteredThemes);
       }
     };
     fetchThemes();
-  }, []);
+  }, [mapConfig?.is_secured]);
 
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
-      <div className="mb-4">
-        <label className="flex items-center gap-2">
-          <span className="flex items-center gap-2">
+      <div className="form-control mb-4">
+        <label className="label cursor-pointer justify-start gap-2">
+          <span className="label-text flex items-center gap-2">
             Hide Themes
             <RevertButton field="Themes.hideThemes" />
           </span>
-          <input type="checkbox" checked={settings?.Themes.hideThemes === true} onChange={(e) => handleThemeChange("hideThemes", e.target.checked)} />
-          <div className="tooltip" data-tip="This will hide the Themes tab completely from the left sidebar">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              ></path>
-            </svg>
-          </div>
+          <Tooltip text="This will hide the Themes tab completely from the left sidebar" />
+          <input
+            type="checkbox"
+            name="hideThemes"
+            className="toggle toggle-primary ml-auto"
+            checked={settings?.Themes.hideThemes === true}
+            onChange={(e) => handleThemeChange("hideThemes", e.target.checked)}
+          />
         </label>
       </div>
       <div className="form-control mb-5">
@@ -120,16 +122,7 @@ const ThemeSettings: React.FC = () => {
           <span className="label-text flex items-center gap-2">
             Title
             <RevertButton field="Themes.title" />
-            <div className="tooltip" data-tip="This is the name of TAB for the Themes in the sidebar">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                ></path>
-              </svg>
-            </div>
+            <Tooltip text="This is the name of TAB for the Themes in the sidebar" />
           </span>
           <span className="label-text-alt text-error">*Required</span>
         </label>
@@ -152,16 +145,7 @@ const ThemeSettings: React.FC = () => {
         <label htmlFor="default-theme" className="block mb-1 flex items-center gap-2">
           Default Theme
           <RevertButton field="Themes.default_theme" />
-          <div className="tooltip" data-tip="This theme will load automatically when the page is loaded">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              ></path>
-            </svg>
-          </div>
+          <Tooltip text="This theme will load automatically when the page is loaded" />
         </label>
         <select id="default-theme" className="select select-bordered w-full" value={settings?.Themes.default_theme ?? ""} onChange={(e) => handleThemeChange("default_theme", e.target.value)}>
           <option value="">None</option>
@@ -176,16 +160,7 @@ const ThemeSettings: React.FC = () => {
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           Available Themes
           <RevertButton field="Themes.sidebarThemeComponents" />
-          <div className="tooltip" data-tip="Check off any Themes you don't want included in your map. The lock symbol shows if this theme is secured and should not be included in a public map.">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="w-4 h-4 stroke-current bg-blue-100 rounded-full">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              ></path>
-            </svg>
-          </div>
+          <Tooltip text="Check off any Themes you don't want included in your map. The lock symbol shows if this theme is secured and should not be included in a public map." />
         </h3>
         <ul className="space-y-2">
           {availableThemes.map((theme) => {

@@ -17,6 +17,7 @@ model tbl_map_settings {
   allowed_roles         String?
   editor_roles          String?
   is_archived           Boolean                 @default(false)
+  description           String?
   tbl_map_settings_json tbl_map_settings_json[]
 
   @@index([is_default], map: "tbl_map_settings_new_trgm_idx_default")

@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ThemeSettings from "@/components/ThemeSettings";
 import { SettingsType } from "@/interfaces/SettingsType";
+import { MapConfigType } from "@/interfaces/MapConfig";
 
 // Mock the stores
 const mockUpdateSettings = jest.fn();
@@ -24,10 +25,17 @@ jest.mock("@/stores/settingsStore", () => {
     } as unknown as SettingsType);
 
   let mockSettings = createMockSettings();
+  // Add mock mapConfig with is_secured default to false
+  let mockMapConfig = {
+    id: "123",
+    map_name: "Test Map",
+    is_secured: false,
+  } as unknown as MapConfigType;
 
   return {
     useSettingsStore: () => ({
       settings: mockSettings,
+      mapConfig: mockMapConfig,
       handleChange: (newSettings: SettingsType) => {
         // Extract the specific value we're looking for in the test
         if (newSettings.Themes?.default_theme === "Theme1") {
@@ -58,15 +66,22 @@ jest.mock("@/stores/settingsStore", () => {
           }
         }
       },
+      // Add mock implementations for RevertButton requirements
+      isFieldChanged: () => false,
+      revertField: jest.fn(),
+      changedFields: new Set(),
     }),
     __resetMockSettings: () => {
       mockSettings = createMockSettings();
+    },
+    __setMapSecured: (isSecured: boolean) => {
+      mockMapConfig = { ...mockMapConfig, is_secured: isSecured };
     },
   };
 });
 
 // Now we can import from the mock
-const { __resetMockSettings } = jest.requireMock("@/stores/settingsStore");
+const { __resetMockSettings, __setMapSecured } = jest.requireMock("@/stores/settingsStore");
 
 // Mock fetch for themes
 global.fetch = jest.fn(() =>
@@ -98,6 +113,8 @@ describe("ThemeSettings Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     __resetMockSettings();
+    // Reset map to non-secured by default
+    __setMapSecured(false);
   });
 
   it("renders with initial values", async () => {
@@ -107,9 +124,10 @@ describe("ThemeSettings Component", () => {
     expect(screen.getByLabelText(/Title/i)).toBeInTheDocument();
     expect(screen.getByText(/Default Theme/i)).toBeInTheDocument();
 
-    // Wait for themes to load
+    // Wait for themes to load - only non-secure themes should be shown
     await waitFor(() => {
-      expect(screen.getByText("Theme1")).toBeInTheDocument();
+      expect(screen.queryByText("Theme1")).not.toBeInTheDocument(); // Secure theme should NOT be visible
+      expect(screen.getByText("DarkMode")).toBeInTheDocument(); // Non-secure theme should be visible
     });
   });
 
@@ -118,6 +136,29 @@ describe("ThemeSettings Component", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith("/api/sidebarComponents?component_type=THEME");
+    });
+  });
+
+  it("shows secure themes when map is secured", async () => {
+    // Set map to secured
+    __setMapSecured(true);
+
+    render(<ThemeSettings />);
+
+    // Both secure and non-secure themes should be visible
+    await waitFor(() => {
+      expect(screen.getByText("Theme1")).toBeInTheDocument(); // Secure theme should be visible
+      expect(screen.getByText("DarkMode")).toBeInTheDocument(); // Non-secure theme should be visible
+    });
+  });
+
+  it("hides secure themes when map is not secured", async () => {
+    render(<ThemeSettings />);
+
+    // Only non-secure themes should be visible
+    await waitFor(() => {
+      expect(screen.queryByText("Theme1")).not.toBeInTheDocument(); // Secure theme should NOT be visible
+      expect(screen.getByText("DarkMode")).toBeInTheDocument(); // Non-secure theme should be visible
     });
   });
 
@@ -156,10 +197,14 @@ describe("ThemeSettings Component", () => {
   });
 
   it("changes default theme", async () => {
+    // Set map to secured so we can see Theme1
+    __setMapSecured(true);
+
     render(<ThemeSettings />);
 
     await waitFor(() => {
       expect(screen.getByRole("combobox")).toBeInTheDocument();
+      expect(screen.getByText("Theme1")).toBeInTheDocument();
     });
 
     const select = screen.getByRole("combobox");
@@ -177,12 +222,20 @@ describe("ThemeSettings Component", () => {
   });
 
   it("toggles theme exclusion", async () => {
+    // Set map to secured so we can see Theme1
+    __setMapSecured(true);
+
     render(<ThemeSettings />);
 
     await waitFor(() => {
-      const excludeCheckbox = screen.getAllByLabelText(/Exclude/i)[0];
-      fireEvent.click(excludeCheckbox);
+      expect(screen.getByText("Theme1")).toBeInTheDocument();
     });
+
+    // Use a simpler approach to find the checkbox - get all checkboxes and click the first one
+    // (since we're in a secured map, Theme1 will be the first theme)
+    const checkboxes = screen.getAllByRole("checkbox");
+    // Skip the first checkbox (which is "Hide Themes")
+    fireEvent.click(checkboxes[1]);
 
     await waitFor(() => {
       expect(mockUpdateSettings).toHaveBeenCalledWith(
@@ -202,10 +255,14 @@ describe("ThemeSettings Component", () => {
   });
 
   it("shows description modal when clicking description", async () => {
+    // Set map to secured so we can see Theme1
+    __setMapSecured(true);
+
     render(<ThemeSettings />);
 
     // Click the description
     await waitFor(() => {
+      expect(screen.getByText("Theme1")).toBeInTheDocument();
       const descriptionInput = screen.getByDisplayValue("Theme 1 description");
       fireEvent.click(descriptionInput);
     });
