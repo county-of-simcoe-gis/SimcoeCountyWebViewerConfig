@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
 import DebugView from "./DebugView";
@@ -15,6 +15,89 @@ import Tooltip from "./Tooltip";
 
 interface MapConfigProps {
   mapConfig: MapConfigType;
+}
+
+// Custom hook for navigation protection
+function useNavigationProtection(isProtectionEnabled: boolean, onNavigationAttempt: () => Promise<boolean>) {
+  // Handle browser navigation events
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isProtectionEnabled) {
+        // Standard way to trigger the browser's confirmation dialog
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isProtectionEnabled]);
+
+  // Handle Next.js navigation
+  useEffect(() => {
+    if (!isProtectionEnabled) return;
+
+    // This intercepts all link clicks in the document
+    const handleLinkClick = async (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const anchor = target.closest("a");
+
+      // Skip external links, download links, or target="_blank" links
+      if (!anchor || !anchor.href || !anchor.href.startsWith(window.location.origin) || anchor.hasAttribute("download") || anchor.target === "_blank") {
+        return;
+      }
+
+      // Prevent default navigation temporarily
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Ask if user wants to navigate
+      const shouldNavigate = await onNavigationAttempt();
+
+      // If user confirms navigation, continue
+      if (shouldNavigate) {
+        window.location.href = anchor.href;
+      }
+    };
+
+    document.addEventListener("click", handleLinkClick, { capture: true });
+
+    return () => {
+      document.removeEventListener("click", handleLinkClick, { capture: true });
+    };
+  }, [isProtectionEnabled, onNavigationAttempt]);
+
+  // Handle popstate (back/forward buttons)
+  useEffect(() => {
+    if (!isProtectionEnabled) return;
+
+    // Store current location
+    const currentPath = window.location.pathname;
+
+    const handlePopState = async () => {
+      // Prevent immediate navigation
+      window.history.pushState(null, "", currentPath);
+
+      // Ask if user wants to navigate
+      const shouldNavigate = await onNavigationAttempt();
+
+      // If user confirms navigation, allow it to happen
+      if (shouldNavigate) {
+        window.history.back();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    // Push a new history state to enable back button triggering
+    window.history.pushState(null, "", currentPath);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [isProtectionEnabled, onNavigationAttempt]);
 }
 
 const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
@@ -91,7 +174,9 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
 
     // Only show warning if map name has changed
     if (localMapName !== mapConfig.map_name) {
-      const baseUrl = `https://${mapConfig.is_secured ? "giswebdev.simcoe.ca/secure" : "giswebdev.simcoe.ca"}`;
+      const baseUrl = `${
+        mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
+      }`;
       const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
       const previewUrl = `${baseUrl}?MAP_ID=${localMapName}${versionParam}`;
 
@@ -320,10 +405,54 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
 
   const handlePreview = () => {
     if (!mapConfig) return;
-    const baseUrl = `https://${mapConfig.is_secured ? "giswebdev.simcoe.ca/secure" : "giswebdev.simcoe.ca"}`;
+    const baseUrl = `${
+      mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
+    }`;
     const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
     window.open(`${baseUrl}?MAP_ID=${mapConfig.map_name}${versionParam}`, "_blank");
   };
+
+  // Navigation confirmation function
+  const confirmNavigation = useCallback(async (): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (!isEditing) {
+        resolve(true);
+        return;
+      }
+
+      setChildren(
+        <div>
+          <h3 className="font-bold text-lg">Unsaved Changes</h3>
+          <p className="py-4">You have unsaved changes. Are you sure you want to leave this page?</p>
+          <div className="modal-action">
+            <button
+              className="btn btn-error"
+              onClick={() => {
+                setIsOpen(false);
+                resolve(false); // Cancel navigation
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                setIsOpen(false);
+                resolve(true); // Confirm navigation
+              }}
+            >
+              Leave Page
+            </button>
+          </div>
+        </div>
+      );
+
+      setIsOpen(true);
+    });
+  }, [isEditing, setChildren, setIsOpen]);
+
+  // Use our navigation protection hook
+  useNavigationProtection(isEditing, confirmNavigation);
 
   if (!mapConfig) {
     return <div>Loading...</div>;
@@ -371,7 +500,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
       </div>
 
       <div className="bg-white rounded-lg shadow-sm mt-4">
-        <CollapsiblePanel title={"Map Security"} defaultOpen={false}>
+        <CollapsiblePanel title={"Advanced Configuration"} defaultOpen={false}>
           <div className="p-4">
             <div className="form-control mb-4">
               <label className="label cursor-pointer">

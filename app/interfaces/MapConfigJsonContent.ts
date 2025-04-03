@@ -13,6 +13,7 @@ interface MainSidebarItems {
 }
 
 interface SearchConfig {
+  hideSearch: boolean;
   placeHolder: string;
   hideTypes: boolean;
   defaultSearchType: {
@@ -91,6 +92,8 @@ interface Controls {
   basemap: boolean;
   gitHubButton: boolean;
   scaleSelector: boolean;
+  showGrid: boolean;
+  extentHistory: boolean;
 }
 
 interface RightClickMenuVisibility {

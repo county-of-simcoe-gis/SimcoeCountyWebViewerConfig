@@ -12,6 +12,7 @@ const mockFetchMunicipalities = jest.fn();
 jest.mock("@/stores/settingsStore", () => {
   let mockSettings = {
     Search: {
+      hideSearch: false,
       placeHolder: "Test Placeholder",
       hideTypes: false,
       defaultSearchType: { value: "All", label: "All" },
@@ -112,6 +113,15 @@ describe("SearchSettings Component", () => {
           }),
         })
       );
+    });
+  });
+
+  it("toggles hide search", async () => {
+    renderSearchSettings();
+    const checkbox = screen.getByLabelText(/Hide Search/i);
+    fireEvent.click(checkbox);
+    await waitFor(() => {
+      expect(mockUpdateSettings).toHaveBeenCalledWith(expect.objectContaining({ Search: expect.objectContaining({ hideSearch: true }) }));
     });
   });
 

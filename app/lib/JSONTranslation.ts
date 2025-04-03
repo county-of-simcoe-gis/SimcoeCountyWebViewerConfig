@@ -77,6 +77,8 @@ const translationTable: { [section: string]: Mapping } = {
           basemap: { sourceKey: "controls.basemap", default: true },
           gitHubButton: { sourceKey: "controls.gitHubButton", default: true },
           scaleSelector: { sourceKey: "controls.scaleSelector", default: false },
+          showGrid: { sourceKey: "controls.showGrid", default: true },
+          extentHistory: { sourceKey: "controls.extentHistory", default: true },
         },
       },
       rightClickMenuVisibility: {
@@ -122,12 +124,14 @@ const translationTable: { [section: string]: Mapping } = {
         default: "",
       },
       sidebarToolComponents: {
+        sourceKey: "sidebarToolComponents",
         transform: (src) => {
           const typedSrc = src as {
             sidebarToolComponents?: Array<{
               id: number;
               componentName: string;
               disable: boolean;
+              config: Record<string, unknown>;
             }>;
           };
           return typedSrc.sidebarToolComponents || [];
@@ -139,11 +143,15 @@ const translationTable: { [section: string]: Mapping } = {
               id: number;
               componentName: string;
               disable: boolean;
+              enabled: boolean;
+              config: Record<string, unknown>;
             }>
           ).map((comp) => ({
             id: comp.id,
             componentName: comp.componentName,
             disable: comp.disable,
+            enabled: !comp.disable,
+            config: comp.config,
           }));
         },
       },
@@ -160,25 +168,25 @@ const translationTable: { [section: string]: Mapping } = {
         reverse: (value: unknown) => value,
       },
       drawingOptionsToolsMenuVisibility: {
-        sourceKey: "mainSidebarItems.drawingOptionsToolsMenuVisibility",
+        sourceKey: "drawingOptionsToolsMenuVisibility",
         transform: (src) => {
           console.log("Transform drawingOptionsToolsMenuVisibility from JSON:", src);
           const typedSrc = src as { mainSidebarItems?: { drawingOptionsToolsMenuVisibility?: Record<string, boolean> } };
           return (
             typedSrc.mainSidebarItems?.drawingOptionsToolsMenuVisibility || {
               "sc-floating-menu-feature-report": false,
-              "sc-floating-menu-buffer": false,
-              "sc-floating-menu-measure": false,
-              "sc-floating-menu-symbolizer": false,
-              "sc-floating-menu-zoomto": false,
-              "sc-floating-menu-delete": false,
-              "sc-floating-menu-geometry": false,
-              "sc-floating-menu-export": false,
-              "sc-floating-menu-export-to-kml": false,
-              "sc-floating-menu-export-to-esrijson": false,
-              "sc-floating-menu-export-to-geojson": false,
-              "sc-floating-menu-report-problem": false,
-              "sc-floating-menu-identify": false,
+              "sc-floating-menu-buffer": true,
+              "sc-floating-menu-measure": true,
+              "sc-floating-menu-symbolizer": true,
+              "sc-floating-menu-zoomto": true,
+              "sc-floating-menu-delete": true,
+              "sc-floating-menu-geometry": true,
+              "sc-floating-menu-export": true,
+              "sc-floating-menu-export-to-kml": true,
+              "sc-floating-menu-export-to-esrijson": true,
+              "sc-floating-menu-export-to-geojson": true,
+              "sc-floating-menu-report-problem": true,
+              "sc-floating-menu-identify": true,
             }
           );
         },
@@ -211,7 +219,7 @@ const translationTable: { [section: string]: Mapping } = {
 
       // Handle drawingOptionsToolsMenuVisibility
       if (typedValue.drawingOptionsToolsMenuVisibility) {
-        result.mainSidebarItems.drawingOptionsToolsMenuVisibility = { ...typedValue.drawingOptionsToolsMenuVisibility };
+        result.drawingOptionsToolsMenuVisibility = { ...typedValue.drawingOptionsToolsMenuVisibility };
       }
 
       // Handle mailingLabelUsePartnerData (outside of mainSidebarItems)
@@ -228,7 +236,38 @@ const translationTable: { [section: string]: Mapping } = {
       title: { sourceKey: "mainSidebarItems.themes.title", default: "" },
       hideThemes: { sourceKey: "mainSidebarItems.hideThemes" },
       default_theme: { sourceKey: "default_theme", default: "" },
-      sidebarThemeComponents: { sourceKey: "sidebarThemeComponents", default: [] },
+      sidebarThemeComponents: {
+        sourceKey: "sidebarThemeComponents",
+        transform: (src) => {
+          const typedSrc = src as {
+            sidebarThemeComponents?: Array<{
+              id: number;
+              componentName: string;
+              disable: boolean;
+              config: Record<string, unknown>;
+            }>;
+          };
+          return typedSrc.sidebarThemeComponents || [];
+        },
+        reverse: (value) => {
+          // Ensure id is preserved during reverse transformation
+          return (
+            value as Array<{
+              id: number;
+              componentName: string;
+              disable: boolean;
+              enabled: boolean;
+              config: Record<string, unknown>;
+            }>
+          ).map((comp) => ({
+            id: comp.id,
+            componentName: comp.componentName,
+            disable: comp.disable,
+            enabled: !comp.disable,
+            config: comp.config,
+          }));
+        },
+      },
     },
   },
   Reports: {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
 import { ThemeType } from "@/interfaces/ThemeType";
@@ -10,44 +10,41 @@ import { ThemeZoningType } from "@/interfaces/ThemeZoningType";
 import Avl from "./Avl";
 import RevertButton from "./RevertButton";
 import Tooltip from "./Tooltip";
+import { useSession } from "next-auth/react";
+import axiosInstance from "@/lib/axiosInstance";
+import { tbl_opengis_sidebar_components } from "@prisma/client";
 // import { ThemeAvlType } from "@/interfaces/ThemeAvlType";
 
 const ThemeSettings: React.FC = () => {
   const { settings, handleChange, mapConfig } = useSettingsStore();
-  const [availableThemes, setAvailableThemes] = React.useState<
-    Array<{
-      id: number;
-      name: string;
-      is_secure: boolean;
-      description: string;
-      component_type: string;
-      image_url: string;
-    }>
-  >([]);
-  const [selectedDescription, setSelectedDescription] = React.useState<string | null>(null);
-  const [selectedCRETheme, setSelectedCRETheme] = React.useState<string | null>(null);
-  const [selectedCREComponent, setSelectedCREComponent] = React.useState<{
+  const { data: session } = useSession();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [availableThemes, setAvailableThemes] = useState<tbl_opengis_sidebar_components[]>([]);
+
+  const [selectedDescription, setSelectedDescription] = useState<string | null>(null);
+  const [selectedCRETheme, setSelectedCRETheme] = useState<string | null>(null);
+  const [selectedCREComponent, setSelectedCREComponent] = useState<{
     id: number;
     componentName: string;
     disable: boolean;
     config?: ThemeCommercialRealEstateType | Record<string, unknown>;
   } | null>(null);
-  const [selectedZoningTheme, setSelectedZoningTheme] = React.useState<string | null>(null);
-  const [selectedZoningComponent, setSelectedZoningComponent] = React.useState<{
+  const [selectedZoningTheme, setSelectedZoningTheme] = useState<string | null>(null);
+  const [selectedZoningComponent, setSelectedZoningComponent] = useState<{
     id: number;
     componentName: string;
     disable: boolean;
     config?: ThemeZoningType | Record<string, unknown>;
   } | null>(null);
-  const [selectedAvlTheme, setSelectedAvlTheme] = React.useState<string | null>(null);
-  const [selectedAvlComponent, setSelectedAvlComponent] = React.useState<{
+  const [selectedAvlTheme, setSelectedAvlTheme] = useState<string | null>(null);
+  const [selectedAvlComponent, setSelectedAvlComponent] = useState<{
     id: number;
     componentName: string;
     disable: boolean;
     config?: Record<string, unknown>;
   } | null>(null);
 
-  const handleThemeChange = React.useCallback(
+  const handleThemeChange = useCallback(
     (key: string, value: string | boolean) => {
       const updatedSettings = {
         ...settings!,
@@ -62,7 +59,7 @@ const ThemeSettings: React.FC = () => {
   );
 
   // Initialize title to "Themes" if it's blank, but don't mark it as changed
-  React.useEffect(() => {
+  useEffect(() => {
     if (!settings?.Themes || settings.Themes.title !== undefined) return;
 
     const updatedSettings = {
@@ -84,17 +81,18 @@ const ThemeSettings: React.FC = () => {
     handleChange(updatedSettings, updatedDefaultSettings);
   }, [settings?.Themes, handleChange]);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    const checkAdminStatus = () => {
+      const userRoles = session?.user?.roles || [];
+      setIsAdmin(userRoles.includes("admin"));
+    };
+
+    checkAdminStatus();
+  }, [session]);
+  useEffect(() => {
     const fetchThemes = async () => {
-      const response = await fetch("/api/sidebarComponents?component_type=THEME");
-      if (response.ok) {
-        const data = await response.json();
-        // Filter out secure themes if the mapConfig.is_secured is not true
-        const filteredThemes = data.filter((theme: { is_secure: boolean }) => {
-          return !theme.is_secure || mapConfig?.is_secured === true;
-        });
-        setAvailableThemes(filteredThemes);
-      }
+      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=THEME${isAdmin && mapConfig?.is_secured ? "" : "&is_secure=false"}`);
+      setAvailableThemes(response.data);
     };
     fetchThemes();
   }, [mapConfig?.is_secured]);
@@ -150,8 +148,8 @@ const ThemeSettings: React.FC = () => {
         <select id="default-theme" className="select select-bordered w-full" value={settings?.Themes.default_theme ?? ""} onChange={(e) => handleThemeChange("default_theme", e.target.value)}>
           <option value="">None</option>
           {availableThemes.map((theme) => (
-            <option key={theme.name} value={theme.name}>
-              {theme.name}
+            <option key={theme.component_name ?? ""} value={theme.name ?? ""}>
+              {theme.name ?? ""}
             </option>
           ))}
         </select>
@@ -164,7 +162,7 @@ const ThemeSettings: React.FC = () => {
         </h3>
         <ul className="space-y-2">
           {availableThemes.map((theme) => {
-            const isDisabled = settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.name)?.disable === true;
+            const isDisabled = settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name)?.disable === true;
 
             return (
               <li key={theme.name} className={`flex items-center gap-4 p-2 bg-base-100 rounded ${isDisabled ? "opacity-50" : ""}`}>
@@ -176,21 +174,21 @@ const ThemeSettings: React.FC = () => {
                       const currentThemes = settings?.Themes.sidebarThemeComponents || [];
                       let updatedComponents: ThemeType[];
 
-                      const existingTheme = currentThemes.find((t) => t.componentName === theme.name);
+                      const existingTheme = currentThemes.find((t) => t.componentName === theme.component_name);
                       if (!existingTheme) {
                         // Theme doesn't exist, add it with disable: true
                         updatedComponents = [
                           ...currentThemes,
                           {
-                            id: theme.id,
-                            componentName: theme.name,
+                            id: theme.component_id ?? 0,
+                            componentName: theme.component_name ?? "",
                             disable: true,
                           },
                         ];
                       } else {
                         // Theme exists, update its disable property
                         updatedComponents = currentThemes.map((t) => {
-                          if (t.componentName === theme.name) {
+                          if (t.componentName === theme.component_name) {
                             return {
                               ...t,
                               disable: !t.disable,
@@ -212,26 +210,26 @@ const ThemeSettings: React.FC = () => {
                   />
                   <span>Exclude</span>
                 </label>
-                <input type="text" value={theme.name} readOnly className="input input-bordered input-sm flex-1" disabled={isDisabled} />
+                <input type="text" value={theme.name ?? ""} readOnly className="input input-bordered input-sm flex-1" disabled={isDisabled} />
                 <div className="flex items-center gap-2">{theme.is_secure ? <FaLock className="text-lg" /> : <FaLockOpen className="text-lg" />}</div>
                 <input
                   type="text"
-                  value={theme.description}
+                  value={theme.description ?? ""}
                   readOnly
                   className="input input-bordered input-sm w-full truncate cursor-pointer hover:bg-base-200"
-                  onClick={() => !isDisabled && setSelectedDescription(theme.description)}
+                  onClick={() => isDisabled && setSelectedDescription(theme.description)}
                   disabled={isDisabled}
                 />
-                {theme.name.toLowerCase() === "commercial real estate" && !isDisabled && (
+                {theme.component_name?.toLowerCase() === "commercialrealestate" && !isDisabled && (
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
                       // Create the component object for CommercialRealEstate
                       const creComponent = {
-                        id: theme.id,
-                        componentName: theme.name,
+                        id: theme.component_id ?? 0,
+                        componentName: theme.component_name,
                         disable: false,
-                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.name)?.config || {},
+                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name)?.config || {},
                       } as const;
                       setSelectedCRETheme(theme.name);
                       setSelectedCREComponent(
@@ -247,16 +245,16 @@ const ThemeSettings: React.FC = () => {
                     Configure
                   </button>
                 )}
-                {theme.name.toLowerCase() === "zoning" && !isDisabled && (
+                {theme.component_name?.toLowerCase() === "zoning" && !isDisabled && (
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
                       // Create the component object for Zoning
                       const zoningComponent = {
-                        id: theme.id,
-                        componentName: theme.name,
+                        id: theme.component_id ?? 0,
+                        componentName: theme.component_name,
                         disable: false,
-                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.name)?.config || {},
+                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name)?.config || {},
                       } as const;
                       setSelectedZoningTheme(theme.name);
                       setSelectedZoningComponent(
@@ -272,16 +270,16 @@ const ThemeSettings: React.FC = () => {
                     Configure
                   </button>
                 )}
-                {theme.name.toLowerCase() === "avl" && !isDisabled && (
+                {theme.component_name?.toLowerCase() === "avl" && !isDisabled && (
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
                       // Create the component object for AVL
                       const avlComponent = {
-                        id: theme.id,
-                        componentName: theme.name,
+                        id: theme.component_id ?? 0,
+                        componentName: theme.component_name,
                         disable: false,
-                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.name)?.config || {},
+                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name)?.config || {},
                       };
                       setSelectedAvlTheme(theme.name);
                       setSelectedAvlComponent(

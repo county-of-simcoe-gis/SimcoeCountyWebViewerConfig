@@ -30,7 +30,6 @@ interface SettingsStore {
   fetchSearchCategories: () => Promise<void>;
   fetchDefaultTemplate: () => Promise<void>;
   fetchMapConfig: (id: string) => Promise<void>;
-  fetchVersions: () => Promise<void>;
   refreshVersions: () => Promise<void>;
   deleteMap: () => Promise<boolean>;
   selectVersion: (version: tbl_map_settings_json) => Promise<void>;
@@ -98,22 +97,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   fetchMapConfig: async (id: string) => {
     try {
       const response = await axiosInstance.get(`/map/${id}`);
-      set({ mapConfig: response.data });
-    } catch (error) {
-      console.error("Error fetching map config:", error);
-    }
-  },
-
-  fetchVersions: async () => {
-    const { mapConfig } = get();
-    if (!mapConfig?.id) return;
-
-    try {
-      const response = await axiosInstance.get(`/map/${mapConfig.id}/json`);
-      set({ versions: response.data });
+      const currentMapConfig = response.data;
+      set({ mapConfig: currentMapConfig });
+      const versionResponse = await axiosInstance.get(`/map/${currentMapConfig.id}/json`);
+      set({ versions: versionResponse.data });
 
       // Select active version by default
-      const activeVersion = response.data.find((v: tbl_map_settings_json) => v.active);
+      const activeVersion = versionResponse.data.length > 1 ? versionResponse.data.find((v: tbl_map_settings_json) => v.active) : versionResponse.data[0];
       if (activeVersion) {
         set({
           selectedVersion: { ...activeVersion, json: JSON.parse(activeVersion.json) },
@@ -122,7 +112,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         });
       }
     } catch (error) {
-      console.error("Error fetching versions:", error);
+      console.error("Error fetching map config:", error);
     }
   },
 

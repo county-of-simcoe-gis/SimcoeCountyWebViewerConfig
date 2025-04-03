@@ -199,7 +199,6 @@ describe("MapConfig Component", () => {
       fetchSearchCategories: jest.fn(),
       fetchDefaultTemplate: jest.fn(),
       fetchMapConfig: jest.fn(),
-      fetchVersions: jest.fn(),
       refreshVersions: jest.fn(),
       selectVersion: jest.fn(),
       updateVersion: jest.fn(),

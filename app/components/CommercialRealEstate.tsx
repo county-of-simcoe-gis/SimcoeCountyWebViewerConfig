@@ -15,103 +15,67 @@ interface CommercialRealEstateProps {
   onClose: () => void;
 }
 
+const defaultConfig: ThemeCommercialRealEstateType = {
+  incentiveWfsUrl:
+    "https://opengis.simcoe.ca/geoserver/wfs?service=wfs&version=2.0.0&request=GetFeature&typeNames=simcoe:Economic_Development_Property_Listings_Polygon_Theme&outputFormat=application/json&cql_filter=Incentive=%27Yes%27%20AND%20_imageurl%20IS%20NOT%20NULL",
+  polygonLayerName: "simcoe:Economic_Development_Property_Listings_Polygon_Theme",
+  pointLayerName: "simcoe:Economic_Development_Property_Listings_Theme",
+  geoserverUrl: "https://opengis.simcoe.ca/geoserver/",
+  toggleLayers: [
+    {
+      serverUrl: "https://opengis.simcoe.ca/geoserver/",
+      layerName: "simcoe:Economic Employment Districts",
+      displayName: "Provincially Designated Employment Land",
+      clickable: true,
+      legendStyleName: "",
+      visible: true,
+      zIndex: 209,
+      expanded: false,
+      description: "",
+    },
+    {
+      serverUrl: "https://opengis.simcoe.ca/geoserver/",
+      layerName: "simcoe:Economic_Development_Business_Improvement_Area",
+      displayName: "Business Improvement Area",
+      clickable: true,
+      legendStyleName: "",
+      visible: true,
+      zIndex: 208,
+      expanded: false,
+      description:
+        "Housing Support Agencies help people who are looking for affordable rental housing or at risk of losing their current housing. Housing Support Agencies can help you learn what is available in the County to help you obtain and retain housing.",
+    },
+    {
+      serverUrl: "https://opengis.simcoe.ca/geoserver/",
+      layerName: "simcoe:Economic_Development_Municipal_Incentives",
+      displayName: "Municipal Incentives",
+      clickable: true,
+      legendStyleName: "",
+      visible: true,
+      zIndex: 207,
+      expanded: false,
+      description:
+        "Employment Ontario Employment Services are available across the County of Simcoe to help newcomers look for a job, plan their careers, explore starting their own business and obtain referrals to community programs and services.",
+    },
+  ],
+};
+
 const CommercialRealEstate: React.FC<CommercialRealEstateProps> = ({ themeName, themeComponent, onClose }) => {
   const { settings, handleChange } = useSettingsStore();
 
-  const [incentiveWfsUrl, setIncentiveWfsUrl] = useState<string>(
-    themeComponent.config?.incentiveWfsUrl ||
-      "https://opengis.simcoe.ca/geoserver/wfs?service=wfs&version=2.0.0&request=GetFeature&typeNames=simcoe:Economic_Development_Property_Listings_Polygon_Theme&outputFormat=application/json&cql_filter=Incentive=%27Yes%27%20AND%20_imageurl%20IS%20NOT%20NULL"
-  );
-  const [polygonLayerName, setPolygonLayerName] = useState<string>(themeComponent.config?.polygonLayerName || "simcoe:Economic_Development_Property_Listings_Polygon_Theme");
-  const [pointLayerName, setPointLayerName] = useState<string>(themeComponent.config?.pointLayerName || "simcoe:Economic_Development_Property_Listings_Theme");
-  const [geoserverUrl, setGeoserverUrl] = useState<string>(themeComponent.config?.geoserverUrl || "https://opengis.simcoe.ca/geoserver/");
-  const [toggleLayers, setToggleLayers] = useState<ThemeCommercialRealEstateType["toggleLayers"]>(
-    themeComponent.config?.toggleLayers || [
-      {
-        serverUrl: "https://opengis.simcoe.ca/geoserver/",
-        layerName: "simcoe:Economic Employment Districts",
-        displayName: "Provincially Designated Employment Land",
-        clickable: true,
-        legendStyleName: "",
-        visible: true,
-        zIndex: 209,
-        expanded: false,
-        description: "",
-      },
-      {
-        serverUrl: "https://opengis.simcoe.ca/geoserver/",
-        layerName: "simcoe:Economic_Development_Business_Improvement_Area",
-        displayName: "Business Improvement Area",
-        clickable: true,
-        legendStyleName: "",
-        visible: true,
-        zIndex: 208,
-        expanded: false,
-        description:
-          "Housing Support Agencies help people who are looking for affordable rental housing or at risk of losing their current housing. Housing Support Agencies can help you learn what is available in the County to help you obtain and retain housing.",
-      },
-      {
-        serverUrl: "https://opengis.simcoe.ca/geoserver/",
-        layerName: "simcoe:Economic_Development_Municipal_Incentives",
-        displayName: "Municipal Incentives",
-        clickable: true,
-        legendStyleName: "",
-        visible: true,
-        zIndex: 207,
-        expanded: false,
-        description:
-          "Employment Ontario Employment Services are available across the County of Simcoe to help newcomers look for a job, plan their careers, explore starting their own business and obtain referrals to community programs and services.",
-      },
-    ]
-  );
+  const [incentiveWfsUrl, setIncentiveWfsUrl] = useState<string>((themeComponent.config?.incentiveWfsUrl || defaultConfig.incentiveWfsUrl) as string);
+  const [polygonLayerName, setPolygonLayerName] = useState<string>((themeComponent.config?.polygonLayerName || defaultConfig.polygonLayerName) as string);
+  const [pointLayerName, setPointLayerName] = useState<string>((themeComponent.config?.pointLayerName || defaultConfig.pointLayerName) as string);
+  const [geoserverUrl, setGeoserverUrl] = useState<string>((themeComponent.config?.geoserverUrl || defaultConfig.geoserverUrl) as string);
+  const [toggleLayers, setToggleLayers] = useState<ThemeCommercialRealEstateType["toggleLayers"]>(themeComponent.config?.toggleLayers || defaultConfig.toggleLayers);
 
   useEffect(() => {
-    setIncentiveWfsUrl(
-      themeComponent.config?.incentiveWfsUrl ||
-        "https://opengis.simcoe.ca/geoserver/wfs?service=wfs&version=2.0.0&request=GetFeature&typeNames=simcoe:Economic_Development_Property_Listings_Polygon_Theme&outputFormat=application/json&cql_filter=Incentive=%27Yes%27%20AND%20_imageurl%20IS%20NOT%20NULL"
-    );
-    setPolygonLayerName(themeComponent.config?.polygonLayerName || "simcoe:Economic_Development_Property_Listings_Polygon_Theme");
-    setPointLayerName(themeComponent.config?.pointLayerName || "simcoe:Economic_Development_Property_Listings_Theme");
-    setGeoserverUrl(themeComponent.config?.geoserverUrl || "https://opengis.simcoe.ca/geoserver/");
-    setToggleLayers(
-      themeComponent.config?.toggleLayers || [
-        {
-          serverUrl: "https://opengis.simcoe.ca/geoserver/",
-          layerName: "simcoe:Economic Employment Districts",
-          displayName: "Provincially Designated Employment Land",
-          clickable: true,
-          legendStyleName: "",
-          visible: true,
-          zIndex: 209,
-          expanded: false,
-          description: "",
-        },
-        {
-          serverUrl: "https://opengis.simcoe.ca/geoserver/",
-          layerName: "simcoe:Economic_Development_Business_Improvement_Area",
-          displayName: "Business Improvement Area",
-          clickable: true,
-          legendStyleName: "",
-          visible: true,
-          zIndex: 208,
-          expanded: false,
-          description:
-            "Housing Support Agencies help people who are looking for affordable rental housing or at risk of losing their current housing. Housing Support Agencies can help you learn what is available in the County to help you obtain and retain housing.",
-        },
-        {
-          serverUrl: "https://opengis.simcoe.ca/geoserver/",
-          layerName: "simcoe:Economic_Development_Municipal_Incentives",
-          displayName: "Municipal Incentives",
-          clickable: true,
-          legendStyleName: "",
-          visible: true,
-          zIndex: 207,
-          expanded: false,
-          description:
-            "Employment Ontario Employment Services are available across the County of Simcoe to help newcomers look for a job, plan their careers, explore starting their own business and obtain referrals to community programs and services.",
-        },
-      ]
-    );
+    console.log("themeComponent", themeComponent);
+    setIncentiveWfsUrl((themeComponent.config?.incentiveWfsUrl || defaultConfig.incentiveWfsUrl) as string);
+    setPolygonLayerName((themeComponent.config?.polygonLayerName || defaultConfig.polygonLayerName) as string);
+    setPointLayerName((themeComponent.config?.pointLayerName || defaultConfig.pointLayerName) as string);
+    setGeoserverUrl((themeComponent.config?.geoserverUrl || defaultConfig.geoserverUrl) as string);
+    setToggleLayers(themeComponent.config?.toggleLayers || defaultConfig.toggleLayers);
   }, [themeComponent]);
 
   const handleCRESettingChange = (key: keyof ThemeCommercialRealEstateType, value: string | ThemeCommercialRealEstateType["toggleLayers"]) => {

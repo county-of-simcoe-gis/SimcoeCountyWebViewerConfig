@@ -14,7 +14,7 @@ export async function AuthorizeUser(groups: string[]) {
         else allowedLocations.push(record.name);
       }
     });
-    return { roles: allowedGroups, locations: allowedLocations };
+    return { roles: [...new Set(allowedGroups)], locations: [...new Set(allowedLocations)] };
   } catch (error) {
     console.log(error);
     return { roles: [], locations: [] };

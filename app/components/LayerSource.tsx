@@ -177,7 +177,12 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
       )}
 
       <div className="form-control mb-2">
-        <URLInput label="Layer URL *" value={localSource.layerUrl ?? ""} aria-label="URL input" onChange={(e) => handleFieldChange("layerUrl", e.target.value)} />
+        <URLInput
+          label={localSource.type !== "layer" ? "Service URL *" : "Layer URL *"}
+          value={localSource.layerUrl ?? ""}
+          aria-label="URL input"
+          onChange={(e) => handleFieldChange("layerUrl", e.target.value)}
+        />
       </div>
 
       {localSource.type === "layer" && (

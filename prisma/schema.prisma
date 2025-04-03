@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "windows", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -63,4 +64,5 @@ model tbl_opengis_sidebar_components {
   description    String?  @db.VarChar(500)
   image_url      String?  @db.Text
   component_id   Int?
+  component_name String?  @db.VarChar(100)
 }

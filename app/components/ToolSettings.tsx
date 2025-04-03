@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
 import { ToolUpdateType } from "@/interfaces/ToolType";
@@ -7,29 +7,26 @@ import PrintSettings from "./PrintSettings";
 import { FaLock, FaLockOpen } from "react-icons/fa";
 import RevertButton from "./RevertButton";
 import Tooltip from "./Tooltip";
+import { useSession } from "next-auth/react";
+import axiosInstance from "@/lib/axiosInstance";
+import { tbl_opengis_sidebar_components } from "@prisma/client";
 
 const ToolSettings: React.FC = () => {
   const { settings, handleChange, mapConfig } = useSettingsStore();
-  const [availableTools, setAvailableTools] = React.useState<
-    Array<{
-      id: number;
-      name: string;
-      is_secure: boolean;
-      description: string;
-      component_type: string;
-      image_url: string;
-    }>
-  >([]);
-  const [selectedPrintTool, setSelectedPrintTool] = React.useState<string | null>(null);
-  const [selectedDescription, setSelectedDescription] = React.useState<string | null>(null);
-  const [selectedPrintComponent, setSelectedPrintComponent] = React.useState<{
+  const { data: session } = useSession();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const [availableTools, setAvailableTools] = useState<tbl_opengis_sidebar_components[]>([]);
+  const [selectedPrintTool, setSelectedPrintTool] = useState<string | null>(null);
+  const [selectedDescription, setSelectedDescription] = useState<string | null>(null);
+  const [selectedPrintComponent, setSelectedPrintComponent] = useState<{
     id: number;
     componentName: string;
     disable: boolean;
     config?: ToolPrintType;
   } | null>(null);
 
-  const handleToolChange = React.useCallback(
+  const handleToolChange = useCallback(
     (key: string, value: string | boolean) => {
       const updatedSettings = {
         ...settings!,
@@ -44,7 +41,7 @@ const ToolSettings: React.FC = () => {
   );
 
   // Initialize title to "Tools" if it's blank, but don't mark it as changed
-  React.useEffect(() => {
+  useEffect(() => {
     if (!settings?.Tools || settings.Tools.title !== undefined) return;
 
     // Create both settings and defaultSettings with "Tools" as the title
@@ -67,17 +64,19 @@ const ToolSettings: React.FC = () => {
     handleChange(updatedSettings, updatedDefaultSettings);
   }, [settings?.Tools, handleChange]);
 
-  React.useEffect(() => {
+  // Check if user is admin using session
+  useEffect(() => {
+    const checkAdminStatus = () => {
+      const userRoles = session?.user?.roles || [];
+      setIsAdmin(userRoles.includes("admin"));
+    };
+
+    checkAdminStatus();
+  }, [session]);
+  useEffect(() => {
     const fetchTools = async () => {
-      const response = await fetch("/api/sidebarComponents?component_type=TOOL");
-      if (response.ok) {
-        const data = await response.json();
-        // Filter out secure tools if the mapConfig.is_secured is not true
-        const filteredTools = data.filter((tool: { is_secure: boolean }) => {
-          return !tool.is_secure || mapConfig?.is_secured === true;
-        });
-        setAvailableTools(filteredTools);
-      }
+      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=TOOL${isAdmin && mapConfig?.is_secured ? "" : "&is_secure=false"}`);
+      setAvailableTools(response.data);
     };
     fetchTools();
   }, [mapConfig?.is_secured]);
@@ -133,8 +132,8 @@ const ToolSettings: React.FC = () => {
         <select id="default-tool" className="select select-bordered w-full" value={settings?.Tools.default_tool ?? ""} onChange={(e) => handleToolChange("default_tool", e.target.value)}>
           <option value="">None</option>
           {availableTools.map((tool) => (
-            <option key={tool.name} value={tool.name}>
-              {tool.name}
+            <option key={tool.name ?? ""} value={tool.name ?? ""}>
+              {tool.name ?? ""}
             </option>
           ))}
         </select>
@@ -147,8 +146,7 @@ const ToolSettings: React.FC = () => {
         </h3>
         <ul className="space-y-2">
           {availableTools.map((tool) => {
-            // const isSelected = settings?.Tools.sidebarToolComponents?.some((t) => t.componentName === tool.name);
-            const isDisabled = settings?.Tools.sidebarToolComponents?.find((t) => t.componentName === tool.name)?.disable ?? false;
+            const isDisabled = settings?.Tools.sidebarToolComponents?.find((t) => t.componentName === tool.component_name)?.disable ?? false;
 
             return (
               <li key={tool.name} className={`flex items-center gap-4 p-2 bg-base-100 rounded ${isDisabled ? "opacity-50" : ""}`}>
@@ -160,21 +158,21 @@ const ToolSettings: React.FC = () => {
                       const currentTools = settings?.Tools.sidebarToolComponents || [];
                       let updatedComponents: ToolUpdateType[];
 
-                      const existingTool = currentTools.find((t) => t.componentName === tool.name);
+                      const existingTool = currentTools.find((t) => t.componentName === tool.component_name);
                       if (!existingTool) {
                         // Tool doesn't exist, add it with disable: true
                         updatedComponents = [
                           ...currentTools,
                           {
-                            id: tool.id,
-                            componentName: tool.name,
+                            id: tool.component_id ?? 0,
+                            componentName: tool.component_name ?? "",
                             disable: true,
                           },
                         ];
                       } else {
                         // Tool exists, update its disable property
                         updatedComponents = currentTools.map((t) => {
-                          if (t.componentName === tool.name) {
+                          if (t.componentName === tool.component_name) {
                             return {
                               ...t,
                               disable: !t.disable,
@@ -196,24 +194,24 @@ const ToolSettings: React.FC = () => {
                   />
                   <span>Exclude</span>
                 </label>
-                <input type="text" value={tool.name} readOnly className="input input-bordered input-sm flex-1" disabled={isDisabled} />
+                <input type="text" value={tool.name ?? ""} readOnly className="input input-bordered input-sm flex-1" disabled={isDisabled} />
                 <div className="flex items-center gap-2">{tool.is_secure ? <FaLock className="text-lg" /> : <FaLockOpen className="text-lg" />}</div>
                 <input
                   type="text"
-                  value={tool.description}
+                  value={tool.description ?? ""}
                   readOnly
                   className="input input-bordered input-sm w-full truncate cursor-pointer hover:bg-base-200"
-                  onClick={() => !isDisabled && setSelectedDescription(tool.description)}
+                  onClick={() => isDisabled && setSelectedDescription(tool.description)}
                   disabled={isDisabled}
                 />
-                {tool.name.toLowerCase() === "print" && !isDisabled && (
+                {tool.component_name?.toLowerCase() === "print" && !isDisabled && (
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
                       // Create the component object for PrintSettings
                       const printComponent = {
-                        id: tool.id,
-                        componentName: tool.name,
+                        id: tool.component_id ?? 0,
+                        componentName: tool.component_name ?? "",
                         disable: false,
                         config: settings?.Tools.sidebarToolComponents?.find((t) => t.componentName === tool.name)?.config || {},
                       };

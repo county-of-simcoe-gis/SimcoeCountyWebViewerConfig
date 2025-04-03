@@ -15,7 +15,7 @@ interface GeneralSettings {
   termsUrl?: string;
   showFeedbackMessageOnStartup?: boolean;
   leftClickIdentify?: boolean;
-  allowIdentityExport?: boolean;
+  allowIdentifyExport?: boolean;
   maxZoom?: number;
   showFloatingMenuHeader?: boolean;
   controls?: {
@@ -29,6 +29,8 @@ interface GeneralSettings {
     basemap?: boolean;
     gitHubButton?: boolean;
     scaleSelector?: boolean;
+    showGrid?: boolean;
+    extentHistory?: boolean;
   };
   rightClickMenuVisibility?: {
     basic_mode: boolean;

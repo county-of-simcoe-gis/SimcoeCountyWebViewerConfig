@@ -101,7 +101,7 @@ const MapList: React.FC = () => {
       <table className="table w-full whitespace-nowrap">
         <thead>
           <tr>
-            {["map_name", "changed_date", "changed_by", "is_secured", "is_default", "is_archived", "actions"].map((key) => (
+            {["map_name", "changed_date", "changed_by", "is_secured", "actions"].map((key) => (
               <th key={key}>
                 <div>
                   {key !== "actions" ? (
@@ -110,7 +110,7 @@ const MapList: React.FC = () => {
                         {key.replace(/_/g, " ").toUpperCase()}
                         {sortConfig.key === key && <span className="ml-1">{sortConfig.direction === "asc" ? "↑" : sortConfig.direction === "desc" ? "↓" : ""}</span>}
                       </button>
-                      {key === "is_secured" || key === "is_default" || key === "is_archived" ? (
+                      {key === "is_secured" ? (
                         <select
                           aria-label={`Filter by ${key.replace(/_/g, " ")}`}
                           className="block w-full mt-1 px-2 py-1 text-sm border rounded"
@@ -159,15 +159,23 @@ const MapList: React.FC = () => {
               <td>
                 <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" /> : <FaLockOpen className="text-gray-400" />}</div>
               </td>
-              <td>{mapConfig.is_default ? "Yes" : "No"}</td>
-              <td>{mapConfig.is_archived ? "Yes" : "No"}</td>
+
               <td>
                 <div className="flex gap-2">
                   <Link href={`/mapconfig/${mapConfig.id}`} className="btn btn-sm">
                     Edit
                   </Link>
                   <button
-                    onClick={() => window.open(`https://${mapConfig.is_secured ? "giswebdev.simcoe.ca/secure" : "giswebdev.simcoe.ca"}?MAP_ID=${mapConfig.map_name}`, "_blank")}
+                    onClick={() =>
+                      window.open(
+                        `${
+                          mapConfig.is_secured
+                            ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure"
+                            : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
+                        }?MAP_ID=${mapConfig.map_name}`,
+                        "_blank"
+                      )
+                    }
                     className="btn btn-sm"
                   >
                     Preview

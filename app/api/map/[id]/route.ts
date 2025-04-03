@@ -99,25 +99,46 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       hasEditorAccess = userLocations.some((loc) => mapSettings.editor_roles?.includes(loc));
     }
     // Check if user has required permissions
-    if (!hasAdminRole || !(hasEditorAccess || hasCountyAccess)) {
+    if (!hasEditorAccess) {
       return NextResponse.json({ error: "Unauthorized - Insufficient permissions" }, { status: 403 });
     }
 
-    // Proceed with deletion if authorized
-    await prisma.tbl_map_settings_json.deleteMany({
-      where: { parent_id: id },
-    });
+    if (hasAdminRole && hasCountyAccess) {
+      // Admin can perform actual deletion
+      await prisma.tbl_map_settings_json.deleteMany({
+        where: { parent_id: id },
+      });
 
-    // Then delete the map settings record
-    const result = await prisma.tbl_map_settings.delete({
-      where: { id },
-    });
+      const result = await prisma.tbl_map_settings.delete({
+        where: { id },
+      });
 
-    if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
-    return NextResponse.json(result, { status: 200 });
+      if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
+      return NextResponse.json(result, { status: 200 });
+    } else {
+      const mapSettings = await prisma.tbl_map_settings.findUnique({
+        where: { id },
+        select: { map_name: true },
+      });
+      // Non-admin users will archive instead of delete
+      // First update all associated JSON records to set active = false
+      await prisma.tbl_map_settings_json.updateMany({
+        where: { parent_id: id },
+        data: { active: false },
+      });
+
+      // Then mark the map settings as archived
+      const result = await prisma.tbl_map_settings.update({
+        where: { id },
+        data: { map_name: `${mapSettings?.map_name}_archived_${id}`, is_archived: true, changed_by: (token.email as string) || "system", changed_date: new Date() },
+      });
+
+      if (!result) return NextResponse.json({ error: "Not Found" }, { status: 404 });
+      return NextResponse.json(result, { status: 200 });
+    }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    console.error("Error deleting map config:", errorMessage);
+    console.error("Error processing map config:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

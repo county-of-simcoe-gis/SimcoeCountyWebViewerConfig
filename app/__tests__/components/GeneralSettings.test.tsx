@@ -31,7 +31,7 @@ jest.mock("@/stores/settingsStore", () => {
       showTermsOnStartup: false,
       showFeedbackMessageOnStartup: false,
       leftClickIdentify: false,
-      allowIdentityExport: false,
+      allowIdentifyExport: false,
       showFloatingMenuHeader: true,
       controls: {
         rotate: false,
@@ -44,6 +44,8 @@ jest.mock("@/stores/settingsStore", () => {
         basemap: true,
         gitHubButton: true,
         scaleSelector: false,
+        showGrid: true,
+        extentHistory: true,
       },
       rightClickMenuVisibility: {
         basic_mode: true,
@@ -159,6 +161,8 @@ describe("GeneralSettings Component", () => {
       { label: "Basemap", key: "basemap" },
       { label: "GitHub Button", key: "gitHubButton" },
       { label: "Scale Selector", key: "scaleSelector" },
+      { label: "Show Grid", key: "showGrid" },
+      { label: "Extent History", key: "extentHistory" },
     ];
 
     controlTests.forEach(({ label }) => {
@@ -176,7 +180,7 @@ describe("GeneralSettings Component", () => {
   describe("Click Behavior Section", () => {
     const behaviorTests = [
       { label: "Left Click Identify", key: "leftClickIdentify" },
-      { label: "Allow Identity Export", key: "allowIdentityExport" },
+      { label: "Allow Identify Export", key: "allowIdentifyExport" },
       { label: "Show Floating Menu Header", key: "showFloatingMenuHeader" },
     ];
 

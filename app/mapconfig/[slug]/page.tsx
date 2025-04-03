@@ -2,7 +2,6 @@
 import BaseMapSettings from "@/components/BaseMapSettings";
 import GeneralSettings from "@/components/GeneralSettings";
 import JSONEditor from "@/components/JSONEditor";
-import JSONViewer from "@/components/JSONViewer";
 import LayerSettings from "@/components/LayerSettings";
 import MapConfig from "@/components/MapConfig";
 import MyMapsSettings from "@/components/MyMapsSettings";
@@ -14,9 +13,9 @@ import VersionHistory from "@/components/VersionHistory";
 import { useGlobalStore } from "@/stores/globalStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSession } from "next-auth/react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FaCog, FaDatabase, FaFileAlt, FaFileCode, FaHistory, FaLayerGroup, FaMap, FaPalette, FaSearch, FaWrench } from "react-icons/fa";
+import { FaCog, FaDatabase, FaFileAlt, FaHistory, FaLayerGroup, FaMap, FaPalette, FaSearch, FaWrench } from "react-icons/fa";
 
 interface Params {
   params: Promise<{ slug: string }>;
@@ -28,9 +27,6 @@ export default function Page({ params }: Params) {
   const [slug, setSlug] = useState<string | null>(null);
   const { fetchMunicipalities } = useGlobalStore();
   const searchParams = useSearchParams();
-  const pathname = usePathname();
-  // Track if the component is mounted to handle navigation
-  const [isMounted, setIsMounted] = useState(false);
 
   // Prefetch data
   useEffect(() => {
@@ -42,7 +38,6 @@ export default function Page({ params }: Params) {
     versions,
     selectedVersion,
     fetchMapConfig,
-    fetchVersions,
     settings,
     selectVersion,
     fetchDefaultTemplate,
@@ -56,7 +51,7 @@ export default function Page({ params }: Params) {
   } = useSettingsStore();
 
   // Define valid tab names
-  const validTabs = ["general", "layers", "search", "tools", "mymaps", "themes", "reports", "basemap", "security", "viewJson", "editJson", "versions"];
+  const validTabs = ["general", "layers", "search", "tools", "mymaps", "themes", "reports", "basemap", "security", "editJson", "versions"];
 
   // Initialize with URL parameter if available, otherwise default to "general"
   const [selectedTab, setSelectedTab] = useState<string>("general");
@@ -76,36 +71,18 @@ export default function Page({ params }: Params) {
     if (searchCategories.length <= 0) fetchSearchCategories();
   }, []);
 
-  // Set mounted state when component mounts
-  useEffect(() => {
-    setIsMounted(true);
-    return () => setIsMounted(false);
-  }, []);
-
   useEffect(() => {
     const fetchSlug = async () => {
       const resolvedParams = await params;
-      setSlug(resolvedParams.slug);
+      if (resolvedParams.slug !== slug) {
+        setSlug(resolvedParams.slug);
+        // Clear any existing data to ensure fresh fetch
+        setMapConfig(null);
+        fetchMapConfig(resolvedParams.slug);
+      }
     };
     fetchSlug();
   }, [params]);
-
-  // Ensure data is refreshed when path changes or when revisiting the page
-  useEffect(() => {
-    if (slug && isMounted) {
-      // Clear any existing data to ensure fresh fetch
-      setMapConfig(null);
-      fetchMapConfig(slug);
-      fetchVersions();
-    }
-  }, [slug, pathname, isMounted, fetchMapConfig]);
-
-  // Only fetch versions after map config is loaded
-  useEffect(() => {
-    if (mapConfig?.id) {
-      fetchVersions();
-    }
-  }, [mapConfig?.id, fetchVersions]);
 
   const handleJsonUpdate = (json: string) => {
     if (selectedVersion) {
@@ -201,10 +178,6 @@ export default function Page({ params }: Params) {
 
             {isAdmin && (
               <>
-                <li onClick={() => setSelectedTab("viewJson")} className={getTabStyle("viewJson")}>
-                  <FaFileCode size={24} />
-                  <span className="ml-2">View JSON Object</span>
-                </li>
                 <li onClick={() => setSelectedTab("editJson")} className={getTabStyle("editJson")}>
                   <FaFileAlt size={24} />
                   <span className="ml-2">Edit JSON Object</span>
@@ -295,12 +268,7 @@ export default function Page({ params }: Params) {
               {selectedVersion ? <LayerSettings /> : <p>Loading...</p>}
             </div>
           )}
-          {selectedTab === "viewJson" && (
-            <div className="section">
-              <h2 className="text-xl font-semibold">View JSON</h2>
-              {selectedVersion ? <JSONViewer json={selectedVersion.json} /> : <p>Loading...</p>}
-            </div>
-          )}
+
           {selectedTab === "editJson" && (
             <div className="section">
               <h2 className="text-xl font-semibold">JSON Editor</h2>

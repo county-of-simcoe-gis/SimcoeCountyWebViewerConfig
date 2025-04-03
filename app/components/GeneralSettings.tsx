@@ -12,7 +12,7 @@ import RevertButton from "@/components/RevertButton";
 
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
 
-type ControlKey = "rotate" | "fullScreen" | "zoomInOut" | "currentLocation" | "zoomExtent" | "scale" | "scaleLine" | "basemap" | "gitHubButton" | "scaleSelector";
+type ControlKey = "rotate" | "fullScreen" | "zoomInOut" | "currentLocation" | "zoomExtent" | "scale" | "scaleLine" | "basemap" | "gitHubButton" | "scaleSelector" | "showGrid" | "extentHistory";
 
 const GeneralSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
@@ -219,7 +219,7 @@ const GeneralSettings: React.FC = () => {
                   type="checkbox"
                   className={`checkbox`}
                   checked={settings?.General.controls?.fullScreen ?? false}
-                  onChange={(e) => handleControlChange("fullscreen" as ControlKey, e.target.checked)}
+                  onChange={(e) => handleControlChange("fullScreen" as ControlKey, e.target.checked)}
                 />
               </label>
             </div>
@@ -235,7 +235,17 @@ const GeneralSettings: React.FC = () => {
                 />
               </label>
             </div>
-
+            <div key={"controls.extentHistory"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.extentHistory`, "Extent History", "Enables extent history control on the map")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.extentHistory ?? false}
+                  onChange={(e) => handleControlChange("extentHistory" as ControlKey, e.target.checked)}
+                />
+              </label>
+            </div>
             <div key={"controls.currentLocation"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
                 {renderFieldLabel(`controls.currentLocation`, "Current Location", "Enables current location control on the map")}
@@ -259,7 +269,17 @@ const GeneralSettings: React.FC = () => {
                 />
               </label>
             </div>
-
+            <div key={"controls.showGrid"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.showGrid`, "Show Grid", "Enables grid control on the map")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.showGrid ?? false}
+                  onChange={(e) => handleControlChange("showGrid" as ControlKey, e.target.checked)}
+                />
+              </label>
+            </div>
             <div key={"controls.scale"} className="form-control">
               <label className="cursor-pointer label  justify-start gap-2">
                 {renderFieldLabel(`controls.scale`, "Scale", "Enables scale control on the map")}
@@ -325,8 +345,8 @@ const GeneralSettings: React.FC = () => {
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("allowIdentityExport", "Allow Identity Export", "Enables identity export control on the map")}
-              <input type="checkbox" className={`checkbox`} checked={settings?.General.allowIdentityExport ?? false} onChange={(e) => handleLocalChange("allowIdentityExport", e.target.checked)} />
+              {renderFieldLabel("allowIdentifyExport", "Allow Identify Export", "Enables identify export control on the map")}
+              <input type="checkbox" className={`checkbox`} checked={settings?.General.allowIdentifyExport ?? false} onChange={(e) => handleLocalChange("allowIdentifyExport", e.target.checked)} />
             </label>
           </div>
 
@@ -362,13 +382,13 @@ const GeneralSettings: React.FC = () => {
           <div className="form-control">
             <label className="cursor-pointer label">
               {renderFieldLabel("showTermsOnStartup", "Show Terms on Startup", "Enables terms on startup control on the map")}
-              <input type="checkbox" className={`checkbox`} checked={settings?.General.showTermsOnStartup ?? false} onChange={(e) => handleLocalChange("showTermsOnStartup", e.target.checked)} />
+              <input type="checkbox" className={`checkbox`} checked={settings?.General.showTermsOnStartup ?? true} onChange={(e) => handleLocalChange("showTermsOnStartup", e.target.checked)} />
             </label>
           </div>
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showFeedbackMessageOnStartup", "Show Feedback Message on Startup", "Enables feedback message on startup control on the map")}
+              {renderFieldLabel("showFeedbackMessageOnStartup", "Show Feedback Message on Startup", "Prompts for feedback 60 seconds after map loads.")}
               <input
                 type="checkbox"
                 className={`checkbox`}

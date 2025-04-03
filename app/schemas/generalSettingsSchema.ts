@@ -16,7 +16,7 @@ export const generalSettingsSchema = z.object({
   showTermsOnStartup: z.boolean().optional(),
   showFeedbackMessageOnStartup: z.boolean().optional(),
   leftClickIdentify: z.boolean().optional(),
-  allowIdentityExport: z.boolean().optional(),
+  allowIdentifyExport: z.boolean().optional(),
   showFloatingMenuHeader: z.boolean().optional(),
   controls: z
     .object({
@@ -30,6 +30,8 @@ export const generalSettingsSchema = z.object({
       basemap: z.boolean().optional(),
       gitHubButton: z.boolean().optional(),
       scaleSelector: z.boolean().optional(),
+      showGrid: z.boolean().optional(),
+      extentHistory: z.boolean().optional(),
     })
     .optional(),
 });

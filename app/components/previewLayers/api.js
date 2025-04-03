@@ -1,18 +1,37 @@
 import { getSession } from "next-auth/react";
+import axiosInstance from "@/lib/axiosInstance";
 
 async function getBearerToken(callback) {
   try {
     // Get the NextAuth session
     const session = await getSession();
 
-    if (!session || !session.accessToken) {
-      console.log("No active session or access token found");
+    if (!session) {
+      console.log("No active session");
       callback({ error: 1 });
       return;
     }
-
-    // Return the token in the expected format
-    callback(`Bearer ${session.accessToken}`);
+    const { data: token } = await axiosInstance.get("/auth/token");
+    if (token.error) {
+      console.error("Error getting token:", token.error);
+      callback({ error: 1 });
+      return;
+    }
+    if (token.accessToken) {
+      if (token.expires < new Date().getTime()) {
+        console.log("Token expired, refreshing...");
+        const { data: refreshedToken } = await axiosInstance.post("/auth/refresh");
+        if (refreshedToken.error) {
+          console.error("Error refreshing token:", refreshedToken.error);
+          callback({ error: 1 });
+          return;
+        }
+        token.accessToken = refreshedToken.accessToken;
+        token.expires = refreshedToken.expires;
+      }
+      callback(`Bearer ${token.accessToken}`);
+      return;
+    }
   } catch (error) {
     console.error("Error getting NextAuth session:", error);
     callback({ error: 1 });
