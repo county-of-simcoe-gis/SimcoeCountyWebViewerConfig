@@ -121,7 +121,7 @@ const MapComponent: React.FC<MapProps> = ({ centerCoordinates, zoom, onUpdateVie
     }
   }, [centerCoordinates, map]);
 
-  const handleMapClick = (event: import("ol/MapBrowserEvent").default<MouseEvent>, map: MapControl) => {
+  const handleMapClick = (event: import("ol/MapBrowserEvent").default<KeyboardEvent | WheelEvent | PointerEvent>, map: MapControl) => {
     const currentCoordinate = map.getCoordinateFromPixel(event.pixel);
     pointSource.clear();
     const feature = new Feature({

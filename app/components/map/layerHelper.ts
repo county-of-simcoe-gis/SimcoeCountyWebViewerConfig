@@ -1,5 +1,4 @@
 import axios from "axios";
-import { stylefunction } from "ol-mapbox-style";
 import Collection from "ol/Collection";
 import Feature from "ol/Feature";
 import { FeatureLike } from "ol/Feature"; // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -85,8 +84,6 @@ export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | Ti
 
     case "VectorTile":
       const rootPath = layerConfig.rootPath !== undefined ? layerConfig.rootPath : null;
-      const spritePath = layerConfig.spritePath !== undefined ? layerConfig.spritePath : null;
-      const pngPath = layerConfig.pngPath !== undefined ? layerConfig.pngPath : null;
       const minZoom = layerConfig.minZoom !== undefined ? layerConfig.minZoom : null;
       const maxZoom = layerConfig.maxZoom !== undefined ? layerConfig.maxZoom : null;
 
@@ -108,12 +105,11 @@ export const createLayer = (layerConfig: LayerConfig): ImageLayer<ImageWMS> | Ti
           .get(rootPath)
           .then((response) => response.data)
           .then((glStyle: MapboxGLStyle) => {
-            axios
-              .get(spritePath || `${glStyle.sprite}.json`)
-              .then((response) => response.data)
-              .then((spriteData: Record<string, unknown>) => {
-                stylefunction(vectorTileLayer, glStyle, "esri", undefined, spriteData, pngPath || `${glStyle.sprite}.png`);
+            if (typeof window !== "undefined") {
+              import("ol-mapbox-style").then(({ applyStyle }) => {
+                applyStyle(vectorTileLayer, glStyle);
               });
+            }
           });
       }
 
