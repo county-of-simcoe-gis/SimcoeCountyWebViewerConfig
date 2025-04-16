@@ -10,15 +10,13 @@ import { ThemeZoningType } from "@/interfaces/ThemeZoningType";
 import Avl from "./Avl";
 import RevertButton from "./RevertButton";
 import Tooltip from "./Tooltip";
-import { useSession } from "next-auth/react";
 import axiosInstance from "@/lib/axiosInstance";
 import { tbl_opengis_sidebar_components } from "@prisma/client";
 // import { ThemeAvlType } from "@/interfaces/ThemeAvlType";
 
 const ThemeSettings: React.FC = () => {
   const { settings, handleChange, mapConfig } = useSettingsStore();
-  const { data: session } = useSession();
-  const [isAdmin, setIsAdmin] = useState(false);
+
   const [availableThemes, setAvailableThemes] = useState<tbl_opengis_sidebar_components[]>([]);
 
   const [selectedDescription, setSelectedDescription] = useState<string | null>(null);
@@ -82,16 +80,8 @@ const ThemeSettings: React.FC = () => {
   }, [settings?.Themes, handleChange]);
 
   useEffect(() => {
-    const checkAdminStatus = () => {
-      const userRoles = session?.user?.roles || [];
-      setIsAdmin(userRoles.includes("admin"));
-    };
-
-    checkAdminStatus();
-  }, [session]);
-  useEffect(() => {
     const fetchThemes = async () => {
-      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=THEME${isAdmin && mapConfig?.is_secured ? "" : "&is_secure=false"}`);
+      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=THEME${mapConfig?.is_secured ? "" : "&is_secure=false"}`);
       setAvailableThemes(response.data);
     };
     fetchThemes();
@@ -162,10 +152,17 @@ const ThemeSettings: React.FC = () => {
         </h3>
         <ul className="space-y-2">
           {availableThemes.map((theme) => {
-            const isDisabled = settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name)?.disable === true;
-
+            const currentTheme = settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name || t.id === theme.component_id);
+            let isDisabled = currentTheme?.disable === true;
+            if (
+              mapConfig?.is_secured &&
+              ["Campus", "OneCall", "AppTrack", "Five11LiveFeeds", "Broadband", "Zoning", "CommercialRealEstate", "RoadConstruction"].includes(theme.component_name ?? "") &&
+              currentTheme === undefined
+            ) {
+              isDisabled = true;
+            }
             return (
-              <li key={theme.name} className={`flex items-center gap-4 p-2 bg-base-100 rounded ${isDisabled ? "opacity-50" : ""}`}>
+              <li key={theme.component_name} className={`flex items-center gap-4 p-2 bg-base-100 rounded ${isDisabled ? "opacity-50" : ""}`}>
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"

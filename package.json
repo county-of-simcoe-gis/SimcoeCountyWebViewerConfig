@@ -1,6 +1,6 @@
 {
   "name": "simcoecounty-webviewer-config",
-  "version": "0.1.1",
+  "version": "0.0.1-Build-20250416.1",
   "private": true,
   "scripts": {
     "dev": "next dev",

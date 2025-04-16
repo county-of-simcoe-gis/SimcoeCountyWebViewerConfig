@@ -4,6 +4,7 @@ import React from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { tbl_map_settings_json } from "@prisma/client";
 import { useRouter } from "next/navigation";
+import axiosInstance from "@/lib/axiosInstance";
 
 interface VersionHistoryProps {
   versions: tbl_map_settings_json[];
@@ -31,20 +32,14 @@ const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) =
     }
 
     try {
-      const response = await fetch("/api/map/copy", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ versionId: version.id }),
-      });
+      const response = await axiosInstance.post("/map/copy", { versionId: version.id });
 
-      if (!response.ok) {
+      if (response.status !== 200) {
         console.error("Failed to copy map config");
         return;
       }
 
-      const newMap = await response.json();
+      const newMap = response.data;
       router.push(`/mapconfig/${newMap.parent_id}`);
     } catch (error) {
       console.error("Error copying map config", error);

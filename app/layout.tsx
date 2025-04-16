@@ -4,8 +4,6 @@ import { Inter } from "next/font/google";
 
 import AuthProvider from "@/auth/Provider";
 import Header from "@/components/Header";
-import { authOptions } from "@/auth/authOptions";
-import { getServerSession } from "next-auth";
 import "./globals.css";
 import Modal from "@/components/Modal";
 
@@ -20,24 +18,15 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getServerSession(authOptions);
   return (
     <html lang="en">
       <body className={inter.className}>
         <AuthProvider>
           <Providers>
             <Header />
-
-            {session && (
-              <span className="text-green text-sm max-w-[250px] text-ellipsis">
-                Welcome, {session?.user?.name}
-                <br />
-                Roles: {session?.user?.roles?.map((role: string) => role).join(", ")}
-                <br />
-                Locations: {session?.user?.locations?.map((location: string) => location).join(", ")}
-              </span>
-            )}
-            {children}
+            <main className="container mx-auto p-4">
+              <div className="bg-white shadow-md rounded-lg p-6">{children}</div>
+            </main>
             <Modal />
           </Providers>
         </AuthProvider>

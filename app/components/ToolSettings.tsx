@@ -7,14 +7,11 @@ import PrintSettings from "./PrintSettings";
 import { FaLock, FaLockOpen } from "react-icons/fa";
 import RevertButton from "./RevertButton";
 import Tooltip from "./Tooltip";
-import { useSession } from "next-auth/react";
 import axiosInstance from "@/lib/axiosInstance";
 import { tbl_opengis_sidebar_components } from "@prisma/client";
 
 const ToolSettings: React.FC = () => {
   const { settings, handleChange, mapConfig } = useSettingsStore();
-  const { data: session } = useSession();
-  const [isAdmin, setIsAdmin] = useState(false);
 
   const [availableTools, setAvailableTools] = useState<tbl_opengis_sidebar_components[]>([]);
   const [selectedPrintTool, setSelectedPrintTool] = useState<string | null>(null);
@@ -64,18 +61,9 @@ const ToolSettings: React.FC = () => {
     handleChange(updatedSettings, updatedDefaultSettings);
   }, [settings?.Tools, handleChange]);
 
-  // Check if user is admin using session
-  useEffect(() => {
-    const checkAdminStatus = () => {
-      const userRoles = session?.user?.roles || [];
-      setIsAdmin(userRoles.includes("admin"));
-    };
-
-    checkAdminStatus();
-  }, [session]);
   useEffect(() => {
     const fetchTools = async () => {
-      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=TOOL${isAdmin && mapConfig?.is_secured ? "" : "&is_secure=false"}`);
+      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=TOOL${mapConfig?.is_secured ? "" : "&is_secure=false"}`);
       setAvailableTools(response.data);
     };
     fetchTools();

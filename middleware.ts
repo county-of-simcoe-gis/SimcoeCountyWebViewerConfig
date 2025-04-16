@@ -2,24 +2,44 @@ import { default as nextAuthMiddleware } from "next-auth/middleware";
 import type { NextRequestWithAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
-//custom middleware can go here if needed - middleware is a reserved word and the default = middleware from next-auth/middleware is exported above
-export default function middleware(req: NextRequestWithAuth) {
-  // console.log("middleware", req);
+// Read basePath from environment variable ONCE
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ""; // Default to empty string if not set
 
-  // If SKIP_AUTH is set, skip authentication (ONLY FOR TESTING PURPOSES)
-  if (process.env.SKIP_AUTH != "true") {
-    return nextAuthMiddleware(req);
-  } else {
-    const response = NextResponse.next();
-    return response;
+// Define paths relative to the basePath that should bypass NextAuth checks
+const excludedPrefixes = [
+  `${basePath}/api/auth`, // NextAuth's own API routes
+  // Add any other public API endpoints under basePath if needed
+];
+
+export default function middleware(req: NextRequestWithAuth) {
+  const { pathname } = req.nextUrl;
+  // console.log("Middleware:", { pathname, basePath });
+  // Check if the request path is outside the configured basePath
+  // If basePath is set, only apply auth logic to paths starting with it.
+  if (basePath && !pathname.startsWith(basePath)) {
+    // console.log("Path outside basePath, bypassing auth.");
+    // Let Next.js handle routing (it should manage basePath redirects etc.)
+    return NextResponse.next();
   }
+
+  // Check if the path matches any excluded prefixes (relative to basePath)
+  const isExcluded = excludedPrefixes.some((prefix) => pathname.startsWith(prefix));
+  if (isExcluded) {
+    // console.log("Path is excluded, bypassing auth.");
+    // This is an auth API route or other explicitly excluded path, let it pass through.
+    return NextResponse.next();
+  }
+
+  // For all other relevant paths, apply NextAuth middleware
+  // console.log("Applying nextAuthMiddleware.");
+  return nextAuthMiddleware(req);
 }
 
 export const config = {
-  // *: zero or more characters
-  // +: one or more characters
-  // ?: zero or one character
-
-  //Secure everything except Auth routes (those are excluded by next-auth)
-  matcher: ["/(.*)"],
+  // Updated Matcher:
+  // Match everything EXCEPT specific Next.js internals and common static files.
+  // The actual basePath and auth logic is handled inside the function above.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|api).*)", // Exclude static assets, images, favicon, and a potential health check globally
+  ],
 };

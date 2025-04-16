@@ -22,11 +22,10 @@ export const authOptions: NextAuthOptions = {
       authorization: {
         params: {
           scope: `openid profile email offline_access${process.env.GEOSERVER_SCOPE ? ` ${process.env.GEOSERVER_SCOPE}` : ""}`,
-          // Add additional scopes as needed, for example:
-          // scope: "openid profile email User.Read Calendar.Read",
+          // Set the redirect_uri to force the correct callback URL that matches the Azure AD app registration reply URL
+          redirect_uri: `${process.env.NEXTAUTH_URL}/callback/azure-ad`,
         },
       },
-
       profile(profile) {
         return {
           id: profile.sub,
@@ -39,9 +38,18 @@ export const authOptions: NextAuthOptions = {
       },
     }),
   ],
+  // debug: true,
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60,
+  },
+  // Add these configuration options to properly handle basePath
+  useSecureCookies: process.env.NODE_ENV === "production",
+  // Define URLs explicitly
+  pages: {
+    signIn: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/signin`,
+    signOut: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/signout`,
+    error: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/error`,
   },
   callbacks: {
     jwt: async ({ token, account, profile }) => {
@@ -60,11 +68,13 @@ export const authOptions: NextAuthOptions = {
       if (profile) {
         const groups = profile?.groups || [];
         const authorization = await AuthorizeUser(groups);
-        if (authorization && authorization.roles.includes("admin") && extendedToken.email?.endsWith("@simcoe.ca")) {
+        if (authorization && authorization.roles.includes("admin") && extendedToken.email?.endsWith("@simcoe.ca") && !authorization.locations.includes("COUNTY OF SIMCOE")) {
           authorization.locations.push("COUNTY OF SIMCOE");
         }
-        return { ...extendedToken, roles: authorization.roles, locations: authorization.locations };
-      } else return extendedToken;
+        extendedToken.roles = authorization.roles;
+        extendedToken.locations = authorization.locations;
+      }
+      return extendedToken;
     },
     session: async ({ session, token }) => {
       const extendedToken = token as ExtendedToken;
@@ -77,5 +87,20 @@ export const authOptions: NextAuthOptions = {
         },
       };
     },
+    // redirect: async ({ url, baseUrl }) => {
+    //   // If the URL starts with a slash, it's a relative URL
+    //   if (url.startsWith("/")) {
+    //     // The baseUrl already includes the basePath since we set NEXTAUTH_URL correctly
+    //     return `${baseUrl}${url}`;
+    //   }
+
+    //   // If URL is on the same origin as the baseUrl
+    //   else if (new URL(url).origin === new URL(baseUrl).origin) {
+    //     return url;
+    //   }
+
+    //   // Default to the baseUrl (which includes the basePath)
+    //   return baseUrl;
+    // },
   },
 };
