@@ -25,7 +25,7 @@ export default async function RootLayout({
           <Providers>
             <Header />
             <main className="container mx-auto p-4">
-              <div className="bg-white shadow-md rounded-lg p-6">{children}</div>
+              <div className="bg-card text-card-foreground shadow-md rounded-lg p-6">{children}</div>
             </main>
             <Modal />
           </Providers>

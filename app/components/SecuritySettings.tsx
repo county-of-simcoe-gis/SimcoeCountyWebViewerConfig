@@ -20,7 +20,7 @@ const SecuritySettings: React.FC = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-sm">
+    <div className="bg-card text-card-foreground p-6 rounded-lg shadow-sm">
       <h2 className="text-lg font-semibold mb-4">Security Settings</h2>
       <div className="form-control mb-4">
         <label className="label cursor-pointer">

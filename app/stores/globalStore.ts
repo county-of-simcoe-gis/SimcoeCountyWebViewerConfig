@@ -19,8 +19,12 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
     try {
       const response = await axiosInstance.get<tbl_municipality_lookup[]>("/municipalities");
       set({ municipalities: response.data });
-    } catch (error) {
-      console.error("Error fetching municipalities:", error);
+    } catch (error: unknown) {
+      // Don't log 401 errors as they are expected when not authenticated
+      const axiosError = error as { response?: { status?: number } };
+      if (axiosError?.response?.status !== 401) {
+        console.error("Error fetching municipalities:", error);
+      }
     }
   },
 }));

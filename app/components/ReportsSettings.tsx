@@ -43,7 +43,7 @@ const ReportsSettings: React.FC = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-sm">
+    <div className="bg-card text-card-foreground p-6 rounded-lg shadow-sm">
       <div className="form-control">
         <label className="label cursor-pointer justify-start gap-2">
           <span className="label-text flex items-center gap-2">
@@ -51,7 +51,13 @@ const ReportsSettings: React.FC = () => {
             <RevertButton field="Reports.hideReports" />
           </span>
           <Tooltip text="This will hide the Reports Tab in the Sidebar" testId="tooltip" />
-          <input type="checkbox" name="hideReports" className="toggle toggle-primary ml-auto" checked={settings?.Reports?.hideReports ?? false} onChange={handleReportSettingChange} />
+          <input 
+            type="checkbox" 
+            name="hideReports" 
+            className="toggle toggle-primary ml-auto" 
+            checked={settings?.Reports?.hideReports ?? false} 
+            onChange={handleReportSettingChange} 
+          />
         </label>
       </div>
     </div>

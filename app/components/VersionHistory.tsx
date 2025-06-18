@@ -12,7 +12,7 @@ interface VersionHistoryProps {
 }
 
 const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) => {
-  const { selectVersion, publishVersion } = useSettingsStore();
+  const { selectVersion, publishVersion, unpublishVersion } = useSettingsStore();
   const router = useRouter();
   const [currentPage, setCurrentPage] = React.useState(1);
   const [itemsPerPage, setItemsPerPage] = React.useState(10);
@@ -26,6 +26,14 @@ const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) =
     publishVersion(version.id);
   };
 
+  const handleUnpublishVersion = (version: tbl_map_settings_json) => {
+    if (!window.confirm("Are you sure you want to unpublish this version?")) {
+      return;
+    }
+    onSelect(version);
+    unpublishVersion(version.id);
+  };
+
   const handleCopyToNewMap = async (version: tbl_map_settings_json) => {
     if (!window.confirm("Are you sure you want to copy to a new map?")) {
       return;
@@ -34,7 +42,7 @@ const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) =
     try {
       const response = await axiosInstance.post("/map/copy", { versionId: version.id });
 
-      if (response.status !== 200) {
+      if (response.status !== 201) {
         console.error("Failed to copy map config");
         return;
       }
@@ -84,6 +92,11 @@ const VersionHistory: React.FC<VersionHistoryProps> = ({ versions, onSelect }) =
                       <button className="btn btn-sm btn-primary" onClick={() => selectVersion(version)}>
                         View/Edit
                       </button>
+                      {version.active && (
+                        <button className="btn btn-sm btn-secondary" onClick={() => handleUnpublishVersion(version)}>
+                          Unpublish Version
+                        </button>
+                      )}
                       {!version.active && (
                         <button className="btn btn-sm btn-success" onClick={() => handlePublishVersion(version)}>
                           Publish Version

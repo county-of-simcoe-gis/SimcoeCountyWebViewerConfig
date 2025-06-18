@@ -107,6 +107,7 @@ const translationTable: { [section: string]: Mapping } = {
   },
   Search: {
     children: {
+      hideSearch: { sourceKey: "hideSearch" },
       municipality: { sourceKey: "municipality" },
       placeHolder: { sourceKey: "search.placeHolder", default: "" },
       hideTypes: { sourceKey: "search.hideTypes", default: false },
@@ -277,6 +278,7 @@ const translationTable: { [section: string]: Mapping } = {
   },
   Basemaps: {
     children: {
+      defaultButton: { sourceKey: "defaultButton" },
       imageryServices: { sourceKey: "baseMapServices.imageryServices", default: [] },
       topoServices: { sourceKey: "baseMapServices.topoServices", default: [] },
     },
@@ -326,6 +328,7 @@ function mapSourceToObject(src: unknown, mapping: Mapping): unknown {
   if (mapping.transform) {
     return mapping.transform(src);
   }
+
   // If there are children, build a nested object:
   if (mapping.children) {
     const obj: Record<string, unknown> = {};
@@ -334,10 +337,12 @@ function mapSourceToObject(src: unknown, mapping: Mapping): unknown {
     }
     return obj;
   }
-  // Otherwise, if a sourceKey is defined, try to retrieve its value:
+
+  // Extract value from sourceKey first, if defined:
   if (mapping.sourceKey) {
     const parts = mapping.sourceKey.split(".");
     let value = src;
+
     for (const part of parts) {
       value = value ? (value as Record<string, unknown>)[part] : undefined;
     }

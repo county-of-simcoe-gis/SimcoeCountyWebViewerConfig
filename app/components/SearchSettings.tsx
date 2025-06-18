@@ -84,7 +84,7 @@ const SearchSettings: React.FC = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+    <div className="bg-card text-card-foreground p-6 rounded-lg shadow-sm border border-border">
       <div className="form-control mb-5">
         <label className="label cursor-pointer justify-start gap-2" htmlFor="hideSearch">
           <span className="label-text flex items-center gap-2">

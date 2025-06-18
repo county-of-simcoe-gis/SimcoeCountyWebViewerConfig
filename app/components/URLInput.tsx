@@ -9,9 +9,10 @@ interface URLInputProps {
   error?: string;
   field?: string;
   tooltip?: string;
+  placeholder?: string;
 }
 
-const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, field, tooltip }) => (
+const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, field, tooltip, placeholder }) => (
   <div className="form-control">
     <label className="label">
       <div className="flex items-center gap-2">
@@ -26,8 +27,8 @@ const URLInput: React.FC<URLInputProps> = ({ label, value, onChange, error, fiel
         className={`input input-bordered w-full ${error ? "input-error" : ""}`}
         value={value ?? ""}
         onChange={onChange}
-        title={`Enter the ${label.toLowerCase()}`}
-        placeholder={`Enter ${label.toLowerCase()}`}
+        title={placeholder ??`Enter the ${label.toLowerCase()}`}
+        placeholder={placeholder ?? `Enter ${label.toLowerCase()}`}
       />
       {value && (
         <button className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-500" onClick={() => window.open(value, "_blank")} title="Open URL in new window">

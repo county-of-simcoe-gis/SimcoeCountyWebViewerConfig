@@ -69,7 +69,7 @@ describe("JSONEditor Component", () => {
     });
   });
 
-  it("minifies the JSON when Minify JSON button is clicked", async () => {
+  it("minifies the JSON when Minify button is clicked", async () => {
     const onUpdate = jest.fn();
     const unminifiedJson = '{ foo: "bar", baz: { qux: "quux" } }';
     // When you pass the object, the initial state becomes the pretty printed version:
@@ -82,7 +82,7 @@ describe("JSONEditor Component", () => {
     // Initially, it should be pretty printed:
     expect(textArea).toHaveValue(unminifiedJsonPretty);
 
-    const minifyButton = screen.getByRole("button", { name: /minify json/i });
+    const minifyButton = screen.getByRole("button", { name: /minify/i });
     userEvent.click(minifyButton);
 
     await waitFor(() => {
@@ -90,7 +90,7 @@ describe("JSONEditor Component", () => {
     });
   });
 
-  it("pretty prints the JSON when Pretty Print JSON button is clicked", async () => {
+  it("pretty prints the JSON when Format button is clicked", async () => {
     const onUpdate = jest.fn();
     const unminifiedJson = { foo: "bar", baz: { qux: "quux" } };
     const minifiedJsonString = JSON.stringify(unminifiedJson);
@@ -99,7 +99,7 @@ describe("JSONEditor Component", () => {
     // Here, we start with a minified JSON string.
     render(<JSONEditor json={prettyPrintedJson} onUpdate={onUpdate} />);
     const textArea = screen.getByRole("textbox");
-    const prettyPrintButton = screen.getByRole("button", { name: /pretty print json/i });
+    const prettyPrintButton = screen.getByRole("button", { name: /format/i });
 
     // Simulate a change by pasting modified JSON into the text area
     fireEvent.change(textArea, {

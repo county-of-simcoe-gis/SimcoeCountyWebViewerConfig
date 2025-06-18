@@ -11,7 +11,7 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
   const [localSource, setLocalSource] = useState<Partial<LayerSourceType>>({});
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [pendingTypeChange, setPendingTypeChange] = useState<string | null>(null);
-
+  const [urlPlaceholder, setUrlPlaceholder] = useState<string | null>(null);
   useEffect(() => {
     if (source) {
       setLocalSource(source);
@@ -20,6 +20,23 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     }
   }, [source]);
 
+  useEffect(() => {
+    setUrlPlaceholder(getUrlPlaceholder(localSource.type, localSource.sourceType));
+  }, [localSource.type, localSource.sourceType]);
+
+  const getUrlPlaceholder = (type: string | undefined, sourceType: string | undefined) => {
+    if (type === "arcgis") return "Enter ArcGIS service URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/Assessment_Parcels_Dynamic/MapServer/)";
+    else if (type === "geoserver") return "Enter GeoServer service URL (e.g. https://opengis.simcoe.ca/geoserver/simcoe/Config_Public_Default/ows?service=wms&version=1.3.0&request=GetCapabilities)";
+    else if (type === "layer" && sourceType === "ImageArcGISRest") return "Enter ArcGIS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
+    else if (type === "layer" && sourceType === "TileArcGISRest") return "Enter ArcGIS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
+    else if (type === "layer" && sourceType === "ImageWMS") return "Enter WMS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
+    else if (type === "layer" && sourceType === "TileWMS") return "Enter WMS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
+    else if (type === "layer" && sourceType === "XYZ") return "Enter XYZ service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
+    else if (type === "layer" && sourceType === "WMTS") return "Enter WMTS service URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/911_Ranges_Labels_Cache/MapServer/WMTS/1.0.0/WMTSCapabilities.xml)";
+    else if (type === "layer") return "Enter layer URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/911_Ranges_Labels_Cache/MapServer/WMTS/1.0.0/WMTSCapabilities.xml)";
+
+    return "";
+  };
   const handleFieldChange = (field: string, value: LayerSourceType[keyof LayerSourceType]) => {
     const updated = { ...localSource, [field]: value };
     setLocalSource(updated);
@@ -118,7 +135,7 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
   return (
     <div className="bg-base-200 p-4 rounded shadow-sm">
       {showConfirmation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50">
           <div className="bg-base-100 p-6 rounded-lg shadow-lg max-w-md w-full">
             <h3 className="text-lg font-bold mb-4">Change Layer Source Type?</h3>
             <p className="mb-4">Changing the layer source type will clear all type-specific fields. Are you sure you want to continue?</p>
@@ -182,6 +199,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
           value={localSource.layerUrl ?? ""}
           aria-label="URL input"
           onChange={(e) => handleFieldChange("layerUrl", e.target.value)}
+          tooltip={urlPlaceholder || undefined}
+          placeholder={urlPlaceholder || undefined}
         />
       </div>
 

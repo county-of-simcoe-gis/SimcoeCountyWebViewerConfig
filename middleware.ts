@@ -38,8 +38,9 @@ export default function middleware(req: NextRequestWithAuth) {
 export const config = {
   // Updated Matcher:
   // Match everything EXCEPT specific Next.js internals and common static files.
-  // The actual basePath and auth logic is handled inside the function above.
+  // API routes are included so they can be properly authenticated.
+  // The actual basePath and auth logic (including excluding /api/auth) is handled inside the function above.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api).*)", // Exclude static assets, images, favicon, and a potential health check globally
+    "/((?!_next/static|_next/image|favicon.ico).*)", // Exclude only static assets, images, and favicon
   ],
 };

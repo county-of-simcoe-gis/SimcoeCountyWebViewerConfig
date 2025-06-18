@@ -8,8 +8,11 @@ interface TooltipProps {
 }
 
 const Tooltip: React.FC<TooltipProps> = ({ text, className = "", testId }) => {
+  // Add default positioning for better modal compatibility
+  const defaultClassName = className || "tooltip-left";
+  
   return (
-    <div className={`tooltip ${className}`} data-tip={text} data-testid={testId}>
+    <div className={`tooltip ${defaultClassName}`} data-tip={text} data-testid={testId}>
       <FaInfoCircle className="w-4 h-4 text-blue-500" />
     </div>
   );

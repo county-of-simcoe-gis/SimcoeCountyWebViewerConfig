@@ -352,7 +352,7 @@ const GeneralSettings: React.FC = () => {
 
           <div className="form-control">
             <label className="cursor-pointer label">
-              {renderFieldLabel("showFloatingMenuHeader", "Show Floating Menu Header", "Enables floating menu header control on the map")}
+              {renderFieldLabel("showFloatingMenuHeader", "Show Right Click Menu Header", "Enables right click menu header control on the map")}
               <input
                 type="checkbox"
                 className={`checkbox`}

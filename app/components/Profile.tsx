@@ -122,12 +122,12 @@ const Profile = () => {
         </div>
       )}
       {status === "unauthenticated" && (
-        <Link href="/api/auth/signin" id="signInBtn" className="btn btn-link text-white">
+        <Link href="/api/auth/signin" id="signInBtn" className="btn btn-link text-primary-foreground">
           Sign In
         </Link>
       )}
       {status === "loading" && (
-        <button className="btn btn-link text-white" disabled>
+        <button className="btn btn-link text-primary-foreground" disabled>
           <span className="loading loading-spinner loading-xs"></span>
         </button>
       )}

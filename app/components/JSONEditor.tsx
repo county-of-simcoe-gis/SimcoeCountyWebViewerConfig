@@ -80,17 +80,17 @@ const JSONEditor: React.FC<JSONEditorProps> = ({ json, onUpdate }) => {
       />
       <div className="mt-2">
         {hasEditAccess && (
-          <button onClick={handleUpdate} className={`mr-2 p-2 ${isModified ? "bg-yellow-500" : "bg-gray-300"} text-white`} disabled={!isModified}>
+          <button onClick={handleUpdate} className={`mr-2 p-2 ${isModified ? "bg-yellow-500 hover:bg-yellow-600" : "bg-muted text-muted-foreground"} text-primary-foreground`} disabled={!isModified}>
             Update
           </button>
         )}
-        <button onClick={minifyJson} className={`mr-2 p-2 bg-blue-500 text-white`}>
-          Minify JSON
+        <button onClick={minifyJson} className={`mr-2 p-2 bg-primary text-primary-foreground hover:bg-primary/90`}>
+          Minify
         </button>
-        <button onClick={prettyPrintJson} className={`mr-2 p-2 bg-green-500 text-white`}>
-          Pretty Print JSON
+        <button onClick={prettyPrintJson} className={`mr-2 p-2 bg-secondary text-secondary-foreground hover:bg-secondary/90`}>
+          Format
         </button>
-        <button onClick={handleReset} className={`mr-2 p-2 bg-red-500 text-white`}>
+        <button onClick={handleReset} className={`mr-2 p-2 bg-destructive text-destructive-foreground hover:bg-destructive/90`}>
           Reset
         </button>
       </div>

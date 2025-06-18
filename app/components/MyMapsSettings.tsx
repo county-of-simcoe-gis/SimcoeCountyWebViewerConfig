@@ -81,7 +81,7 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
     if (name === "hideMyMaps" || name === "mailingLabelUsePartnerData") {
       const updatedSettings = {
         ...settingsWithDefaults,
-        [name]: !checked,
+        [name]: checked,
       };
       setSettingsWithDefaults(updatedSettings);
       console.log("Updated settings (top-level):", updatedSettings);
@@ -139,7 +139,7 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-sm">
+    <div className="bg-card text-card-foreground p-6 rounded-lg shadow-sm">
       <form>
         <div className="flex flex-col">
           <div className="form-control mb-4">
@@ -166,7 +166,7 @@ const MyMapsSettings: React.FC<MyMapsSettingsProps> = ({ settings, onSettingsCha
               name="mailingLabelUsePartnerData"
               className="toggle toggle-primary ml-auto"
               type="checkbox"
-              checked={settingsWithDefaults.mailingLabelUsePartnerData ?? true}
+              checked={settingsWithDefaults.mailingLabelUsePartnerData || false}
               onChange={handleCheckboxChange}
             />
           </label>

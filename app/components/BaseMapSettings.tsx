@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { BasemapSourceType, BasemapImageryService } from "@/interfaces/BasemapSourceType";
 import Tooltip from "./Tooltip";
+import imageryServicesConfig from "@/../config/imagery-services.json";
 
 // URL validation function
 const isValidUrl = (url: string): boolean => {
@@ -55,89 +56,10 @@ export const ValidatedUrlInput: React.FC<{
   );
 };
 
-// Default basemap configuration from the provided JSON
+// Default basemap configuration using the imported JSON
 const DEFAULT_BASEMAP_CONFIG: BasemapSourceType = {
   defaultButton: "topo",
-  imageryServices: [
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_1954_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "1954",
-      fullExtent: [-8939199.533337621, 5454802.440978845, -8801041.585877508, 5612748.673941727],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_1978_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "1978",
-      fullExtent: [-8939198.774465304, 5454802.850841734, -8801041.351645766, 5612747.926099348],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_1989_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "1989",
-      fullExtent: [-8939198.774465304, 5454802.850841734, -8801041.351645766, 5612747.926099348],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_1997_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "1997",
-      fullExtent: [-8939209.262138586, 5453383.540504173, -8799634.494968254, 5612747.404426142],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2002_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2002",
-      fullExtent: [-8947220.760967761, 5448558.705193831, -8773607.10943329, 5611306.111624397],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2008_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2008",
-      fullExtent: [-8947614.320379963, 5442293.149513868, -8801041.665360063, 5612817.832685983],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2012_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2012",
-      fullExtent: [-8940584.631934738, 5454803.475123008, -8801041.532479912, 5612759.41073959],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2013_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2013",
-      fullExtent: [-8939184.415645305, 5456195.94916096, -8801076.676160479, 5611330.116028212],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2016_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2016",
-      fullExtent: [-8940584.631934738, 5454803.4751230525, -8801041.532479912, 5612759.410739558],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2018_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2018",
-      fullExtent: [-8940584.631934738, 5455923.230242465, -8801043.336866248, 5612747.0814112425],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2022_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2022",
-      fullExtent: [-8939184.811223287, 5454803.475123089, -8801041.532479914, 5612759.410739516],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2023_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2023",
-      fullExtent: [-8939184.811223287, 5454803.475123089, -8801041.532479914, 5612759.410739516],
-      type: "TileImage",
-    },
-    {
-      url: "https://maps.simcoe.ca/arcgis/rest/services/Public/Ortho_2024_Cache/MapServer/tile/{z}/{y}/{x}",
-      name: "2024",
-      fullExtent: [-8897238.520918317, 5489107.141924027, -8844782.837534107, 5578047.364868764],
-      type: "TileImage",
-    },
-  ],
+  imageryServices: imageryServicesConfig.imageryServices as BasemapImageryService[],
 };
 
 const BaseMapSettings: React.FC = () => {
@@ -176,10 +98,15 @@ const BaseMapSettings: React.FC = () => {
       return hasChanged;
     });
 
-    //strip out any values that match the default values
+    //strip out any values that match the default values, but always keep defaultButton
     const currentBasemapConfig = { ...basemapConfig, imageryServices: filteredImageryServices || [] };
     const filteredBasemapConfig = {
-      ...Object.fromEntries(Object.entries(currentBasemapConfig).filter(([key, value]) => value !== DEFAULT_BASEMAP_CONFIG[key as keyof BasemapSourceType])),
+      // Always include defaultButton to ensure dropdown changes are saved
+      defaultButton: currentBasemapConfig.defaultButton,
+      ...Object.fromEntries(
+        Object.entries(currentBasemapConfig)
+          .filter(([key, value]) => key === 'defaultButton' || value !== DEFAULT_BASEMAP_CONFIG[key as keyof BasemapSourceType])
+      ),
     } as BasemapSourceType;
 
     updateBasemapSettings(filteredBasemapConfig);
@@ -209,9 +136,17 @@ const BaseMapSettings: React.FC = () => {
 
   // Handle default button change
   const handleDefaultButtonChange = (value: string) => {
-    setBasemapConfig({
+    const newBasemapConfig = {
       ...basemapConfig,
       defaultButton: value,
+    };
+    setBasemapConfig(newBasemapConfig);
+    
+    // Immediately update settings with the new configuration
+    updateBasemapSettings({
+      defaultButton: value,
+      // Only include imagery services if they differ from defaults
+      ...(basemapConfig.imageryServices?.length ? { imageryServices: basemapConfig.imageryServices } : {})
     });
   };
 
@@ -270,8 +205,46 @@ const BaseMapSettings: React.FC = () => {
     });
   };
 
-  // Remove imagery service
+  // Check if a service is a default service (from JSON config)
+  const isDefaultService = (service: BasemapImageryService, index: number): boolean => {
+    const defaultService = imageryServicesConfig.imageryServices[index];
+    return !!defaultService;
+  };
+
+  // Check if a default service has been modified
+  const isDefaultServiceModified = (service: BasemapImageryService, index: number): boolean => {
+    const defaultService = imageryServicesConfig.imageryServices[index];
+    if (!defaultService) return false;
+
+    return (
+      service.url !== defaultService.url ||
+      service.name !== defaultService.name ||
+      JSON.stringify(service.fullExtent) !== JSON.stringify(defaultService.fullExtent) ||
+      service.type !== defaultService.type
+    );
+  };
+
+  // Restore a default service to its original values
+  const restoreDefaultService = (index: number) => {
+    const defaultService = imageryServicesConfig.imageryServices[index];
+    if (!defaultService) return;
+
+    const newServices = [...(basemapConfig.imageryServices || [])];
+    newServices[index] = { ...defaultService } as BasemapImageryService;
+
+    setBasemapConfig({
+      ...basemapConfig,
+      imageryServices: newServices,
+    });
+  };
+
+  // Remove imagery service (only allow for non-default services)
   const removeImageryService = (index: number) => {
+    // Prevent deletion of default services
+    if (isDefaultService(basemapConfig.imageryServices![index], index)) {
+      return;
+    }
+
     const newServices = [...(basemapConfig.imageryServices || [])];
     newServices.splice(index, 1);
 
@@ -326,11 +299,31 @@ const BaseMapSettings: React.FC = () => {
             </button>
           </div>
 
+          <div className="alert alert-info">
+            <div className="flex">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-current shrink-0 w-6 h-6">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <div>
+                <h3 className="font-bold">Default Services Protected</h3>
+                <div className="text-xs">Default imagery services cannot be deleted but can be edited and reordered. Modified default services will show a &quot;Restore Default&quot; button.</div>
+              </div>
+            </div>
+          </div>
+
           <ul className="space-y-4">
             {basemapConfig.imageryServices?.map((service, index) => (
-              <li key={index} className="p-4 border rounded-lg bg-white shadow-sm">
+              <li key={index} className="p-4 border rounded-lg bg-card text-card-foreground shadow-sm">
                 <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-lg font-semibold">{service.name || `Imagery ${index + 1}`}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-semibold">{service.name || `Imagery ${index + 1}`}</h3>
+                    {isDefaultService(service, index) && (
+                      <span className="badge badge-info badge-sm">Default</span>
+                    )}
+                    {isDefaultService(service, index) && isDefaultServiceModified(service, index) && (
+                      <span className="badge badge-warning badge-sm">Modified</span>
+                    )}
+                  </div>
                   <div className="flex gap-2">
                     <button className="btn btn-secondary btn-sm" onClick={() => reorderImageryService(index, "up")} disabled={index === 0} title="Move Up">
                       ↑
@@ -338,7 +331,17 @@ const BaseMapSettings: React.FC = () => {
                     <button className="btn btn-secondary btn-sm" onClick={() => reorderImageryService(index, "down")} disabled={index === basemapConfig.imageryServices!.length - 1} title="Move Down">
                       ↓
                     </button>
-                    <button className="btn btn-error btn-sm" onClick={() => removeImageryService(index)}>
+                    {isDefaultService(service, index) && isDefaultServiceModified(service, index) && (
+                      <button className="btn btn-warning btn-sm" onClick={() => restoreDefaultService(index)} title="Restore to default values">
+                        Restore Default
+                      </button>
+                    )}
+                    <button 
+                      className="btn btn-error btn-sm" 
+                      onClick={() => removeImageryService(index)}
+                      disabled={isDefaultService(service, index)}
+                      title={isDefaultService(service, index) ? "Cannot remove default service" : "Remove service"}
+                    >
                       Remove
                     </button>
                   </div>
@@ -411,3 +414,5 @@ const BaseMapSettings: React.FC = () => {
 };
 
 export default BaseMapSettings;
+
+

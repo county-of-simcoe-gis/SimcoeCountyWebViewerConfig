@@ -116,7 +116,7 @@ const PrintSettings: React.FC<PrintSettingsProps> = ({ toolName, toolComponent, 
   // };
 
   return (
-    <div className="p-4 bg-white rounded-lg shadow-sm">
+    <div className="p-4 bg-card text-card-foreground rounded-lg shadow-sm">
       <h2 className="text-lg font-semibold mb-4">Print Settings for {toolName}</h2>
       <div className="space-y-4">
         <div className="form-control">

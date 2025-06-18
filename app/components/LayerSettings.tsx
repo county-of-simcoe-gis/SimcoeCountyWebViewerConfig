@@ -70,6 +70,7 @@ const LayerSettings: React.FC = () => {
 
   // New handler: adds a blank record and opens it for editing.
   const handleAddSource = () => {
+    setShowPreview(false);
     const newSource: LayerSourceType = {
       type: "geoserver",
       layerUrl: "",

@@ -20,7 +20,7 @@ const Modal: React.FC = () => {
           //handleClose;
         }}
       ></div>
-      <div className="relative bg-white rounded-lg shadow-lg w-11/12 md:w-4/5 h-4/5 p-6 z-10">
+      <div className="relative bg-white text-gray-900 rounded-lg shadow-lg w-11/12 md:w-4/5 h-4/5 p-6 z-10">
         <button className="absolute top-2 right-2 btn btn-sm btn-circle z-10" onClick={handleClose} title="Close Window">
           ✕
         </button>

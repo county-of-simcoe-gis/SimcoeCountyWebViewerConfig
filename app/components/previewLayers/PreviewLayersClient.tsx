@@ -138,7 +138,7 @@ const LayerGroup: React.FC<{
 
         <span className="font-medium flex-1">{group.label}</span>
 
-        <div className="text-xs text-gray-500 px-2 py-1 bg-white rounded-full">
+        <div className="text-xs text-muted-foreground px-2 py-1 bg-muted rounded-full">
           {layerCount} layer{layerCount !== 1 ? "s" : ""}
         </div>
 

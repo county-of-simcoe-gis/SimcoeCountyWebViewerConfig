@@ -2,16 +2,12 @@ import React, { useEffect, useState, useCallback } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
 import DebugView from "./DebugView";
-import { FaLock, FaPencilAlt, FaSave } from "react-icons/fa";
-import { useRouter } from "next/navigation";
-import axiosInstance from "@/lib/axiosInstance";
+import { FaLock, FaEllipsisV } from "react-icons/fa";
 import { useModalStore } from "@/stores/modalStore";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
 import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
-import CollapsiblePanel from "./CollapsiblePanel";
 import { useSession } from "next-auth/react";
-import RoleSelector from "./RoleSelector";
-import Tooltip from "./Tooltip";
+import AdvancedSettingsModal from "./AdvancedSettingsModal";
 
 interface MapConfigProps {
   mapConfig: MapConfigType;
@@ -101,31 +97,15 @@ function useNavigationProtection(isProtectionEnabled: boolean, onNavigationAttem
 }
 
 const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
-  const { mapConfig, setMapConfig, selectedVersion, saveVersion, deleteMap, publishVersion, hasChanges, settings } = useSettingsStore();
-  const validateMapName = useSettingsStore((state) => state.validateMapName);
+  const { mapConfig, setMapConfig, selectedVersion, saveVersion, publishVersion, hasChanges, settings } = useSettingsStore();
   const { setIsOpen, setChildren } = useModalStore();
   const { data: session } = useSession();
-  const [nameError, setNameError] = useState<string>("");
-  const [isEditing, setIsEditing] = useState(false);
-  const [localMapName, setLocalMapName] = useState("");
-  const [availableRoles, setAvailableRoles] = useState<string[]>([]);
-  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [originalValues, setOriginalValues] = useState<{
-    map_name: string;
-    is_secured: boolean;
-    allowed_roles: string;
-    editor_roles: string;
-    description: string;
-  } | null>(null);
-  const router = useRouter();
 
   useEffect(() => {
     if (!mapConfig && initialConfig) {
       setMapConfig(initialConfig);
-      setLocalMapName(initialConfig.map_name);
-    } else if (mapConfig) {
-      setLocalMapName(mapConfig.map_name);
     }
   }, [mapConfig, initialConfig, setMapConfig]);
 
@@ -139,194 +119,6 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
     checkAdminStatus();
   }, [session]);
 
-  // Fetch available roles
-  useEffect(() => {
-    const fetchRoles = async () => {
-      setIsLoadingRoles(true);
-      try {
-        const response = await axiosInstance.get("/auth/roles");
-        if (response.status === 200 && Array.isArray(response.data.locations)) {
-          setAvailableRoles(response.data?.locations);
-        }
-      } catch (error) {
-        console.error("Error fetching roles:", error);
-      } finally {
-        setIsLoadingRoles(false);
-      }
-    };
-
-    fetchRoles();
-  }, []);
-
-  const handleNameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newName = e.target.value.toLowerCase();
-    setLocalMapName(newName);
-    const { isValid, error } = await validateMapName(newName);
-    if (!isValid) {
-      setNameError(error || "Invalid map name.");
-    } else {
-      setNameError("");
-    }
-  };
-
-  const handleRenameConfirm = async () => {
-    if (nameError || !mapConfig) return;
-
-    // Only show warning if map name has changed
-    if (localMapName !== mapConfig.map_name) {
-      const baseUrl = `${
-        mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
-      }`;
-      const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
-      const previewUrl = `${baseUrl}?MAP_ID=${localMapName}${versionParam}`;
-
-      const WarningContent = (
-        <div>
-          <h3 className="font-bold text-lg">Warning: URL Change</h3>
-          <p className="py-4">
-            You are about to change the map name from:
-            <br />
-            <span className="font-mono text-sm break-all text-warning">{mapConfig.map_name}</span>
-            <br />
-            to:
-            <br />
-            <span className="font-mono text-sm break-all text-success">{localMapName}</span>
-            <br />
-            <br />
-            This will immediately update the map URL to:
-            <br />
-            <span className="font-mono text-sm break-all">{previewUrl}</span>
-            <br />
-            <br />
-            Are you sure you want to continue?
-          </p>
-          <div className="modal-action">
-            <button className="btn btn-error" onClick={() => setIsOpen(false)}>
-              Cancel
-            </button>
-            <button className="btn btn-primary" onClick={handleSaveConfirmed}>
-              Save Changes
-            </button>
-          </div>
-        </div>
-      );
-
-      setChildren(WarningContent);
-      setIsOpen(true);
-    } else {
-      // If name hasn't changed, save directly
-      handleSaveConfirmed();
-    }
-  };
-
-  const handleEditStart = () => {
-    setIsEditing(true);
-    setOriginalValues({
-      map_name: mapConfig?.map_name || "",
-      is_secured: mapConfig?.is_secured || false,
-      allowed_roles: mapConfig?.allowed_roles || "",
-      editor_roles: mapConfig?.editor_roles || "",
-      description: mapConfig?.description || "",
-    });
-  };
-
-  const handleAllowedRolesChange = (roles: string) => {
-    if (!mapConfig) return;
-    if (!isEditing) setIsEditing(true);
-    setMapConfig({
-      ...mapConfig,
-      allowed_roles: roles,
-    });
-  };
-
-  const handleEditorRolesChange = (roles: string) => {
-    if (!mapConfig) return;
-    if (!isEditing) setIsEditing(true);
-    setMapConfig({
-      ...mapConfig,
-      editor_roles: roles,
-    });
-  };
-
-  const handleSaveConfirmed = async () => {
-    if (!mapConfig) return;
-
-    // Update config with all security-related fields
-    const updatedConfig = {
-      ...mapConfig,
-      map_name: localMapName,
-      is_secured: mapConfig.is_secured,
-      allowed_roles: mapConfig.allowed_roles,
-      editor_roles: mapConfig.editor_roles,
-      description: mapConfig.description,
-    };
-
-    try {
-      const response = await axiosInstance.put(`/map/${mapConfig.id}`, updatedConfig);
-
-      if (response.status !== 200) throw new Error("Failed to update map name");
-
-      setMapConfig(updatedConfig);
-      setIsEditing(false);
-      setIsOpen(false);
-    } catch (error) {
-      console.error("Error updating map name:", error);
-    }
-  };
-
-  const handleCancelEdit = () => {
-    if (!mapConfig || !originalValues) return;
-
-    // Restore all original values
-    setLocalMapName(originalValues.map_name);
-    setMapConfig({
-      ...mapConfig,
-      map_name: originalValues.map_name,
-      is_secured: originalValues.is_secured,
-      allowed_roles: originalValues.allowed_roles,
-      editor_roles: originalValues.editor_roles,
-      description: originalValues.description,
-    });
-
-    setIsEditing(false);
-    setNameError("");
-    setOriginalValues(null);
-  };
-
-  // Handle toggle for is_secured
-  const handleSecurityToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!mapConfig) return;
-    if (!isEditing) {
-      setIsEditing(true);
-      setOriginalValues({
-        map_name: mapConfig.map_name || "",
-        is_secured: mapConfig.is_secured,
-        allowed_roles: mapConfig.allowed_roles || "",
-        editor_roles: mapConfig.editor_roles || "",
-        description: mapConfig.description || "",
-      });
-    }
-    setMapConfig({
-      ...mapConfig,
-      is_secured: !e.target.checked,
-    });
-  };
-
-  const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    if (!mapConfig) return;
-    if (!isEditing) setIsEditing(true);
-    setOriginalValues({
-      map_name: mapConfig.map_name || "",
-      is_secured: mapConfig.is_secured,
-      allowed_roles: mapConfig.allowed_roles || "",
-      editor_roles: mapConfig.editor_roles || "",
-      description: mapConfig.description || "",
-    });
-    setMapConfig({
-      ...mapConfig,
-      description: e.target.value,
-    });
-  };
   const validateAllSettings = () => {
     if (!settings) return false;
 
@@ -384,20 +176,13 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
   };
 
   const handleSaveDraft = async () => {
-    if (nameError) return;
-
     // Validate all settings before saving
     if (!validateAllSettings()) return;
 
     saveVersion();
   };
 
-  const handleDeleteMap = async () => {
-    const success = await deleteMap();
-    if (success) {
-      router.push("/");
-    }
-  };
+
 
   const handlePublish = async () => {
     if (selectedVersion?.id) publishVersion(selectedVersion.id);
@@ -412,10 +197,23 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
     window.open(`${baseUrl}?MAP_ID=${mapConfig.map_name}${versionParam}`, "_blank");
   };
 
+  const handleOpenAdvancedSettings = () => {
+    setShowAdvancedSettings(true);
+  };
+
+  const handleAdvancedSettingsSave = (updatedConfig: MapConfigType) => {
+    setMapConfig(updatedConfig);
+    setShowAdvancedSettings(false);
+  };
+
+  const handleAdvancedSettingsClose = () => {
+    setShowAdvancedSettings(false);
+  };
+
   // Navigation confirmation function
   const confirmNavigation = useCallback(async (): Promise<boolean> => {
     return new Promise((resolve) => {
-      if (!isEditing) {
+      if (!hasChanges()) {
         resolve(true);
         return;
       }
@@ -449,10 +247,10 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
 
       setIsOpen(true);
     });
-  }, [isEditing, setChildren, setIsOpen]);
+  }, [hasChanges, setChildren, setIsOpen]);
 
   // Use our navigation protection hook
-  useNavigationProtection(isEditing, confirmNavigation);
+  useNavigationProtection(hasChanges(), confirmNavigation);
 
   if (!mapConfig) {
     return <div>Loading...</div>;
@@ -460,110 +258,101 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
 
   return (
     <div className="p-4 bg-base-200">
-      <div className="form-control">
-        <label className="label">
-          <span className="label-text flex items-center gap-2">
-            Map Name {mapConfig.is_secured && <FaLock className="ml-2 inline" title="This map requires user authentication" />}
-            <Tooltip text="This is the unique identifier for your map that will appear in the URL" />
-          </span>
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            className="input input-bordered flex-grow"
-            value={localMapName}
-            onChange={(e) => {
-              if (!isEditing) {
-                setIsEditing(true);
-              }
-              handleNameChange(e);
-            }}
-            placeholder="Enter name"
-            readOnly={!isEditing}
-          />
-          {isEditing ? (
-            <>
-              <button className="btn btn-primary btn-square" onClick={handleRenameConfirm} disabled={!!nameError} title="Save changes">
-                <FaSave />
-              </button>
-              <button className="btn btn-ghost btn-square" onClick={handleCancelEdit} title="Cancel changes">
-                ✕
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-primary btn-square" onClick={handleEditStart} title="Edit map settings">
-              <FaPencilAlt />
-            </button>
-          )}
+      {/* Map Header with Name and Advanced Settings Button */}
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          
+          <h1 className="text-xl font-bold">
+            {mapConfig.map_name}
+            {mapConfig.is_secured && <FaLock className="ml-2 inline" title="This map requires user authentication" />}
+                                {/* Variation 1: Outlined button with text and icon */}
+          
+          
+          </h1>
         </div>
-        {nameError && <p className="text-red-500 mt-1">{nameError}</p>}
+        <button
+            onClick={handleOpenAdvancedSettings}
+            className="btn btn-accent btn-sm ml-2"
+            title="Access Control"
+          >
+            <FaEllipsisV />
+            Access Control
+          </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm mt-4">
-        <CollapsiblePanel title={"Advanced Configuration"} defaultOpen={false}>
-          <div className="p-4">
-            <div className="form-control mb-4">
-              <label className="label cursor-pointer">
-                <span className="label-text flex items-center gap-2">
-                  Publically accessible
-                  <Tooltip text="When disabled, the map will require authentication and only be accessible to users with specific roles" />
-                </span>
-                <input type="checkbox" className="toggle toggle-primary" checked={!mapConfig.is_secured} onChange={handleSecurityToggle} />
-              </label>
-            </div>
-            <div className="form-control mb-4">
+      {/* Read-only Map Information */}
+      <div className="bg-card text-card-foreground rounded-lg shadow-sm mb-4">
+        <div className="p-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
               <label className="label">
-                <span className="label-text">Description</span>
-                <Tooltip text="This is a description of the map that will appear in the map list" />
+                <span className="label-text font-semibold">Access Level</span>
               </label>
-              <textarea className="textarea textarea-bordered" value={mapConfig.description || ""} onChange={handleDescriptionChange} />
+              <div className="flex items-center gap-2">
+                <span className={`badge ${mapConfig.is_secured ? 'badge-warning' : 'badge-success'}`}>
+                  {mapConfig.is_secured ? 'Authentication Required' : 'Public Access'}
+                </span>
+              </div>
             </div>
-            {isAdmin && (
-              <>
-                <RoleSelector
-                  roles={mapConfig.allowed_roles || ""}
-                  onRolesChange={handleAllowedRolesChange}
-                  availableRoles={availableRoles}
-                  isLoading={isLoadingRoles}
-                  isAdmin={isAdmin}
-                  isEditing={isEditing}
-                  badgeColor="primary"
-                  label="Allowed Roles"
-                  tooltip="Specify which user roles can access this map when it requires authentication"
-                  setIsEditing={() => {
-                    if (!isEditing) setIsEditing(true);
-                  }}
-                />
 
-                <RoleSelector
-                  roles={mapConfig.editor_roles || ""}
-                  onRolesChange={handleEditorRolesChange}
-                  availableRoles={availableRoles}
-                  isLoading={isLoadingRoles}
-                  isAdmin={isAdmin}
-                  isEditing={isEditing}
-                  badgeColor="secondary"
-                  label="Editor Roles"
-                  tooltip="Specify which user roles can edit this map when it requires authentication"
-                  setIsEditing={() => {
-                    if (!isEditing) setIsEditing(true);
-                  }}
-                />
-              </>
+            {mapConfig.description && (
+              <div>
+                <label className="label">
+                  <span className="label-text font-semibold">Description</span>
+                </label>
+                <p className="text-sm text-base-content/70">{mapConfig.description}</p>
+              </div>
+            )}
+
+            <div>
+              <label className="label">
+                <span className="label-text font-semibold">Audience</span>
+              </label>
+              <div className="flex flex-wrap gap-1">
+                {!mapConfig.is_secured ? (
+                  <span className="badge badge-success badge-sm">
+                    Public
+                  </span>
+                ) : mapConfig.allowed_roles ? (
+                  mapConfig.allowed_roles.split(',').map((role, index) => (
+                    <span key={index} className="badge badge-primary badge-sm">
+                      {role.trim()}
+                    </span>
+                  ))
+                ) : (
+                  <span className="badge badge-warning badge-sm">
+                    No roles assigned
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {isAdmin && mapConfig.editor_roles && (
+              <div>
+                <label className="label">
+                  <span className="label-text font-semibold">Editors</span>
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  {mapConfig.editor_roles.split(',').map((role, index) => (
+                    <span key={index} className="badge badge-secondary badge-sm">
+                      {role.trim()}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
-        </CollapsiblePanel>
+        </div>
       </div>
 
+      {/* Action Buttons */}
       <div className="flex space-x-2 mt-4">
         <div className={!hasChanges() ? "tooltip tooltip-primary" : ""} data-tip={!hasChanges() ? "No changes to save" : ""}>
-          <button className="btn btn-primary" onClick={handleSaveDraft} disabled={!hasChanges() || nameError !== ""}>
+          <button className="btn btn-primary" onClick={handleSaveDraft} disabled={!hasChanges()}>
             Save Draft
           </button>
         </div>
-        <button className="btn btn-error" onClick={handleDeleteMap}>
-          Delete Map
-        </button>
+
         <div
           className={selectedVersion?.id === null || selectedVersion?.active || hasChanges() ? "tooltip tooltip-success" : ""}
           data-tip={
@@ -585,10 +374,23 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
         </div>
       </div>
 
-      <DebugView />
+      
       {selectedVersion && (
         <div className="mt-2">
           <span className="font-bold">Selected Version:</span> {selectedVersion.version}
+        </div>
+      )}
+      {isAdmin && <DebugView />}
+      {/* Advanced Settings Modal */}
+      {showAdvancedSettings && (
+        <div className="modal modal-open overflow-visible">
+          <div className="modal-box max-w-none w-fit overflow-visible">
+            <AdvancedSettingsModal
+              mapConfig={mapConfig}
+              onClose={handleAdvancedSettingsClose}
+              onSave={handleAdvancedSettingsSave}
+            />
+          </div>
         </div>
       )}
     </div>

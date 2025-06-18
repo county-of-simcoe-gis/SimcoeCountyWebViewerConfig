@@ -181,7 +181,7 @@ describe("GeneralSettings Component", () => {
     const behaviorTests = [
       { label: "Left Click Identify", key: "leftClickIdentify" },
       { label: "Allow Identify Export", key: "allowIdentifyExport" },
-      { label: "Show Floating Menu Header", key: "showFloatingMenuHeader" },
+      { label: "Show Right Click Menu Header", key: "showFloatingMenuHeader" },
     ];
 
     behaviorTests.forEach(({ label }) => {
