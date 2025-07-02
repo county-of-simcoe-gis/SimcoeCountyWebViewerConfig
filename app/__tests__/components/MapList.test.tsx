@@ -16,7 +16,7 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 
-// Sample data for testing
+// Sample data for testing - updated to match current MapConfigType interface
 const fakeMaps = [
   {
     id: "1",
@@ -26,6 +26,12 @@ const fakeMaps = [
     is_secured: true,
     is_default: false,
     is_archived: false,
+    allowed_roles: "admin,editor",
+    editor_roles: "editor",
+    description: "Test map description 1",
+    has_active_version: true, // Set to true so it shows with default filters
+    total_versions: 3,
+    active_version_count: 1,
   },
   {
     id: "2",
@@ -35,6 +41,27 @@ const fakeMaps = [
     is_secured: false,
     is_default: true,
     is_archived: false,
+    allowed_roles: "admin",
+    editor_roles: "admin",
+    description: "Test map description 2",
+    has_active_version: true, // Set to true so it shows with default filters
+    total_versions: 1,
+    active_version_count: 1,
+  },
+  {
+    id: "3",
+    map_name: "Archived Map",
+    changed_date: new Date("2023-09-01T12:00:00Z").toISOString(),
+    changed_by: "User3",
+    is_secured: false,
+    is_default: false,
+    is_archived: true, // This will be filtered out by default
+    allowed_roles: "admin",
+    editor_roles: "admin",
+    description: "Archived test map",
+    has_active_version: false,
+    total_versions: 2,
+    active_version_count: 0,
   },
 ];
 
@@ -45,7 +72,7 @@ describe("MapList Component", () => {
     (axiosInstance.post as jest.Mock).mockReset();
   });
 
-  test("renders map configurations from API", async () => {
+  test("renders map configurations from API with default filters applied", async () => {
     // Mock the API call for fetching maps
     (axiosInstance.get as jest.Mock).mockResolvedValueOnce({ data: fakeMaps });
 
@@ -59,10 +86,39 @@ describe("MapList Component", () => {
     expect(screen.getByText("MAP NAME")).toBeInTheDocument();
     expect(screen.getByText("CHANGED DATE")).toBeInTheDocument();
     expect(screen.getByText("CHANGED BY")).toBeInTheDocument();
+    expect(screen.getByText("SECURED")).toBeInTheDocument();
+    expect(screen.getByText("ARCHIVED")).toBeInTheDocument();
+    expect(screen.getByText("PUBLISHED")).toBeInTheDocument();
+    expect(screen.getByText("VERSIONS")).toBeInTheDocument();
+    expect(screen.getByText("ACTIONS")).toBeInTheDocument();
 
-    // Verify both maps are rendered
+    // Verify both non-archived, published maps are rendered (default filters)
     expect(screen.getByText("Test Map 1")).toBeInTheDocument();
     expect(screen.getByText("Test Map 2")).toBeInTheDocument();
+
+    // Archived map should not be visible due to default filter
+    expect(screen.queryByText("Archived Map")).not.toBeInTheDocument();
+  });
+
+  test("shows archived maps when archived filter is changed", async () => {
+    (axiosInstance.get as jest.Mock).mockResolvedValueOnce({ data: fakeMaps });
+    render(<MapList />);
+
+    // Wait for table to render
+    await screen.findByText("Test Map 1");
+
+    // Find the archived filter dropdown and change it to show all
+    const archivedFilter = screen.getByLabelText("Filter by is archived");
+    fireEvent.change(archivedFilter, { target: { value: "" } });
+
+    // Also need to change the published filter since archived map has has_active_version: false
+    const publishedFilter = screen.getByLabelText("Filter by has active version");
+    fireEvent.change(publishedFilter, { target: { value: "" } });
+
+    // Now the archived map should be visible
+    await waitFor(() => {
+      expect(screen.getByText("Archived Map")).toBeInTheDocument();
+    });
   });
 
   test("filters map configurations based on input", async () => {
@@ -102,12 +158,52 @@ describe("MapList Component", () => {
     // Second click: sort descending – "Test Map 2" should now be in the first row
     fireEvent.click(sortButton);
 
-    // Grab all table rows from the tbody (skip the header row)
-    const allRows = screen.getAllByRole("row");
-    const bodyRows = allRows.slice(1); // exclude header row
-    expect(bodyRows[0]).toHaveTextContent("Test Map 2");
+    // Wait for sorting to take effect and check the order
+    await waitFor(() => {
+      // Grab all table rows from the tbody (skip the header row)
+      const allRows = screen.getAllByRole("row");
+      const bodyRows = allRows.slice(1); // exclude header row
+      expect(bodyRows[0]).toHaveTextContent("Test Map 2");
+    });
 
-    // Third click: removes sorting (no arrow icon); you can add further expectations if needed.
+    // Third click: removes sorting (no arrow icon); the order should revert to original
     fireEvent.click(sortButton);
+
+    await waitFor(() => {
+      const allRows = screen.getAllByRole("row");
+      const bodyRows = allRows.slice(1); // exclude header row
+      expect(bodyRows[0]).toHaveTextContent("Test Map 1");
+    });
+  });
+
+  test("handles copy functionality", async () => {
+    // Mock the API calls for copy functionality
+    (axiosInstance.get as jest.Mock)
+      .mockResolvedValueOnce({ data: fakeMaps }) // Initial map list
+      .mockResolvedValueOnce({
+        // Mock the version data call
+        data: [{ id: "version-1", active: true }],
+      });
+
+    (axiosInstance.post as jest.Mock).mockResolvedValueOnce({
+      status: 201,
+      data: { parent_id: "new-map-id" },
+    });
+
+    render(<MapList />);
+
+    // Wait for table to render
+    await screen.findByText("Test Map 1");
+
+    // Find and click the copy button for the first map
+    const copyButtons = screen.getAllByText("Copy");
+    fireEvent.click(copyButtons[0]);
+
+    // Wait for the copy operation to complete
+    await waitFor(() => {
+      expect(axiosInstance.post).toHaveBeenCalledWith("/map/copy", {
+        versionId: "version-1",
+      });
+    });
   });
 });

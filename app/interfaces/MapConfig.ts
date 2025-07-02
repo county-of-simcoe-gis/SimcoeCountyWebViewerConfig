@@ -9,6 +9,9 @@ interface MapConfig {
   editor_roles: string; // text
   is_archived: boolean; // boolean, default false
   description: string; // text
+  has_active_version: boolean; // whether the map has an active version
+  total_versions: number; // total number of versions
+  active_version_count: number; // number of active versions (should be 0 or 1)
 }
 
 export type MapConfigType = MapConfig;

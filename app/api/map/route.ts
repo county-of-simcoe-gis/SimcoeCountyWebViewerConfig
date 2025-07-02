@@ -38,9 +38,32 @@ export async function GET(req: NextRequest) {
         is_secured: true,
         is_archived: true,
         description: true,
+        tbl_map_settings_json: {
+          select: {
+            id: true,
+            active: true,
+            version: true,
+          },
+        },
       },
     });
-    return NextResponse.json(result, { status: 200 });
+
+    // Transform the result to include version information
+    const transformedResult = result.map((map) => ({
+      id: map.id,
+      map_name: map.map_name,
+      changed_date: map.changed_date,
+      changed_by: map.changed_by,
+      is_default: map.is_default,
+      is_secured: map.is_secured,
+      is_archived: map.is_archived,
+      description: map.description,
+      has_active_version: map.tbl_map_settings_json.some((version) => version.active),
+      total_versions: map.tbl_map_settings_json.length,
+      active_version_count: map.tbl_map_settings_json.filter((version) => version.active).length,
+    }));
+
+    return NextResponse.json(transformedResult, { status: 200 });
   } catch (error) {
     console.log("Error fetching map configs:", error);
     return NextResponse.json({ message: "Internal server error", error: (error as unknown as Error).message }, { status: 500 });

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import axiosInstance from "@/lib/axiosInstance";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import Link from "next/link";
-import { FaLock, FaLockOpen } from "react-icons/fa";
+import { FaLock, FaLockOpen, FaArchive, FaCheckCircle, FaExclamationTriangle, FaFileAlt } from "react-icons/fa";
 import { tbl_map_settings_json } from "@prisma/client";
 import { useRouter } from "next/navigation";
 
@@ -17,7 +17,10 @@ const MapList: React.FC = () => {
     key: "map_name",
     direction: null,
   });
-  const [filters, setFilters] = useState<Partial<Record<keyof MapConfigType, string>>>({});
+  const [filters, setFilters] = useState<Partial<Record<keyof MapConfigType, string>>>({
+    has_active_version: "true", // Default to showing published maps
+    is_archived: "false", // Default to hiding archived maps
+  });
   const router = useRouter();
 
   const fetchData = async () => {
@@ -101,16 +104,20 @@ const MapList: React.FC = () => {
       <table className="table w-full whitespace-nowrap">
         <thead>
           <tr>
-            {["map_name", "changed_date", "changed_by", "is_secured", "actions"].map((key) => (
+            {["map_name", "changed_date", "changed_by", "is_secured", "is_archived", "has_active_version", "total_versions", "actions"].map((key) => (
               <th key={key}>
                 <div>
                   {key !== "actions" ? (
                     <>
                       <button onClick={() => handleSort(key as keyof MapConfigType)} className="font-bold">
-                        {key.replace(/_/g, " ").toUpperCase()}
+                        {key === "is_secured" && "SECURED"}
+                        {key === "is_archived" && "ARCHIVED"}
+                        {key === "has_active_version" && "PUBLISHED"}
+                        {key === "total_versions" && "VERSIONS"}
+                        {!["is_secured", "is_archived", "has_active_version", "total_versions"].includes(key) && key.replace(/_/g, " ").toUpperCase()}
                         {sortConfig.key === key && <span className="ml-1">{sortConfig.direction === "asc" ? "↑" : sortConfig.direction === "desc" ? "↓" : ""}</span>}
                       </button>
-                      {key === "is_secured" ? (
+                      {["is_secured", "is_archived", "has_active_version"].includes(key) ? (
                         <select
                           aria-label={`Filter by ${key.replace(/_/g, " ")}`}
                           className="block w-full mt-1 px-2 py-1 text-sm border rounded"
@@ -126,7 +133,7 @@ const MapList: React.FC = () => {
                           <option value="true">Yes</option>
                           <option value="false">No</option>
                         </select>
-                      ) : (
+                      ) : key !== "total_versions" ? (
                         <input
                           type="text"
                           placeholder="Filter..."
@@ -138,7 +145,7 @@ const MapList: React.FC = () => {
                             }))
                           }
                         />
-                      )}
+                      ) : null}
                     </>
                   ) : (
                     <span className="font-bold">ACTIONS</span>
@@ -150,16 +157,40 @@ const MapList: React.FC = () => {
         </thead>
         <tbody>
           {sortedAndFilteredData.map((mapConfig) => (
-            <tr key={mapConfig.id}>
+            <tr key={mapConfig.id} className={mapConfig.is_archived ? "opacity-60 bg-gray-50" : ""}>
               <td>
-                <Link href={`/mapconfig/${mapConfig.id}`}>{mapConfig.map_name}</Link>
+                <Link href={`/mapconfig/${mapConfig.id}`} className={mapConfig.is_archived ? "text-gray-500" : ""}>
+                  {mapConfig.map_name}
+                  {mapConfig.is_archived && <span className="ml-2 text-xs text-gray-400">(Archived)</span>}
+                </Link>
               </td>
               <td>{new Date(mapConfig.changed_date).toLocaleDateString()}</td>
               <td>{mapConfig.changed_by}</td>
               <td>
-                <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" /> : <FaLockOpen className="text-gray-400" />}</div>
+                <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" title="Secured" /> : <FaLockOpen className="text-gray-400" title="Unsecured" />}</div>
               </td>
-
+              <td>
+                <div className="flex justify-center">{mapConfig.is_archived ? <FaArchive className="text-orange-500" title="Archived" /> : <span className="text-gray-400">—</span>}</div>
+              </td>
+              <td>
+                <div className="flex justify-center">
+                  {mapConfig.has_active_version ? (
+                    <FaCheckCircle className="text-green-500" title="Has published version" />
+                  ) : mapConfig.total_versions > 0 ? (
+                    <FaExclamationTriangle className="text-yellow-500" title="Has versions but none published" />
+                  ) : (
+                    <span className="text-red-500 text-sm" title="No versions">
+                      ∅
+                    </span>
+                  )}
+                </div>
+              </td>
+              <td>
+                <div className="flex justify-center items-center">
+                  <FaFileAlt className="text-blue-500 mr-1" />
+                  <span className="text-sm font-medium">{mapConfig.total_versions}</span>
+                </div>
+              </td>
               <td>
                 <div className="flex gap-2">
                   <Link href={`/mapconfig/${mapConfig.id}`} className="btn btn-sm">
@@ -177,10 +208,11 @@ const MapList: React.FC = () => {
                       )
                     }
                     className="btn btn-sm"
+                    disabled={mapConfig.is_archived || !mapConfig.has_active_version}
                   >
                     Preview
                   </button>
-                  <button onClick={() => handleCopy(mapConfig)} className="btn btn-sm">
+                  <button onClick={() => handleCopy(mapConfig)} className="btn btn-sm" disabled={mapConfig.total_versions === 0}>
                     Copy
                   </button>
                 </div>
