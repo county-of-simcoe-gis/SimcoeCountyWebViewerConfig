@@ -17,7 +17,11 @@
     --foreground: #ededed;
   }
 }
-
+.dark {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 17, 24, 39;
+  --background-end-rgb: 17, 24, 39;
+}
 body {
   color: var(--foreground);
   background: var(--background);
@@ -38,4 +42,412 @@ body {
 .layer-source-url-input {
   direction: rtl;
   text-align: left;
+}
+
+/* Comprehensive daisyUI base class overrides for dark mode */
+.dark body,
+.dark main,
+.dark main > div {
+  @apply bg-gray-800;
+}
+
+.dark .bg-base-100 {
+  @apply bg-gray-800;
+}
+
+.dark .bg-base-200 {
+  @apply bg-gray-900;
+}
+
+.dark .bg-base-300 {
+  @apply bg-gray-700;
+}
+
+.dark .border-base-300 {
+  @apply border-gray-600;
+}
+
+.dark .text-base-content {
+  @apply text-gray-200;
+}
+
+.dark .text-base-content\/70 {
+  @apply text-gray-400;
+}
+
+/* Card styling for dark mode */
+.dark .bg-card {
+  @apply bg-gray-800;
+}
+
+.dark .text-card-foreground {
+  @apply text-gray-200;
+}
+
+/* Text color overrides for headings and important elements */
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4,
+.dark h5,
+.dark h6 {
+  @apply text-gray-100;
+}
+
+.dark .font-bold {
+  @apply text-gray-100;
+}
+
+.dark .font-semibold {
+  @apply text-gray-200;
+}
+
+/* Tab styling for dark mode */
+.dark .tabs-boxed {
+  @apply bg-gray-800;
+}
+
+.dark .tab {
+  @apply text-gray-300 hover:text-white;
+}
+
+.dark .tab-active {
+  @apply bg-gray-700 text-white;
+}
+
+/* Enhanced dark mode styling for various components */
+/* Additional fixes for tables in dark mode */
+.dark table.table tr:nth-child(even) {
+  background-color: rgba(75, 85, 99, 0.3);
+}
+
+.dark table.table tr:nth-child(odd) {
+  background-color: rgba(55, 65, 81, 0.3);
+}
+
+.dark table.table tr:hover {
+  background-color: rgba(55, 65, 81, 0.7);
+}
+
+.dark table.table th {
+  background-color: #1f2937;
+  color: white;
+  border-color: #4b5563;
+}
+
+.dark table.table tbody td {
+  border-color: #4b5563;
+}
+
+/* Fix for daisy UI tables */
+.dark .table-zebra tbody tr:nth-child(even) {
+  background-color: rgba(75, 85, 99, 0.3);
+}
+
+.dark .table-zebra tbody tr:nth-child(odd) {
+  background-color: rgba(55, 65, 81, 0.3);
+}
+/* Buttons */
+.dark .btn {
+  @apply border-gray-600;
+}
+
+.dark .btn-primary {
+  @apply bg-blue-600 hover:bg-blue-700 text-white border-blue-700;
+}
+
+.dark .btn-secondary {
+  @apply bg-gray-600 hover:bg-gray-700 text-white border-gray-700;
+}
+
+.dark .btn-accent {
+  @apply bg-purple-600 hover:bg-purple-700 text-white border-purple-700;
+}
+
+.dark .btn-ghost {
+  @apply hover:bg-gray-700 text-gray-200;
+}
+
+.dark .btn-outline {
+  @apply text-gray-200 hover:bg-gray-700 border-gray-600;
+}
+
+.dark .btn-link {
+  @apply hover:text-blue-300;
+}
+
+/* Form elements */
+.dark input[type="text"],
+.dark input[type="password"],
+.dark input[type="email"],
+.dark input[type="number"],
+.dark input[type="tel"],
+.dark input[type="url"],
+.dark input[type="search"],
+.dark textarea,
+.dark select {
+  @apply bg-gray-700 text-white border-gray-600 focus:border-blue-500 focus:ring-blue-500;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  @apply text-gray-400;
+}
+
+/* Checkbox and radio */
+.dark input[type="checkbox"],
+.dark input[type="radio"] {
+  @apply border-gray-600 text-blue-500 focus:ring-blue-600;
+}
+
+/* Tables */
+.dark table {
+  @apply bg-gray-800 text-gray-200;
+}
+
+.dark thead {
+  @apply bg-gray-900 text-gray-200;
+}
+
+.dark tbody tr:nth-child(even) {
+  @apply bg-gray-700;
+}
+
+.dark tbody tr:hover {
+  @apply bg-gray-600;
+}
+
+.dark td,
+.dark th {
+  @apply border-gray-600;
+}
+
+/* Cards */
+.dark .card {
+  @apply bg-gray-800 text-gray-200 border-gray-700;
+}
+
+/* Dropdown */
+.dark .dropdown-content {
+  @apply bg-gray-800 text-gray-200 border-gray-700;
+}
+
+.dark .dropdown-item {
+  @apply hover:bg-gray-700;
+}
+
+/* Toast notifications */
+.dark .Toastify__toast {
+  @apply bg-gray-800 text-gray-200;
+}
+
+.dark .Toastify__toast-body {
+  @apply text-gray-200;
+}
+
+.dark .Toastify__close-button {
+  @apply text-gray-400;
+}
+
+/* Badge */
+.dark .badge {
+  @apply bg-gray-700 text-gray-200;
+}
+
+.dark .badge-primary {
+  @apply bg-blue-600 text-white;
+}
+
+.dark .badge-secondary {
+  @apply bg-gray-600 text-white;
+}
+
+.dark .badge-accent {
+  @apply bg-purple-600 text-white;
+}
+
+.dark .badge-success {
+  @apply bg-green-600 text-white;
+}
+
+.dark .badge-warning {
+  @apply bg-yellow-600 text-white;
+}
+
+.dark .badge-info {
+  @apply bg-blue-500 text-white;
+}
+
+/* Modal dark mode styling */
+.dark .modal {
+  @apply bg-gray-800 text-gray-200;
+}
+
+.dark .modal-box {
+  @apply bg-gray-800 text-gray-200 border border-gray-700;
+}
+
+.dark .modal-backdrop {
+  @apply bg-gray-900 bg-opacity-75;
+}
+
+/* Fix for daisy UI components */
+.dark .select-bordered {
+  @apply border-gray-600;
+}
+
+.dark .textarea-bordered {
+  @apply border-gray-600;
+}
+
+.dark .input-bordered {
+  @apply border-gray-600;
+}
+
+/* Menu items */
+.dark .menu-item {
+  @apply text-gray-200 hover:bg-gray-700;
+}
+
+/* Toggle and radio button styling */
+.dark .toggle {
+  @apply border-gray-600;
+}
+
+.dark .toggle:checked {
+  @apply bg-blue-600 border-blue-600;
+}
+
+.dark .radio {
+  @apply border-gray-600;
+}
+
+.dark .radio:checked {
+  @apply bg-blue-600 border-blue-600;
+}
+
+/* Labels and text */
+.dark .label-text {
+  @apply text-gray-300;
+}
+
+.dark .label-text-alt {
+  @apply text-gray-400;
+}
+
+/* Section backgrounds and containers */
+.dark .section {
+  @apply bg-gray-800 text-gray-200;
+}
+
+.dark .shadow-md {
+  @apply shadow-gray-900/50;
+}
+
+.dark .shadow-lg {
+  @apply shadow-gray-900/50;
+}
+
+.dark .shadow-sm {
+  @apply shadow-gray-900/25;
+}
+
+/* Loading spinner and progress */
+.dark .loading {
+  @apply text-gray-400;
+}
+
+/* Dividers */
+.dark .divider {
+  @apply border-gray-600;
+}
+
+/* Collapsible panels */
+.dark .collapse {
+  @apply bg-gray-800 border-gray-700;
+}
+
+.dark .collapse-title {
+  @apply text-gray-200;
+}
+
+.dark .collapse-content {
+  @apply text-gray-300;
+}
+
+/* Link styling */
+.dark a {
+  @apply text-blue-400 hover:text-blue-300;
+}
+
+/* Error and warning states */
+.dark .input-error {
+  @apply border-red-500 focus:border-red-500;
+}
+
+.dark .text-error {
+  @apply text-red-400;
+}
+
+.dark .text-warning {
+  @apply text-yellow-400;
+}
+
+.dark .text-success {
+  @apply text-green-400;
+}
+
+/* Tooltip dark mode */
+.dark .tooltip {
+  @apply bg-gray-700 text-gray-200 border-gray-600;
+}
+
+/* Profile dropdown specific styling */
+.dark .absolute.bg-white {
+  @apply bg-gray-800 !important;
+}
+
+.dark .absolute.bg-white.shadow-lg {
+  @apply bg-gray-800 text-gray-200 border border-gray-700 !important;
+}
+
+/* Profile dropdown content styling */
+.dark .absolute .text-gray-800 {
+  @apply text-gray-200 !important;
+}
+
+.dark .absolute .text-gray-600 {
+  @apply text-gray-400 !important;
+}
+
+.dark .absolute .text-gray-500 {
+  @apply text-gray-400 !important;
+}
+
+.dark .absolute .border-gray-200 {
+  @apply border-gray-700 !important;
+}
+
+.dark .absolute .hover\:bg-gray-100:hover {
+  @apply bg-gray-700 !important;
+}
+
+/* General text colors for better visibility */
+.dark p,
+.dark span:not(.badge):not(.loading):not(.btn *) {
+  @apply text-gray-300;
+}
+
+/* List and navigation text */
+.dark li {
+  @apply text-gray-300;
+}
+
+.dark ul li {
+  @apply text-gray-300;
+}
+
+/* Specific border color overrides */
+.dark .border-gray-200 {
+  @apply border-gray-600;
 }

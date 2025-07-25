@@ -9,11 +9,7 @@ interface AuthWrapperProps {
   showSignInPrompt?: boolean;
 }
 
-const AuthWrapper: React.FC<AuthWrapperProps> = ({ 
-  children, 
-  loadingMessage = "Loading...",
-  showSignInPrompt = true 
-}) => {
+const AuthWrapper: React.FC<AuthWrapperProps> = ({ children, loadingMessage = "Loading...", showSignInPrompt = true }) => {
   const { status } = useSession();
 
   // Show loading state while checking authentication
@@ -22,7 +18,7 @@ const AuthWrapper: React.FC<AuthWrapperProps> = ({
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>{loadingMessage}</p>
+          <p className="text-gray-700 dark:text-gray-300">{loadingMessage}</p>
         </div>
       </div>
     );
@@ -33,16 +29,13 @@ const AuthWrapper: React.FC<AuthWrapperProps> = ({
     if (!showSignInPrompt) {
       return null;
     }
-    
+
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="text-center p-8 bg-card text-card-foreground rounded-lg shadow-lg max-w-md">
+        <div className="text-center p-8 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 rounded-lg shadow-lg max-w-md border border-gray-200 dark:border-gray-700">
           <h1 className="text-2xl font-bold mb-4">Authentication Required</h1>
-          <p className="mb-6 text-gray-600">You need to be signed in to access this page.</p>
-          <Link
-            href="/api/auth/signin"
-            className="inline-block px-6 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-colors"
-          >
+          <p className="mb-6 text-gray-600 dark:text-gray-400">You need to be signed in to access this page.</p>
+          <Link href="/api/auth/signin" className="inline-block px-6 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 text-white rounded transition-colors">
             Sign In
           </Link>
         </div>
@@ -54,4 +47,4 @@ const AuthWrapper: React.FC<AuthWrapperProps> = ({
   return <>{children}</>;
 };
 
-export default AuthWrapper; 
+export default AuthWrapper;

@@ -4,6 +4,28 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import Profile from "@/components/Profile";
 import { useSession } from "next-auth/react";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import axiosInstance from "@/lib/axiosInstance";
+
+// Mock window.matchMedia (required for ThemeProvider)
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: jest.fn().mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: jest.fn(), // deprecated
+    removeListener: jest.fn(), // deprecated
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  })),
+});
+
+// Mock axiosInstance methods
+jest.mock("@/lib/axiosInstance", () => ({
+  get: jest.fn(),
+}));
 
 // Mock the Next.js router
 jest.mock("next/router", () => ({
@@ -14,6 +36,11 @@ jest.mock("next/router", () => ({
 jest.mock("next-auth/react", () => ({
   useSession: jest.fn(),
 }));
+
+// Test wrapper with ThemeProvider
+const renderWithThemeProvider = (component: React.ReactElement) => {
+  return render(<ThemeProvider>{component}</ThemeProvider>);
+};
 
 describe("Profile Component", () => {
   // Define test user data
@@ -35,12 +62,17 @@ describe("Profile Component", () => {
   beforeEach(() => {
     // Reset mocks
     jest.clearAllMocks();
+
+    // Mock the axios call for environment
+    (axiosInstance.get as jest.Mock).mockResolvedValue({
+      data: { env: "test" },
+    });
   });
 
   it("renders user initials button when authenticated", () => {
     (useSession as jest.Mock).mockReturnValue(mockSession);
 
-    render(<Profile />);
+    renderWithThemeProvider(<Profile />);
 
     const initialsButton = screen.getByText("JD");
     expect(initialsButton).toBeInTheDocument();
@@ -49,7 +81,7 @@ describe("Profile Component", () => {
   it("shows user profile popup when button is clicked", () => {
     (useSession as jest.Mock).mockReturnValue(mockSession);
 
-    render(<Profile />);
+    renderWithThemeProvider(<Profile />);
 
     // Click the initials button
     const initialsButton = screen.getByText("JD");
@@ -74,7 +106,7 @@ describe("Profile Component", () => {
       status: "unauthenticated",
     });
 
-    render(<Profile />);
+    renderWithThemeProvider(<Profile />);
 
     const signInButton = screen.getByText("Sign In");
     expect(signInButton).toBeInTheDocument();
@@ -87,7 +119,7 @@ describe("Profile Component", () => {
       status: "loading",
     });
 
-    render(<Profile />);
+    renderWithThemeProvider(<Profile />);
 
     // Check for loading spinner
     const loadingElement = screen.getByRole("button");
@@ -107,7 +139,7 @@ describe("Profile Component", () => {
       status: "authenticated",
     });
 
-    render(<Profile />);
+    renderWithThemeProvider(<Profile />);
 
     const initialsButton = screen.getByText("JD");
     expect(initialsButton).toBeInTheDocument();

@@ -15,12 +15,12 @@ const Modal: React.FC = () => {
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50">
       <div
-        className="fixed inset-0 bg-gray-900 opacity-75"
+        className="fixed inset-0 bg-gray-900 dark:bg-black opacity-75"
         onClick={() => {
           //handleClose;
         }}
       ></div>
-      <div className="relative bg-white text-gray-900 rounded-lg shadow-lg w-11/12 md:w-4/5 h-4/5 p-6 z-10">
+      <div className="relative bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 rounded-lg shadow-lg w-11/12 md:w-4/5 h-4/5 p-6 z-10 border border-gray-200 dark:border-gray-700">
         <button className="absolute top-2 right-2 btn btn-sm btn-circle z-10" onClick={handleClose} title="Close Window">
           ✕
         </button>

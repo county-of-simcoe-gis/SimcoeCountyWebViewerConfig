@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
-import Providers from "@/providers";
 import { Inter } from "next/font/google";
-
-import AuthProvider from "@/auth/Provider";
-import Header from "@/components/Header";
-import "./globals.css";
-import Modal from "@/components/Modal";
+import "@/globals.css";
+import ClientWrapper from "@/components/ClientWrapper";
 
 const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
@@ -21,15 +17,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <AuthProvider>
-          <Providers>
-            <Header />
-            <main className="container mx-auto p-4">
-              <div className="bg-card text-card-foreground shadow-md rounded-lg p-6">{children}</div>
-            </main>
-            <Modal />
-          </Providers>
-        </AuthProvider>
+        <ClientWrapper>{children}</ClientWrapper>
       </body>
     </html>
   );

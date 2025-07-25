@@ -77,7 +77,7 @@ const ThemeSettings: React.FC = () => {
     } as SettingsType;
 
     handleChange(updatedSettings, updatedDefaultSettings);
-  }, [settings?.Themes, handleChange]);
+  }, [settings, handleChange]);
 
   useEffect(() => {
     const fetchThemes = async () => {

@@ -59,7 +59,7 @@ const ToolSettings: React.FC = () => {
     } as SettingsType;
 
     handleChange(updatedSettings, updatedDefaultSettings);
-  }, [settings?.Tools, handleChange]);
+  }, [settings, handleChange]);
 
   useEffect(() => {
     const fetchTools = async () => {

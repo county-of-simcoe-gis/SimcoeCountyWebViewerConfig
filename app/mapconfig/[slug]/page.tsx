@@ -78,7 +78,6 @@ export default function Page({ params }: Params) {
     const fetchSlug = async () => {
       // Only fetch data if user is authenticated
       if (status !== "authenticated") return;
-      
       const resolvedParams = await params;
       if (resolvedParams.slug !== slug) {
         setSlug(resolvedParams.slug);
