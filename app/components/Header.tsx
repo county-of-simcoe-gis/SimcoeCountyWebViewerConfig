@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Profile from "@/components/Profile";
 import { useSession } from "next-auth/react";
-import { FaMapMarkedAlt, FaBars, FaTimes } from "react-icons/fa";
+import { FaMapMarkedAlt, FaBars, FaTimes, FaQuestionCircle } from "react-icons/fa";
 import React, { useState, useEffect } from "react";
 
 const Header = () => {
@@ -42,6 +42,12 @@ const Header = () => {
               <span>Map Config List</span>
             </button>
           </Link>
+          <Link href="/help" passHref>
+            <button className={`btn btn-link ${isActive("/help")} flex items-center space-x-1`}>
+              <FaQuestionCircle className="w-4 h-4" />
+              <span>Help</span>
+            </button>
+          </Link>
 
           <Profile />
         </nav>
@@ -57,9 +63,15 @@ const Header = () => {
       {isMenuOpen && (
         <nav className="md:hidden absolute top-16 left-0 w-full bg-blue-600 dark:bg-gray-700 shadow-lg py-4 border-b border-blue-700 dark:border-gray-600">
           <div className="container mx-auto flex flex-col items-center space-y-4">
-            <Link href="/addresses" passHref>
+            <Link href="/" passHref>
               <button className={`btn btn-link ${isActive("/")} flex items-center space-x-1 w-full justify-center`}>
                 <span>Map Config List</span>
+              </button>
+            </Link>
+            <Link href="/help" passHref>
+              <button className={`btn btn-link ${isActive("/help")} flex items-center space-x-1 w-full justify-center`}>
+                <FaQuestionCircle className="w-4 h-4" />
+                <span>Help</span>
               </button>
             </Link>
             <div className="w-full flex justify-center pt-2">
