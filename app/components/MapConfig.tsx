@@ -13,15 +13,16 @@ interface MapConfigProps {
   mapConfig: MapConfigType;
 }
 
-// Custom hook for navigation protection
+// Custom hook for comprehensive navigation protection
 function useNavigationProtection(isProtectionEnabled: boolean, onNavigationAttempt: () => Promise<boolean>) {
-  // Handle browser navigation events
+  // Handle browser navigation events (page refresh, close, external URLs)
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (isProtectionEnabled) {
         // Standard way to trigger the browser's confirmation dialog
         event.preventDefault();
         event.returnValue = "";
+        return "";
       }
     };
 
@@ -31,11 +32,10 @@ function useNavigationProtection(isProtectionEnabled: boolean, onNavigationAttem
     };
   }, [isProtectionEnabled]);
 
-  // Handle Next.js navigation
+  // Handle internal navigation (links, programmatic navigation)
   useEffect(() => {
     if (!isProtectionEnabled) return;
 
-    // This intercepts all link clicks in the document
     const handleLinkClick = async (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       const anchor = target.closest("a");
@@ -65,23 +65,32 @@ function useNavigationProtection(isProtectionEnabled: boolean, onNavigationAttem
     };
   }, [isProtectionEnabled, onNavigationAttempt]);
 
-  // Handle popstate (back/forward buttons)
+  // Handle browser back/forward buttons
   useEffect(() => {
     if (!isProtectionEnabled) return;
 
-    // Store current location
     const currentPath = window.location.pathname;
+    let isNavigating = false;
 
     const handlePopState = async () => {
-      // Prevent immediate navigation
-      window.history.pushState(null, "", currentPath);
+      if (isNavigating) return; // Prevent infinite loops
 
-      // Ask if user wants to navigate
-      const shouldNavigate = await onNavigationAttempt();
+      isNavigating = true;
 
-      // If user confirms navigation, allow it to happen
-      if (shouldNavigate) {
-        window.history.back();
+      try {
+        // Ask user for confirmation before allowing navigation
+        const shouldNavigate = await onNavigationAttempt();
+
+        if (!shouldNavigate) {
+          // User cancelled, stay on current page
+          window.history.pushState(null, "", currentPath);
+        } else {
+          // User confirmed, remove listener temporarily and navigate
+          window.removeEventListener("popstate", handlePopState);
+          window.history.back();
+        }
+      } finally {
+        isNavigating = false;
       }
     };
 
@@ -182,17 +191,13 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
     saveVersion();
   };
 
-
-
   const handlePublish = async () => {
     if (selectedVersion?.id) publishVersion(selectedVersion.id);
   };
 
   const handlePreview = () => {
     if (!mapConfig) return;
-    const baseUrl = `${
-      mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
-    }`;
+    const baseUrl = `${mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://opengis2.simcoe.ca" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"}`;
     const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
     window.open(`${baseUrl}?MAP_ID=${mapConfig.map_name}${versionParam}`, "_blank");
   };
@@ -210,7 +215,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
     setShowAdvancedSettings(false);
   };
 
-  // Navigation confirmation function
+  // Navigation confirmation function using browser's built-in confirm dialog
   const confirmNavigation = useCallback(async (): Promise<boolean> => {
     return new Promise((resolve) => {
       if (!hasChanges()) {
@@ -218,38 +223,13 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
         return;
       }
 
-      setChildren(
-        <div>
-          <h3 className="font-bold text-lg">Unsaved Changes</h3>
-          <p className="py-4">You have unsaved changes. Are you sure you want to leave this page?</p>
-          <div className="modal-action">
-            <button
-              className="btn btn-error"
-              onClick={() => {
-                setIsOpen(false);
-                resolve(false); // Cancel navigation
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                setIsOpen(false);
-                resolve(true); // Confirm navigation
-              }}
-            >
-              Leave Page
-            </button>
-          </div>
-        </div>
-      );
-
-      setIsOpen(true);
+      // Use browser's built-in confirmation dialog
+      const result = window.confirm("You have unsaved changes. Are you sure you want to leave this page?");
+      resolve(result);
     });
-  }, [hasChanges, setChildren, setIsOpen]);
+  }, [hasChanges]);
 
-  // Use our navigation protection hook
+  // Use our comprehensive navigation protection hook
   useNavigationProtection(hasChanges(), confirmNavigation);
 
   if (!mapConfig) {
@@ -261,23 +241,16 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
       {/* Map Header with Name and Advanced Settings Button */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-2">
-          
           <h1 className="text-xl font-bold">
             {mapConfig.map_name}
             {mapConfig.is_secured && <FaLock className="ml-2 inline" title="This map requires user authentication" />}
-                                {/* Variation 1: Outlined button with text and icon */}
-          
-          
+            {/* Variation 1: Outlined button with text and icon */}
           </h1>
         </div>
-        <button
-            onClick={handleOpenAdvancedSettings}
-            className="btn btn-accent btn-sm ml-2"
-            title="Access Control"
-          >
-            <FaEllipsisV />
-            Access Control
-          </button>
+        <button onClick={handleOpenAdvancedSettings} className="btn btn-accent btn-sm ml-2" title="Access Control">
+          <FaEllipsisV />
+          Access Control
+        </button>
       </div>
 
       {/* Read-only Map Information */}
@@ -289,9 +262,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
                 <span className="label-text font-semibold">Access Level</span>
               </label>
               <div className="flex items-center gap-2">
-                <span className={`badge ${mapConfig.is_secured ? 'badge-warning' : 'badge-success'}`}>
-                  {mapConfig.is_secured ? 'Authentication Required' : 'Public Access'}
-                </span>
+                <span className={`badge ${mapConfig.is_secured ? "badge-warning" : "badge-success"}`}>{mapConfig.is_secured ? "Authentication Required" : "Public Access"}</span>
               </div>
             </div>
 
@@ -310,19 +281,15 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
               </label>
               <div className="flex flex-wrap gap-1">
                 {!mapConfig.is_secured ? (
-                  <span className="badge badge-success badge-sm">
-                    Public
-                  </span>
+                  <span className="badge badge-success badge-sm">Public</span>
                 ) : mapConfig.allowed_roles ? (
-                  mapConfig.allowed_roles.split(',').map((role, index) => (
+                  mapConfig.allowed_roles.split(",").map((role, index) => (
                     <span key={index} className="badge badge-primary badge-sm">
                       {role.trim()}
                     </span>
                   ))
                 ) : (
-                  <span className="badge badge-warning badge-sm">
-                    No roles assigned
-                  </span>
+                  <span className="badge badge-warning badge-sm">No roles assigned</span>
                 )}
               </div>
             </div>
@@ -333,7 +300,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
                   <span className="label-text font-semibold">Editors</span>
                 </label>
                 <div className="flex flex-wrap gap-1">
-                  {mapConfig.editor_roles.split(',').map((role, index) => (
+                  {mapConfig.editor_roles.split(",").map((role, index) => (
                     <span key={index} className="badge badge-secondary badge-sm">
                       {role.trim()}
                     </span>
@@ -374,7 +341,6 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
         </div>
       </div>
 
-      
       {selectedVersion && (
         <div className="mt-2">
           <span className="font-bold">Selected Version:</span> {selectedVersion.version}
@@ -385,11 +351,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
       {showAdvancedSettings && (
         <div className="modal modal-open overflow-visible">
           <div className="modal-box max-w-none w-fit overflow-visible">
-            <AdvancedSettingsModal
-              mapConfig={mapConfig}
-              onClose={handleAdvancedSettingsClose}
-              onSave={handleAdvancedSettingsSave}
-            />
+            <AdvancedSettingsModal mapConfig={mapConfig} onClose={handleAdvancedSettingsClose} onSave={handleAdvancedSettingsSave} />
           </div>
         </div>
       )}

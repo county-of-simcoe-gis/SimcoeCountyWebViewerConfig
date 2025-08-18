@@ -75,7 +75,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   setSettings: (settings) => set({ settings: settings }),
   setUnalteredVersion: (version) => set({ unalteredVersion: version }),
   fetchSearchCategories: async () => {
-    const searchTypeApi = `https://giswebdev.simcoe.ca/api/public/search/types`;
+    const searchTypeApi = `https://opengis.simcoe.ca/api_v2/public/search/types`;
     try {
       const response = await axiosInstance.get(searchTypeApi);
       set({ searchCategories: ["All", ...response.data] });
@@ -116,12 +116,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       if (versionResponse.data.length > 0) {
         // First try to find an active version
         selectedVersion = versionResponse.data.find((v: tbl_map_settings_json) => v.active);
-        
+
         // If no active version, select the latest version (highest version number)
         if (!selectedVersion) {
-          selectedVersion = versionResponse.data.reduce((latest: tbl_map_settings_json, current: tbl_map_settings_json) => 
-            current.version > latest.version ? current : latest
-          );
+          selectedVersion = versionResponse.data.reduce((latest: tbl_map_settings_json, current: tbl_map_settings_json) => (current.version > latest.version ? current : latest));
         }
       }
 
@@ -232,10 +230,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     try {
       await axiosInstance.put(`/map/${mapConfig.id}/${versionId}`, {});
       await get().refreshVersions(); // Refresh versions after publishing
-      
+
       // Find and set the published version as selected
       const versions = get().versions;
-      const publishedVersion = versions.find(v => v.id === versionId);
+      const publishedVersion = versions.find((v) => v.id === versionId);
       if (publishedVersion) {
         set({ selectedVersion: { ...publishedVersion, json: JSON.parse(publishedVersion.json) } });
       }
@@ -251,10 +249,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     try {
       await axiosInstance.put(`/map/${mapConfig.id}/${versionId}/unpublish`, {});
       await get().refreshVersions(); // Refresh versions after unpublishing
-      
+
       // Find and set the unpublished version as selected
       const versions = get().versions;
-      const unpublishedVersion = versions.find(v => v.id === versionId);
+      const unpublishedVersion = versions.find((v) => v.id === versionId);
       if (unpublishedVersion) {
         set({ selectedVersion: { ...unpublishedVersion, json: JSON.parse(unpublishedVersion.json) } });
       }

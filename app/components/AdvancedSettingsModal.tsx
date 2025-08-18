@@ -14,22 +14,18 @@ interface AdvancedSettingsModalProps {
   onSave: (updatedConfig: MapConfigType) => void;
 }
 
-const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
-  mapConfig,
-  onClose,
-  onSave,
-}) => {
+const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig, onClose, onSave }) => {
   const { validateMapName, deleteMap } = useSettingsStore();
   const { data: session } = useSession();
   const router = useRouter();
-  
+
   // Local state for form values
   const [localMapName, setLocalMapName] = useState(mapConfig.map_name);
   const [localIsSecured, setLocalIsSecured] = useState(mapConfig.is_secured);
   const [localAllowedRoles, setLocalAllowedRoles] = useState(mapConfig.allowed_roles || "");
   const [localEditorRoles, setLocalEditorRoles] = useState(mapConfig.editor_roles || "");
   const [localDescription, setLocalDescription] = useState(mapConfig.description || "");
-  
+
   // UI state
   const [nameError, setNameError] = useState<string>("");
   const [availableRoles, setAvailableRoles] = useState<string[]>([]);
@@ -65,7 +61,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
   const handleNameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value.toLowerCase();
     setLocalMapName(newName);
-    
+
     if (newName !== mapConfig.map_name) {
       const { isValid, error } = await validateMapName(newName);
       if (!isValid) {
@@ -100,15 +96,11 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
     try {
       // Show URL change warning if map name changed
       if (localMapName !== mapConfig.map_name) {
-        const baseUrl = `${
-          localIsSecured
-            ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure"
-            : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
-        }`;
+        const baseUrl = `${localIsSecured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://opengis2.simcoe.ca" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"}`;
         const previewUrl = `${baseUrl}?MAP_ID=${localMapName}`;
 
         const message = `Warning: URL Change\n\nYou are about to change the map name from:\n${mapConfig.map_name}\n\nto:\n${localMapName}\n\nThis will immediately update the map URL to:\n${previewUrl}\n\nAre you sure you want to continue?`;
-        
+
         const confirmed = window.confirm(message);
 
         if (!confirmed) {
@@ -153,10 +145,8 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
   };
 
   const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${mapConfig.map_name}"?\n\nThis action cannot be undone and will permanently remove the map and all its versions.`
-    );
-    
+    const confirmed = window.confirm(`Are you sure you want to delete "${mapConfig.map_name}"?\n\nThis action cannot be undone and will permanently remove the map and all its versions.`);
+
     if (!confirmed) return;
 
     try {
@@ -177,11 +167,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
     <div className="p-6 max-w-2xl mx-auto">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold"> </h2>
-        <button
-          onClick={handleCancel}
-          className="btn btn-ghost btn-sm btn-circle"
-          title="Close"
-        >
+        <button onClick={handleCancel} className="btn btn-ghost btn-sm btn-circle" title="Close">
           <FaTimes />
         </button>
       </div>
@@ -195,17 +181,9 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
               <Tooltip text="This is the unique identifier for your map that will appear in the URL" />
             </span>
           </label>
-          <input
-            type="text"
-            className="input input-bordered"
-            value={localMapName}
-            onChange={handleNameChange}
-            placeholder="Enter map name"
-          />
+          <input type="text" className="input input-bordered" value={localMapName} onChange={handleNameChange} placeholder="Enter map name" />
           {nameError && <p className="text-error text-sm mt-1">{nameError}</p>}
         </div>
-
-        
 
         {/* Description */}
         <div className="form-control">
@@ -215,12 +193,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
               <Tooltip text="This is a description of the map that will appear in the map list" />
             </span>
           </label>
-          <textarea
-            className="textarea textarea-bordered"
-            value={localDescription}
-            onChange={(e) => setLocalDescription(e.target.value)}
-            placeholder="Enter map description"
-          />
+          <textarea className="textarea textarea-bordered" value={localDescription} onChange={(e) => setLocalDescription(e.target.value)} placeholder="Enter map description" />
         </div>
         {/* Public Access Toggle */}
         <div className="form-control">
@@ -229,12 +202,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
               Publicly accessible
               <Tooltip text="When disabled, the map will require authentication and only be accessible to users with specific roles" />
             </span>
-            <input
-              type="checkbox"
-              className="toggle toggle-primary"
-              checked={!localIsSecured}
-              onChange={handleSecurityToggle}
-            />
+            <input type="checkbox" className="toggle toggle-primary" checked={!localIsSecured} onChange={handleSecurityToggle} />
           </label>
         </div>
         {/* Role Selectors - Only visible to admins */}
@@ -273,34 +241,17 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
       <div className="flex justify-between items-center mt-8">
         {/* Save and Cancel buttons on the left */}
         <div className="flex gap-2">
-          <button
-            onClick={handleSave}
-            className="btn btn-primary"
-            disabled={!!nameError || !hasChanges() || isSaving}
-          >
-            {isSaving ? (
-              <span className="loading loading-spinner loading-sm"></span>
-            ) : (
-              <FaSave className="mr-2" />
-            )}
+          <button onClick={handleSave} className="btn btn-primary" disabled={!!nameError || !hasChanges() || isSaving}>
+            {isSaving ? <span className="loading loading-spinner loading-sm"></span> : <FaSave className="mr-2" />}
             {isSaving ? "Saving..." : "Save Changes"}
           </button>
-          <button
-            onClick={handleCancel}
-            className="btn btn-ghost"
-            disabled={isSaving}
-          >
+          <button onClick={handleCancel} className="btn btn-ghost" disabled={isSaving}>
             Cancel
           </button>
         </div>
 
         {/* Delete button on the right with more spacing */}
-        <button
-          onClick={handleDelete}
-          className="btn btn-error ml-8"
-          disabled={isSaving}
-          title="Delete this map permanently"
-        >
+        <button onClick={handleDelete} className="btn btn-error ml-8" disabled={isSaving} title="Delete this map permanently">
           <FaTrash className="mr-2" />
           Delete Map
         </button>
@@ -309,4 +260,4 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({
   );
 };
 
-export default AdvancedSettingsModal; 
+export default AdvancedSettingsModal;

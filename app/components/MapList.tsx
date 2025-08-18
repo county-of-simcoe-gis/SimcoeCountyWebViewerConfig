@@ -200,9 +200,7 @@ const MapList: React.FC = () => {
                     onClick={() =>
                       window.open(
                         `${
-                          mapConfig.is_secured
-                            ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://giswebdev.simcoe.ca/secure"
-                            : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://giswebdev.simcoe.ca"
+                          mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://opengis2.simcoe.ca" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"
                         }?MAP_ID=${mapConfig.map_name}`,
                         "_blank"
                       )

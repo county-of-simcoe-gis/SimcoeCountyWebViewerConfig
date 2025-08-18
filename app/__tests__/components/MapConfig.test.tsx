@@ -32,15 +32,11 @@ jest.mock("@/components/DebugView", () => {
 
 // Mock AdvancedSettingsModal
 jest.mock("@/components/AdvancedSettingsModal", () => {
-  return function MockAdvancedSettingsModal({ mapConfig, onClose, onSave }: { 
-    mapConfig: typeof initialConfig; 
-    onClose: () => void; 
-    onSave: (config: typeof initialConfig) => void; 
-  }) {
+  return function MockAdvancedSettingsModal({ mapConfig, onClose, onSave }: { mapConfig: typeof initialConfig; onClose: () => void; onSave: (config: typeof initialConfig) => void }) {
     return (
       <div data-testid="advanced-settings-modal">
         <h2>Access Control Settings</h2>
-        <input 
+        <input
           data-testid="modal-map-name-input"
           defaultValue={mapConfig.map_name}
           onChange={(e) => {
@@ -48,11 +44,10 @@ jest.mock("@/components/AdvancedSettingsModal", () => {
             onSave({ ...mapConfig, map_name: e.target.value });
           }}
         />
-        <button data-testid="modal-close-button" onClick={onClose}>Close</button>
-        <button 
-          data-testid="modal-save-button" 
-          onClick={() => onSave({ ...mapConfig, map_name: "updated-name" })}
-        >
+        <button data-testid="modal-close-button" onClick={onClose}>
+          Close
+        </button>
+        <button data-testid="modal-save-button" onClick={() => onSave({ ...mapConfig, map_name: "updated-name" })}>
           Save Changes
         </button>
       </div>
@@ -130,6 +125,10 @@ describe("MapConfig Component", () => {
   beforeEach(() => {
     window.open = jest.fn();
 
+    // Mock environment variables
+    process.env.NEXT_PUBLIC_MAP_URL_SECURE = "https://giswebdev.simcoe.ca/secure";
+    process.env.NEXT_PUBLIC_MAP_URL_UNSECURE = "https://giswebdev.simcoe.ca";
+
     // Mock axios get for roles endpoint
     (axiosInstance.get as jest.Mock).mockResolvedValue({
       status: 200,
@@ -192,6 +191,9 @@ describe("MapConfig Component", () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    // Clean up environment variables
+    delete process.env.NEXT_PUBLIC_MAP_URL_SECURE;
+    delete process.env.NEXT_PUBLIC_MAP_URL_UNSECURE;
     // Optional: Restore window.open if needed
     jest.restoreAllMocks();
   });
@@ -212,7 +214,7 @@ describe("MapConfig Component", () => {
 
   it("renders map name and secured lock icon", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     // Check map name is displayed
     expect(screen.getByText("test-map")).toBeInTheDocument();
 
@@ -222,14 +224,14 @@ describe("MapConfig Component", () => {
 
   it("renders Access Control button", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     const accessControlBtn = screen.getByRole("button", { name: /Access Control/i });
     expect(accessControlBtn).toBeInTheDocument();
   });
 
   it("opens Advanced Settings Modal when Access Control button is clicked", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     const accessControlBtn = screen.getByRole("button", { name: /Access Control/i });
     fireEvent.click(accessControlBtn);
 
@@ -238,7 +240,7 @@ describe("MapConfig Component", () => {
 
   it("closes Advanced Settings Modal when close is clicked", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     // Open modal
     const accessControlBtn = screen.getByRole("button", { name: /Access Control/i });
     fireEvent.click(accessControlBtn);
@@ -254,7 +256,7 @@ describe("MapConfig Component", () => {
 
   it("updates map config when Advanced Settings Modal saves changes", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     // Open modal
     const accessControlBtn = screen.getByRole("button", { name: /Access Control/i });
     fireEvent.click(accessControlBtn);
@@ -272,7 +274,7 @@ describe("MapConfig Component", () => {
 
   it("displays read-only map information", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     // Check Access Level section
     expect(screen.getByText("Access Level")).toBeInTheDocument();
     expect(screen.getByText("Authentication Required")).toBeInTheDocument();
@@ -290,14 +292,14 @@ describe("MapConfig Component", () => {
     customStore.mapConfig = publicConfig;
 
     render(<MapConfig mapConfig={publicConfig} />);
-    
+
     expect(screen.getByText("Public Access")).toBeInTheDocument();
     expect(screen.getByText("Public")).toBeInTheDocument();
   });
 
   it("shows role badges when map is secured", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-    
+
     expect(screen.getByText("Authentication Required")).toBeInTheDocument();
     expect(screen.getByText("admin")).toBeInTheDocument();
   });
