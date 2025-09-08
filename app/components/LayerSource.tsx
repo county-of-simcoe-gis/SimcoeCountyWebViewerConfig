@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { LayerSourceArcGIS, LayerSourceBase, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceType } from "@/interfaces/LayerSourceType";
 import URLInput from "./URLInput";
+import { useSession } from "next-auth/react";
 
 interface LayerSourceProps {
   onSave?: (source: LayerSourceType) => void;
@@ -12,6 +13,15 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [pendingTypeChange, setPendingTypeChange] = useState<string | null>(null);
   const [urlPlaceholder, setUrlPlaceholder] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const { data: session } = useSession();
+
+  // Check if user is admin
+  useEffect(() => {
+    const userRoles = session?.user?.roles || [];
+    setIsAdmin(userRoles.includes("admin"));
+  }, [session]);
+
   useEffect(() => {
     if (source) {
       setLocalSource(source);
@@ -32,7 +42,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     else if (type === "layer" && sourceType === "ImageWMS") return "Enter WMS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
     else if (type === "layer" && sourceType === "TileWMS") return "Enter WMS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
     else if (type === "layer" && sourceType === "XYZ") return "Enter XYZ service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
-    else if (type === "layer" && sourceType === "WMTS") return "Enter WMTS service URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/911_Ranges_Labels_Cache/MapServer/WMTS/1.0.0/WMTSCapabilities.xml)";
+    else if (type === "layer" && sourceType === "WMTS")
+      return "Enter WMTS service URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/911_Ranges_Labels_Cache/MapServer/WMTS/1.0.0/WMTSCapabilities.xml)";
     else if (type === "layer") return "Enter layer URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/911_Ranges_Labels_Cache/MapServer/WMTS/1.0.0/WMTSCapabilities.xml)";
 
     return "";
@@ -342,6 +353,14 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
             <input type="checkbox" className="checkbox" checked={localSource.open || false} onChange={(e) => handleFieldChange("open", e.target.checked)} />
           </label>
         </div>
+        {localSource.type === "arcgis" && isAdmin && (
+          <div className="form-control">
+            <label className="cursor-pointer label">
+              <span className="label-text">Use App Token</span>
+              <input type="checkbox" className="checkbox" checked={localSource.appToken || false} onChange={(e) => handleFieldChange("appToken", e.target.checked)} />
+            </label>
+          </div>
+        )}
       </div>
     </div>
   );

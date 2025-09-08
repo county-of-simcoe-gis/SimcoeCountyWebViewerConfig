@@ -52,6 +52,24 @@ export const authOptions: NextAuthOptions = {
     error: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/error`,
   },
   callbacks: {
+    signIn: async ({ profile }) => {
+      // Check if user has required roles during sign-in
+      if (profile) {
+        const groups = profile?.groups || [];
+        const authorization = await AuthorizeUser(groups);
+
+        // Check if user has admin or editor roles
+        const hasRequiredRole = authorization.roles.some((role) => role.toLowerCase() === "admin" || role.toLowerCase() === "editor");
+
+        if (!hasRequiredRole) {
+          // User doesn't have required roles, deny access
+          // NextAuth will redirect to the error page with error=AccessDenied
+          throw new Error("AccessDenied");
+        }
+      }
+
+      return true;
+    },
     jwt: async ({ token, account, profile }) => {
       const extendedToken = token as ExtendedToken;
 

@@ -16,6 +16,7 @@ export interface LayerSourceBase {
 
 export interface LayerSourceArcGIS extends LayerSourceBase {
   type: "arcgis";
+  appToken?: boolean;
   visibleLayers?: string[];
   descriptionOverride?: string;
 }
@@ -37,6 +38,7 @@ export interface LayerSourceLayerWMTS extends LayerSourceLayerBase {
 
 export interface LayerSourceLayerImageArcGISRest extends LayerSourceLayerBase {
   sourceType: "ImageArcGISRest";
+  appToken?: boolean;
   source: "rest";
 }
 

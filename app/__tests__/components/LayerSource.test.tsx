@@ -1,6 +1,12 @@
 import React from "react";
 import { render, fireEvent, screen } from "@testing-library/react";
 import LayerSource from "@/components/LayerSource";
+import { useSession } from "next-auth/react";
+
+// Mock next-auth
+jest.mock("next-auth/react", () => ({
+  useSession: jest.fn(),
+}));
 
 // Add mock for URLInput component
 jest.mock("@/components/URLInput", () => ({
@@ -11,6 +17,22 @@ jest.mock("@/components/URLInput", () => ({
 }));
 
 describe("LayerSource Component", () => {
+  beforeEach(() => {
+    // Mock useSession to return a session with admin role
+    (useSession as jest.Mock).mockReturnValue({
+      data: {
+        user: {
+          roles: ["admin"],
+        },
+      },
+      status: "authenticated",
+    });
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   test("renders basic component with empty source", () => {
     const onSaveMock = jest.fn();
     render(<LayerSource onSave={onSaveMock} />);

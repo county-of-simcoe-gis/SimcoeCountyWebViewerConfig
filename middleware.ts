@@ -1,6 +1,7 @@
 import { default as nextAuthMiddleware } from "next-auth/middleware";
 import type { NextRequestWithAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
 
 // Read basePath from environment variable ONCE
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ""; // Default to empty string if not set
@@ -11,9 +12,10 @@ const excludedPrefixes = [
   // Add any other public API endpoints under basePath if needed
 ];
 
-export default function middleware(req: NextRequestWithAuth) {
+export default async function middleware(req: NextRequestWithAuth) {
   const { pathname } = req.nextUrl;
   // console.log("Middleware:", { pathname, basePath });
+
   // Check if the request path is outside the configured basePath
   // If basePath is set, only apply auth logic to paths starting with it.
   if (basePath && !pathname.startsWith(basePath)) {
@@ -28,6 +30,27 @@ export default function middleware(req: NextRequestWithAuth) {
     // console.log("Path is excluded, bypassing auth.");
     // This is an auth API route or other explicitly excluded path, let it pass through.
     return NextResponse.next();
+  }
+
+  // Check for error page - allow access to error page
+  if (pathname === `${basePath}/error` || pathname === `${basePath}/signin` || pathname === `${basePath}/signout`) {
+    return NextResponse.next();
+  }
+
+  // Get the token to check user roles
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+
+  // If user is authenticated, check if they have required roles
+  if (token) {
+    const userRoles = (token.roles as string[]) || [];
+    const hasRequiredRole = userRoles.some((role) => role.toLowerCase() === "admin" || role.toLowerCase() === "editor");
+
+    if (!hasRequiredRole) {
+      // User doesn't have required roles, redirect to access denied
+      const errorUrl = new URL(`${basePath}/error`, req.url);
+      errorUrl.searchParams.set("error", "AccessDenied");
+      return NextResponse.redirect(errorUrl);
+    }
   }
 
   // For all other relevant paths, apply NextAuth middleware
