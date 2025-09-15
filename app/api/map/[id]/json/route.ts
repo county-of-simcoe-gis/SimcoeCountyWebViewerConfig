@@ -4,11 +4,7 @@ import { getToken } from "next-auth/jwt";
 
 const prisma = new PrismaClient();
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; version_id: string }> }
-) {
-
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = await getToken({ req: request });
   if (!token || !(token.locations as string[])) {
@@ -47,7 +43,7 @@ export async function GET(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("Error fetching map json versions:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
@@ -85,7 +81,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("Error creating map json version:", errorMessage);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
