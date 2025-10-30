@@ -45,6 +45,37 @@ export const authOptions: NextAuthOptions = {
   },
   // Add these configuration options to properly handle basePath
   useSecureCookies: process.env.NODE_ENV === "production",
+  // Configure cookies to use the basePath instead of root path
+  // This prevents cookies from being sent to other sites on the same domain
+  cookies: {
+    sessionToken: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    callbackUrl: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.callback-url`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    csrfToken: {
+      name: `${process.env.NODE_ENV === "production" ? "__Host-" : ""}next-auth.csrf-token`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+  },
   // Define URLs explicitly
   pages: {
     signIn: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/signin`,
