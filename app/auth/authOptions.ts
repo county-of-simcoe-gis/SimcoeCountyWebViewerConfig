@@ -22,8 +22,6 @@ export const authOptions: NextAuthOptions = {
       authorization: {
         params: {
           scope: `openid profile email offline_access${process.env.GEOSERVER_SCOPE ? ` ${process.env.GEOSERVER_SCOPE}` : ""}`,
-          // Set the redirect_uri to force the correct callback URL that matches the Azure AD app registration reply URL
-          redirect_uri: `${process.env.NEXTAUTH_URL}/callback/azure-ad`,
         },
       },
       profile(profile) {
@@ -67,12 +65,32 @@ export const authOptions: NextAuthOptions = {
       },
     },
     csrfToken: {
-      name: `${process.env.NODE_ENV === "production" ? "__Host-" : ""}next-auth.csrf-token`,
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.csrf-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
         secure: process.env.NODE_ENV === "production",
+      },
+    },
+    state: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.state`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 900, // 15 minutes
+      },
+    },
+    pkceCodeVerifier: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.pkce.code_verifier`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 900, // 15 minutes
       },
     },
   },
