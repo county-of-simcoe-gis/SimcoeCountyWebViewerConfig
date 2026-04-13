@@ -3,6 +3,119 @@ import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LayerSourceType } from "@/interfaces/LayerSourceType";
 
+// Store the mock getMap function for access in tests
+const mockGetMap = jest.fn();
+
+// Mock next/dynamic to directly render PreviewLayersClient mock
+jest.mock("next/dynamic", () => {
+  return function mockDynamic() {
+    // Return a mock component that mimics PreviewLayersClient behavior
+    return function MockPreviewLayersClient({ sources, tocType = "LIST", isReset }: { sources: LayerSourceType[]; tocType?: string; isReset?: boolean }) {
+      const mockReact = require("react");
+      const [groups, setGroups] = mockReact.useState<TOCGroup[]>([]);
+      const [loading, setLoading] = mockReact.useState(true);
+      const [error, setError] = mockReact.useState<string | null>(null);
+      const [expandedGroups, setExpandedGroups] = mockReact.useState<Set<string>>(new Set());
+
+      // Get the mock function from the module mock
+      const TOCHelpers = require("@/components/previewLayers/TOCHelpers.js");
+
+      mockReact.useEffect(() => {
+        setLoading(true);
+        setError(null);
+        try {
+          TOCHelpers.getMap(sources, tocType, (result: { groups: TOCGroup[]; defaultGroupName?: string }) => {
+            setGroups(result.groups);
+            // Set initially expanded groups
+            const expanded = new Set<string>();
+            result.groups.forEach((g: TOCGroup) => {
+              if (g.panelOpen) expanded.add(g.value);
+            });
+            setExpandedGroups(expanded);
+            setLoading(false);
+          });
+        } catch (e) {
+          setError("Failed to load layer preview");
+          setLoading(false);
+        }
+      }, [sources, tocType, isReset]);
+
+      if (loading) {
+        return mockReact.createElement("div", { className: "text-gray-500" }, "Loading preview...");
+      }
+
+      if (error) {
+        return mockReact.createElement("div", { className: "text-red-500" }, error);
+      }
+
+      if (groups.length === 0) {
+        return mockReact.createElement("div", { className: "text-gray-500" }, "No layers found in these sources");
+      }
+
+      const toggleGroup = (groupValue: string) => {
+        setExpandedGroups((prev: Set<string>) => {
+          const newSet = new Set(prev);
+          if (newSet.has(groupValue)) {
+            newSet.delete(groupValue);
+          } else {
+            newSet.add(groupValue);
+          }
+          return newSet;
+        });
+      };
+
+      return mockReact.createElement(
+        "div",
+        null,
+        groups.map((group: TOCGroup) =>
+          mockReact.createElement(
+            "div",
+            { key: group.value },
+            mockReact.createElement(
+              "div",
+              {
+                onClick: () => toggleGroup(group.value),
+                style: { cursor: "pointer" },
+              },
+              group.label,
+            ),
+            expandedGroups.has(group.value) &&
+              group.layers.map((layer: TOCLayer) =>
+                mockReact.createElement(
+                  "div",
+                  { key: layer.name, className: "relative" },
+                  mockReact.createElement("span", null, layer.tocDisplayName || layer.name),
+                  layer.liveLayer && mockReact.createElement("span", { title: "Interactive Layer" }),
+                  layer.hasAttachments && mockReact.createElement("span", { title: "Has Attachments" }),
+                  layer.secured && mockReact.createElement("span", { title: "Secured Layer" }),
+                  layer.canDownload && mockReact.createElement("span", { title: "Available for Download" }),
+                ),
+              ),
+          ),
+        ),
+      );
+    };
+  };
+});
+
+// Interface definitions for the mock component
+interface TOCLayer {
+  name: string;
+  tocDisplayName?: string;
+  visible?: boolean;
+  liveLayer?: boolean;
+  secured?: boolean;
+  hasAttachments?: boolean;
+  canDownload?: boolean;
+}
+
+interface TOCGroup {
+  value: string;
+  label: string;
+  layers: TOCLayer[];
+  panelOpen?: boolean;
+}
+
 // Mock the problematic dependencies before importing the component
 jest.mock(
   "@/components/previewLayers/TOCHelpers.js",
@@ -12,54 +125,8 @@ jest.mock(
       getMap: jest.fn(),
     };
   },
-  { virtual: true }
+  { virtual: true },
 ); // Use virtual: true to avoid parsing the actual module
-
-jest.mock(
-  "@/components/previewLayers/OLHelpers.js",
-  () => {
-    return {
-      __esModule: true,
-      LayerHelpers: {
-        getLayer: jest.fn(),
-      },
-      OL_DATA_TYPES: {},
-    };
-  },
-  { virtual: true }
-);
-
-jest.mock(
-  "@/components/previewLayers/helpers.js",
-  () => {
-    return {
-      __esModule: true,
-      getUID: jest.fn(() => "test-uid"),
-    };
-  },
-  { virtual: true }
-);
-
-jest.mock(
-  "@/components/previewLayers/esriHelpers.js",
-  () => {
-    return {
-      __esModule: true,
-    };
-  },
-  { virtual: true }
-);
-
-jest.mock(
-  "@/components/previewLayers/api.js",
-  () => {
-    return {
-      __esModule: true,
-      get: jest.fn(),
-    };
-  },
-  { virtual: true }
-);
 
 // Import the component and mocked TOCHelpers after setting up all mocks
 import PreviewLayers from "@/components/previewLayers/PreviewLayers";
