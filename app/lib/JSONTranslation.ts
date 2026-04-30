@@ -243,29 +243,33 @@ const translationTable: { [section: string]: Mapping } = {
           const typedSrc = src as {
             sidebarThemeComponents?: Array<{
               id: number;
-              componentName: string;
-              disable: boolean;
-              config: Record<string, unknown>;
+              name?: string;
+              componentName?: string;
+              enabled?: boolean;
+              disable?: boolean;
+              config?: Record<string, unknown>;
             }>;
           };
-          return typedSrc.sidebarThemeComponents || [];
+          return (typedSrc.sidebarThemeComponents || []).map((comp) => ({
+            id: comp.id,
+            componentName: comp.componentName || comp.name || "",
+            disable: comp.disable !== undefined ? comp.disable : comp.enabled !== undefined ? !comp.enabled : false,
+            ...(comp.config !== undefined ? { config: comp.config } : {}),
+          }));
         },
         reverse: (value) => {
-          // Ensure id is preserved during reverse transformation
           return (
             value as Array<{
               id: number;
               componentName: string;
               disable: boolean;
-              enabled: boolean;
-              config: Record<string, unknown>;
+              config?: Record<string, unknown>;
             }>
           ).map((comp) => ({
             id: comp.id,
-            componentName: comp.componentName,
-            disable: comp.disable,
+            name: comp.componentName,
             enabled: !comp.disable,
-            config: comp.config,
+            ...(comp.config !== undefined ? { config: comp.config } : {}),
           }));
         },
       },
