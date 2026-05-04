@@ -6,7 +6,7 @@ export async function GET() {
     const databaseUrl = process.env.DATABASE_URL || "";
 
     // Determine environment based on server URL
-    const isProduction = databaseUrl.includes("gisdata.simcoe.ca");
+    const isProduction = databaseUrl.includes("db.example.com");
 
     const env = isProduction ? "prod" : "dev";
 
