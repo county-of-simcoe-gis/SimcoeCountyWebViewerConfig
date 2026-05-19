@@ -54,6 +54,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         map_name: data.map_name,
         is_default: data.is_default,
         is_secured: data.is_secured,
+        is_advertised: data.is_advertised,
         allowed_roles: data.allowed_roles,
         editor_roles: data.editor_roles,
         is_archived: data.is_archived,

@@ -36,6 +36,7 @@ export async function GET(req: NextRequest) {
         changed_by: true,
         is_default: true,
         is_secured: true,
+        is_advertised: true,
         is_archived: true,
         description: true,
         tbl_map_settings_json: {
@@ -56,6 +57,7 @@ export async function GET(req: NextRequest) {
       changed_by: map.changed_by,
       is_default: map.is_default,
       is_secured: map.is_secured,
+      is_advertised: map.is_advertised,
       is_archived: map.is_archived,
       description: map.description,
       has_active_version: map.tbl_map_settings_json.some((version) => version.active),
@@ -93,6 +95,7 @@ export async function POST(req: NextRequest) {
         changed_by: data.changed_by,
         is_default: data.is_default,
         is_secured: data.is_secured,
+        is_advertised: data.is_advertised ?? true,
         allowed_roles: rolesString,
         editor_roles: rolesString,
         is_archived: data.is_archived || false,

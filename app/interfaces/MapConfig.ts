@@ -5,6 +5,7 @@ interface MapConfig {
   changed_by: string; // varchar(500)
   is_default: boolean; // boolean, default false
   is_secured: boolean; // boolean, default false
+  is_advertised: boolean; // boolean, default true
   allowed_roles: string; // text
   editor_roles: string; // text
   is_archived: boolean; // boolean, default false

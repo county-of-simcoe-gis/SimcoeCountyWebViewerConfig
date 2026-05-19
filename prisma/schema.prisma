@@ -15,6 +15,7 @@ model tbl_map_settings {
   changed_by            String?                 @db.VarChar(500)
   is_default            Boolean                 @default(false)
   is_secured            Boolean                 @default(false)
+  is_advertised         Boolean                 @default(true)
   allowed_roles         String?
   editor_roles          String?
   is_archived           Boolean                 @default(false)

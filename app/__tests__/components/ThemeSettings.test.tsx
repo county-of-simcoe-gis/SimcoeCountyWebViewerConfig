@@ -74,6 +74,7 @@ jest.mock("@/stores/settingsStore", () => {
         id: "123",
         map_name: "Test Map",
         is_secured: false, // Set this to false to match the API URL used
+        is_advertised: true,
       },
       handleChange: mockUpdateSettings,
       isFieldChanged: () => false,

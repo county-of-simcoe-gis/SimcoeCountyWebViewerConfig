@@ -26,6 +26,7 @@ const fakeMaps = [
     is_secured: true,
     is_default: false,
     is_archived: false,
+    is_advertised: true,
     allowed_roles: "admin,editor",
     editor_roles: "editor",
     description: "Test map description 1",
@@ -41,6 +42,7 @@ const fakeMaps = [
     is_secured: false,
     is_default: true,
     is_archived: false,
+    is_advertised: true,
     allowed_roles: "admin",
     editor_roles: "admin",
     description: "Test map description 2",
@@ -56,6 +58,7 @@ const fakeMaps = [
     is_secured: false,
     is_default: false,
     is_archived: true, // This will be filtered out by default
+    is_advertised: true,
     allowed_roles: "admin",
     editor_roles: "admin",
     description: "Archived test map",
@@ -87,6 +90,7 @@ describe("MapList Component", () => {
     expect(screen.getByText("CHANGED DATE")).toBeInTheDocument();
     expect(screen.getByText("CHANGED BY")).toBeInTheDocument();
     expect(screen.getByText("SECURED")).toBeInTheDocument();
+    expect(screen.getByText("ADVERTISED")).toBeInTheDocument();
     expect(screen.getByText("ARCHIVED")).toBeInTheDocument();
     expect(screen.getByText("PUBLISHED")).toBeInTheDocument();
     expect(screen.getByText("VERSIONS")).toBeInTheDocument();

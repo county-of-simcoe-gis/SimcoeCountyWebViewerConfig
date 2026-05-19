@@ -22,6 +22,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
   // Local state for form values
   const [localMapName, setLocalMapName] = useState(mapConfig.map_name);
   const [localIsSecured, setLocalIsSecured] = useState(mapConfig.is_secured);
+  const [localIsAdvertised, setLocalIsAdvertised] = useState(mapConfig.is_advertised);
   const [localAllowedRoles, setLocalAllowedRoles] = useState(mapConfig.allowed_roles || "");
   const [localEditorRoles, setLocalEditorRoles] = useState(mapConfig.editor_roles || "");
   const [localDescription, setLocalDescription] = useState(mapConfig.description || "");
@@ -82,6 +83,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
     return (
       localMapName !== mapConfig.map_name ||
       localIsSecured !== mapConfig.is_secured ||
+      localIsAdvertised !== mapConfig.is_advertised ||
       localAllowedRoles !== (mapConfig.allowed_roles || "") ||
       localEditorRoles !== (mapConfig.editor_roles || "") ||
       localDescription !== (mapConfig.description || "")
@@ -114,6 +116,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
         ...mapConfig,
         map_name: localMapName,
         is_secured: localIsSecured,
+        is_advertised: localIsAdvertised,
         allowed_roles: localAllowedRoles,
         editor_roles: localEditorRoles,
         description: localDescription,
@@ -203,6 +206,16 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
               <Tooltip text="When disabled, the map will require authentication and only be accessible to users with specific roles" />
             </span>
             <input type="checkbox" className="toggle toggle-primary" checked={!localIsSecured} onChange={handleSecurityToggle} />
+          </label>
+        </div>
+        {/* Advertise Toggle */}
+        <div className="form-control">
+          <label className="label cursor-pointer">
+            <span className="label-text flex items-center gap-2">
+              Advertise
+              <Tooltip text="When disabled, the map will not appear in the Available Maps list on the web map" />
+            </span>
+            <input type="checkbox" className="toggle toggle-primary" checked={localIsAdvertised} onChange={(e) => setLocalIsAdvertised(e.target.checked)} />
           </label>
         </div>
         {/* Role Selectors - Only visible to admins */}

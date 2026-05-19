@@ -12,6 +12,7 @@ const initialConfig = {
   id: "1",
   map_name: "test-map",
   is_secured: true,
+  is_advertised: true,
   allowed_roles: "admin",
   editor_roles: "editor",
   changed_date: new Date("2023-01-01"),
@@ -160,7 +161,8 @@ describe("AdvancedSettingsModal Component", () => {
 
     expect(screen.getByDisplayValue("test-map")).toBeInTheDocument();
     expect(screen.getByDisplayValue("This is a test map")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /publicly accessible/i })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /advertise/i })).toBeInTheDocument();
   });
 
   it("updates map name and triggers validation", async () => {
@@ -211,7 +213,7 @@ describe("AdvancedSettingsModal Component", () => {
       />
     );
 
-    const toggle = screen.getByRole("checkbox");
+    const toggle = screen.getByRole("checkbox", { name: /publicly accessible/i });
     expect(toggle).not.toBeChecked(); // is_secured: true means not publicly accessible
 
     fireEvent.click(toggle);

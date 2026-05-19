@@ -13,6 +13,7 @@ const initialConfig = {
   id: "1",
   map_name: "test-map",
   is_secured: true,
+  is_advertised: true,
   allowed_roles: "admin",
   editor_roles: "editor",
   changed_date: new Date("2023-01-01"),
