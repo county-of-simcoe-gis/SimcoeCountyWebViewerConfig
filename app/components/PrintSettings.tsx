@@ -18,6 +18,13 @@ interface PrintSettingsProps {
 const PrintSettings: React.FC<PrintSettingsProps> = ({ toolName, toolComponent, onClose }) => {
   const { settings, handleChange } = useSettingsStore();
 
+  type ToolComponentState = {
+    id: number;
+    componentName: string;
+    disable: boolean;
+    config?: ToolPrintType;
+  };
+
   const [mapTitle, setMapTitle] = useState<string>(toolComponent.config?.mapTitle || "");
   const [logoUrl, setLogoUrl] = useState<string>(toolComponent.config?.printLogo || "");
   const [termsOfUse, setTermsOfUse] = useState<string>(toolComponent.config?.termsOfUse || "");
@@ -27,6 +34,41 @@ const PrintSettings: React.FC<PrintSettingsProps> = ({ toolName, toolComponent, 
     setLogoUrl(toolComponent.config?.printLogo || "");
     setTermsOfUse(toolComponent.config?.termsOfUse || "");
   }, [toolComponent]);
+
+  const mergeToolComponentsById = (components: ToolComponentState[]): ToolComponentState[] => {
+    const merged = new Map<number, ToolComponentState>();
+    const withoutId: ToolComponentState[] = [];
+
+    components.forEach((component) => {
+      const id = typeof component.id === "number" && Number.isFinite(component.id) ? component.id : 0;
+      const componentName = component.componentName?.trim() || "";
+      const normalized = { ...component, id, componentName };
+
+      if (id <= 0) {
+        withoutId.push(normalized);
+        return;
+      }
+
+      const existing = merged.get(id);
+      if (!existing) {
+        merged.set(id, normalized);
+        return;
+      }
+
+      const existingHasName = !!existing.componentName?.trim();
+      const incomingHasName = !!normalized.componentName?.trim();
+
+      if (incomingHasName && !existingHasName) {
+        merged.set(id, { ...existing, ...normalized });
+      } else if (!incomingHasName && existingHasName) {
+        merged.set(id, { ...normalized, ...existing });
+      } else {
+        merged.set(id, { ...existing, ...normalized });
+      }
+    });
+
+    return [...merged.values(), ...withoutId];
+  };
 
   const handlePrintSettingChange = (key: keyof ToolPrintType, value: string | boolean) => {
     // Create a new config object using current state values
@@ -42,8 +84,8 @@ const PrintSettings: React.FC<PrintSettingsProps> = ({ toolName, toolComponent, 
       config: newConfig,
     };
 
-    const existingComponents = settings?.Tools.sidebarToolComponents || [];
-    const componentIndex = existingComponents.findIndex((t) => t.componentName === toolComponent.componentName);
+    const existingComponents = mergeToolComponentsById((settings?.Tools.sidebarToolComponents || []) as ToolComponentState[]);
+    const componentIndex = existingComponents.findIndex((t) => t.id === toolComponent.id || t.componentName === toolComponent.componentName);
 
     let updatedComponents;
     if (componentIndex >= 0) {

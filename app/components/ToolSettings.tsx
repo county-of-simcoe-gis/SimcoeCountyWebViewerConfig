@@ -13,6 +13,8 @@ import { tbl_opengis_sidebar_components } from "@prisma/client";
 const ToolSettings: React.FC = () => {
   const { settings, handleChange, mapConfig } = useSettingsStore();
 
+  type ToolComponentState = ToolUpdateType & { config?: ToolPrintType };
+
   const [availableTools, setAvailableTools] = useState<tbl_opengis_sidebar_components[]>([]);
   const [selectedPrintTool, setSelectedPrintTool] = useState<string | null>(null);
   const [selectedDescription, setSelectedDescription] = useState<string | null>(null);
@@ -34,7 +36,7 @@ const ToolSettings: React.FC = () => {
       } as SettingsType;
       handleChange(updatedSettings);
     },
-    [settings, handleChange]
+    [settings, handleChange],
   );
 
   // Initialize title to "Tools" if it's blank, but don't mark it as changed
@@ -68,6 +70,44 @@ const ToolSettings: React.FC = () => {
     };
     fetchTools();
   }, [mapConfig?.is_secured]);
+
+  const mergeToolComponentsById = useCallback((components: ToolComponentState[]): ToolComponentState[] => {
+    const merged = new Map<number, ToolComponentState>();
+    const withoutId: ToolComponentState[] = [];
+
+    components.forEach((component) => {
+      const id = typeof component.id === "number" && Number.isFinite(component.id) ? component.id : 0;
+      const componentName = component.componentName?.trim() || "";
+
+      if (id <= 0) {
+        withoutId.push({ ...component, componentName });
+        return;
+      }
+
+      const normalized = { ...component, id, componentName };
+      const existing = merged.get(id);
+
+      if (!existing) {
+        merged.set(id, normalized);
+        return;
+      }
+
+      const existingHasName = !!existing.componentName?.trim();
+      const incomingHasName = !!normalized.componentName?.trim();
+
+      if (incomingHasName && !existingHasName) {
+        merged.set(id, { ...existing, ...normalized });
+      } else if (!incomingHasName && existingHasName) {
+        merged.set(id, { ...normalized, ...existing });
+      } else {
+        merged.set(id, { ...existing, ...normalized });
+      }
+    });
+
+    return [...merged.values(), ...withoutId];
+  }, []);
+
+  const normalizedSidebarTools = mergeToolComponentsById((settings?.Tools.sidebarToolComponents || []) as ToolComponentState[]);
 
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
@@ -134,7 +174,9 @@ const ToolSettings: React.FC = () => {
         </h3>
         <ul className="space-y-2">
           {availableTools.map((tool) => {
-            const isDisabled = settings?.Tools.sidebarToolComponents?.find((t) => t.componentName === tool.component_name)?.disable ?? false;
+            const toolId = tool.component_id ?? 0;
+            const toolComponentName = tool.component_name ?? "";
+            const isDisabled = normalizedSidebarTools.find((t) => t.id === toolId || t.componentName === toolComponentName)?.disable ?? false;
 
             return (
               <li key={tool.name} className={`flex items-center gap-4 p-2 bg-base-100 rounded ${isDisabled ? "opacity-50" : ""}`}>
@@ -143,26 +185,28 @@ const ToolSettings: React.FC = () => {
                     type="checkbox"
                     checked={isDisabled}
                     onChange={() => {
-                      const currentTools = settings?.Tools.sidebarToolComponents || [];
-                      let updatedComponents: ToolUpdateType[];
+                      const currentTools = mergeToolComponentsById((settings?.Tools.sidebarToolComponents || []) as ToolComponentState[]);
+                      let updatedComponents: ToolComponentState[];
 
-                      const existingTool = currentTools.find((t) => t.componentName === tool.component_name);
+                      const existingTool = currentTools.find((t) => t.id === toolId || t.componentName === toolComponentName);
                       if (!existingTool) {
                         // Tool doesn't exist, add it with disable: true
                         updatedComponents = [
                           ...currentTools,
                           {
-                            id: tool.component_id ?? 0,
-                            componentName: tool.component_name ?? "",
+                            id: toolId,
+                            componentName: toolComponentName,
                             disable: true,
                           },
                         ];
                       } else {
                         // Tool exists, update its disable property
                         updatedComponents = currentTools.map((t) => {
-                          if (t.componentName === tool.component_name) {
+                          if (t.id === toolId || t.componentName === toolComponentName) {
                             return {
                               ...t,
+                              id: toolId,
+                              componentName: toolComponentName,
                               disable: !t.disable,
                             };
                           }
@@ -198,10 +242,10 @@ const ToolSettings: React.FC = () => {
                     onClick={() => {
                       // Create the component object for PrintSettings
                       const printComponent = {
-                        id: tool.component_id ?? 0,
-                        componentName: tool.component_name ?? "",
+                        id: toolId,
+                        componentName: toolComponentName,
                         disable: false,
-                        config: settings?.Tools.sidebarToolComponents?.find((t) => t.componentName === tool.name)?.config || {},
+                        config: normalizedSidebarTools.find((t) => t.id === toolId || t.componentName === toolComponentName)?.config || {},
                       };
                       setSelectedPrintTool(tool.name);
                       setSelectedPrintComponent(printComponent);

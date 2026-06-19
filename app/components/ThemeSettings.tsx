@@ -53,7 +53,7 @@ const ThemeSettings: React.FC = () => {
       } as SettingsType;
       handleChange(updatedSettings);
     },
-    [settings, handleChange]
+    [settings, handleChange],
   );
 
   // Initialize title to "Themes" if it's blank, but don't mark it as changed
@@ -86,6 +86,44 @@ const ThemeSettings: React.FC = () => {
     };
     fetchThemes();
   }, [mapConfig?.is_secured]);
+
+  const mergeThemeComponentsById = useCallback((components: ThemeType[]): ThemeType[] => {
+    const merged = new Map<number, ThemeType>();
+    const withoutId: ThemeType[] = [];
+
+    components.forEach((component) => {
+      const id = typeof component.id === "number" && Number.isFinite(component.id) ? component.id : 0;
+      const componentName = component.componentName?.trim() || "";
+
+      if (id <= 0) {
+        withoutId.push({ ...component, componentName });
+        return;
+      }
+
+      const normalized = { ...component, id, componentName };
+      const existing = merged.get(id);
+
+      if (!existing) {
+        merged.set(id, normalized);
+        return;
+      }
+
+      const existingHasName = !!existing.componentName?.trim();
+      const incomingHasName = !!normalized.componentName?.trim();
+
+      if (incomingHasName && !existingHasName) {
+        merged.set(id, { ...existing, ...normalized });
+      } else if (!incomingHasName && existingHasName) {
+        merged.set(id, { ...normalized, ...existing });
+      } else {
+        merged.set(id, { ...existing, ...normalized });
+      }
+    });
+
+    return [...merged.values(), ...withoutId];
+  }, []);
+
+  const normalizedSidebarThemes = mergeThemeComponentsById(settings?.Themes.sidebarThemeComponents || []);
 
   return (
     <div className="p-4 bg-base-200 rounded-lg shadow-md">
@@ -152,7 +190,9 @@ const ThemeSettings: React.FC = () => {
         </h3>
         <ul className="space-y-2">
           {availableThemes.map((theme) => {
-            const currentTheme = settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name || t.id === theme.component_id);
+            const themeId = theme.component_id ?? 0;
+            const themeComponentName = theme.component_name ?? "";
+            const currentTheme = normalizedSidebarThemes.find((t) => t.componentName === themeComponentName || t.id === themeId);
             let isDisabled = currentTheme?.disable === true;
             if (
               mapConfig?.is_secured &&
@@ -168,26 +208,28 @@ const ThemeSettings: React.FC = () => {
                     type="checkbox"
                     checked={isDisabled}
                     onChange={() => {
-                      const currentThemes = settings?.Themes.sidebarThemeComponents || [];
+                      const currentThemes = mergeThemeComponentsById(settings?.Themes.sidebarThemeComponents || []);
                       let updatedComponents: ThemeType[];
 
-                      const existingTheme = currentThemes.find((t) => t.componentName === theme.component_name);
+                      const existingTheme = currentThemes.find((t) => t.componentName === themeComponentName || t.id === themeId);
                       if (!existingTheme) {
                         // Theme doesn't exist, add it with disable: true
                         updatedComponents = [
                           ...currentThemes,
                           {
-                            id: theme.component_id ?? 0,
-                            componentName: theme.component_name ?? "",
+                            id: themeId,
+                            componentName: themeComponentName,
                             disable: true,
                           },
                         ];
                       } else {
                         // Theme exists, update its disable property
                         updatedComponents = currentThemes.map((t) => {
-                          if (t.componentName === theme.component_name) {
+                          if (t.componentName === themeComponentName || t.id === themeId) {
                             return {
                               ...t,
+                              id: themeId,
+                              componentName: themeComponentName,
                               disable: !t.disable,
                             };
                           }
@@ -235,7 +277,7 @@ const ThemeSettings: React.FC = () => {
                           componentName: string;
                           disable: boolean;
                           config?: Record<string, unknown>;
-                        }
+                        },
                       );
                     }}
                   >
@@ -260,7 +302,7 @@ const ThemeSettings: React.FC = () => {
                           componentName: string;
                           disable: boolean;
                           config?: Record<string, unknown>;
-                        }
+                        },
                       );
                     }}
                   >
@@ -285,7 +327,7 @@ const ThemeSettings: React.FC = () => {
                           componentName: string;
                           disable: boolean;
                           config?: Record<string, unknown>;
-                        }
+                        },
                       );
                     }}
                   >
