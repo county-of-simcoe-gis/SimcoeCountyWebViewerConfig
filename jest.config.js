@@ -10,6 +10,9 @@ module.exports = {
     "/node_modules/(?!(.*)/)", // Exclude all node_modules except ol
   ],
   moduleNameMapper: {
+    // Map the `@/../config/...` escape hatch (used by components importing repo-root config)
+    // to the real location so it can be mocked consistently in tests.
+    "^@/\\.\\./config/(.*)$": "<rootDir>/config/$1",
     "^@/(.*)$": "<rootDir>/app/$1",
   },
   reporters: [
