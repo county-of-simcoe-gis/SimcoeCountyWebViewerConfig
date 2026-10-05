@@ -30,10 +30,6 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     }
   }, [source]);
 
-  useEffect(() => {
-    setUrlPlaceholder(getUrlPlaceholder(localSource.type, localSource.sourceType));
-  }, [localSource.type, localSource.sourceType]);
-
   const getUrlPlaceholder = (type: string | undefined, sourceType: string | undefined) => {
     if (type === "arcgis") return "Enter ArcGIS service URL (e.g. https://maps.simcoe.ca/arcgis/rest/services/Public/Assessment_Parcels_Dynamic/MapServer/)";
     else if (type === "geoserver") return "Enter GeoServer service URL (e.g. https://opengis.simcoe.ca/geoserver/simcoe/Config_Public_Default/ows?service=wms&version=1.3.0&request=GetCapabilities)";
@@ -48,6 +44,11 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
 
     return "";
   };
+
+  useEffect(() => {
+    setUrlPlaceholder(getUrlPlaceholder(localSource.type, localSource.sourceType));
+  }, [localSource.type, localSource.sourceType]);
+
   const handleFieldChange = (field: string, value: LayerSourceType[keyof LayerSourceType]) => {
     const updated = { ...localSource, [field]: value };
     setLocalSource(updated);

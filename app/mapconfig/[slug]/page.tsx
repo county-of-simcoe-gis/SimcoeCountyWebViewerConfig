@@ -15,14 +15,14 @@ import { useGlobalStore } from "@/stores/globalStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { FaCog, FaDatabase, FaFileAlt, FaHistory, FaLayerGroup, FaMap, FaPalette, FaSearch, FaWrench } from "react-icons/fa";
 
 interface Params {
   params: Promise<{ slug: string }>;
 }
 
-export default function Page({ params }: Params) {
+function MapConfigContent({ params }: Params) {
   const { data: session, status } = useSession();
   const isAdmin = (session?.user?.roles as string[])?.includes("admin");
   const [slug, setSlug] = useState<string | null>(null);
@@ -50,6 +50,7 @@ export default function Page({ params }: Params) {
     updateSelectedVersion,
     changedTabs,
     setMapConfig,
+    setSelectedVersion,
   } = useSettingsStore();
 
   // Define valid tab names
@@ -91,8 +92,13 @@ export default function Page({ params }: Params) {
 
   const handleJsonUpdate = (json: string) => {
     if (selectedVersion) {
-      selectedVersion.json = json;
-      updateSelectedVersion(JSON.stringify(json));
+      try {
+        const parsed = JSON.parse(json);
+        setSelectedVersion({ ...selectedVersion, json: parsed });
+      } catch {
+        // invalid JSON
+      }
+      updateSelectedVersion(json);
     }
   };
 
@@ -285,5 +291,19 @@ export default function Page({ params }: Params) {
         </div>
       </div>
     </AuthWrapper>
+  );
+}
+
+export default function Page({ params }: Params) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen">
+          <p>Loading map configuration...</p>
+        </div>
+      }
+    >
+      <MapConfigContent params={params} />
+    </Suspense>
   );
 }

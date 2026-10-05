@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import "ol/ol.css";
+import "ol-layerswitcher/dist/ol-layerswitcher.css";
+import "react-toastify/dist/ReactToastify.css";
 import "@/globals.css";
 import ClientWrapper from "@/components/ClientWrapper";
 

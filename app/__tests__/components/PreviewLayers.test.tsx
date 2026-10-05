@@ -3,6 +3,23 @@ import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LayerSourceType } from "@/interfaces/LayerSourceType";
 
+interface TOCLayer {
+  name: string;
+  tocDisplayName?: string;
+  visible?: boolean;
+  liveLayer?: boolean;
+  secured?: boolean;
+  hasAttachments?: boolean;
+  canDownload?: boolean;
+}
+
+interface TOCGroup {
+  value: string;
+  label: string;
+  layers: TOCLayer[];
+  panelOpen?: boolean;
+}
+
 // Store the mock getMap function for access in tests
 const mockGetMap = jest.fn();
 
@@ -11,7 +28,7 @@ jest.mock("next/dynamic", () => {
   return function mockDynamic() {
     // Return a mock component that mimics PreviewLayersClient behavior
     return function MockPreviewLayersClient({ sources, tocType = "LIST", isReset }: { sources: LayerSourceType[]; tocType?: string; isReset?: boolean }) {
-      const mockReact = require("react");
+      const mockReact: typeof import("react") = require("react");
       const [groups, setGroups] = mockReact.useState<TOCGroup[]>([]);
       const [loading, setLoading] = mockReact.useState(true);
       const [error, setError] = mockReact.useState<string | null>(null);
@@ -97,24 +114,6 @@ jest.mock("next/dynamic", () => {
     };
   };
 });
-
-// Interface definitions for the mock component
-interface TOCLayer {
-  name: string;
-  tocDisplayName?: string;
-  visible?: boolean;
-  liveLayer?: boolean;
-  secured?: boolean;
-  hasAttachments?: boolean;
-  canDownload?: boolean;
-}
-
-interface TOCGroup {
-  value: string;
-  label: string;
-  layers: TOCLayer[];
-  panelOpen?: boolean;
-}
 
 // Mock the problematic dependencies before importing the component
 jest.mock(

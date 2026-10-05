@@ -5,7 +5,7 @@ import { tbl_map_settings_json } from "@prisma/client";
 import { SettingsType } from "@/interfaces/SettingsType";
 import { JSONToSettings, SettingsToJSON } from "@/lib/JSONTranslation";
 
-interface SettingsStore {
+export interface SettingsStore {
   // State
   searchCategories: string[] | [];
   defaultTemplate: SettingsType | null;
