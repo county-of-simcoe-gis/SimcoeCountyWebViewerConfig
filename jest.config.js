@@ -3,8 +3,15 @@ module.exports = {
   testEnvironment: "jest-environment-jsdom",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/", "<rootDir>/app/__tests__/ignored/"],
+  modulePathIgnorePatterns: ["<rootDir>/.next/"],
   transform: {
-    "^.+\\.(js|jsx|ts|tsx)$": ["babel-jest", { presets: ["next/babel"] }],
+    "^.+\\.(js|jsx|ts|tsx)$": [
+      "babel-jest",
+      {
+        presets: ["next/babel"],
+        plugins: ["@babel/plugin-transform-private-methods"],
+      },
+    ],
   },
   transformIgnorePatterns: [
     "/node_modules/(?!(.*)/)", // Exclude all node_modules except ol

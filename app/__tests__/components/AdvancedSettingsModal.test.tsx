@@ -1,9 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdvancedSettingsModal from "@/components/AdvancedSettingsModal";
-import { useSettingsStore } from "@/stores/settingsStore";
-// @ts-expect-error Store type is not directly exported
-import type { Store as SettingsStore } from "@/stores/settingsStore";
+import { useSettingsStore, SettingsStore } from "@/stores/settingsStore";
 import { useRouter } from "next/navigation";
 import axiosInstance from "@/lib/axiosInstance";
 import { useSession } from "next-auth/react";
@@ -20,30 +18,20 @@ const initialConfig = {
   is_default: false,
   is_archived: false,
   description: "This is a test map",
+  has_active_version: false,
+  total_versions: 1,
+  active_version_count: 0,
 };
 
 let customStore: SettingsStore;
 
 // Mock RoleSelector component
 jest.mock("@/components/RoleSelector", () => {
-  return function MockRoleSelector({ 
-    roles, 
-    onRolesChange, 
-    label 
-  }: { 
-    roles: string; 
-    onRolesChange: (roles: string) => void; 
-    label: string; 
-  }) {
+  return function MockRoleSelector({ roles, onRolesChange, label }: { roles: string; onRolesChange: (roles: string) => void; label: string }) {
     return (
       <div data-testid={`role-selector-${label.toLowerCase().replace(/\s+/g, "-")}`}>
-        <div data-testid={`role-selector-value-${label.toLowerCase().replace(/\s+/g, "-")}`}>
-          {roles}
-        </div>
-        <button
-          data-testid={`add-role-${label.toLowerCase().replace(/\s+/g, "-")}`}
-          onClick={() => onRolesChange(roles ? `${roles},new-role` : "new-role")}
-        >
+        <div data-testid={`role-selector-value-${label.toLowerCase().replace(/\s+/g, "-")}`}>{roles}</div>
+        <button data-testid={`add-role-${label.toLowerCase().replace(/\s+/g, "-")}`} onClick={() => onRolesChange(roles ? `${roles},new-role` : "new-role")}>
           Add Role
         </button>
       </div>
@@ -54,7 +42,11 @@ jest.mock("@/components/RoleSelector", () => {
 // Mock Tooltip component
 jest.mock("@/components/Tooltip", () => {
   return function MockTooltip({ text }: { text: string }) {
-    return <span data-testid="tooltip" title={text}>?</span>;
+    return (
+      <span data-testid="tooltip" title={text}>
+        ?
+      </span>
+    );
   };
 });
 
@@ -105,14 +97,14 @@ describe("AdvancedSettingsModal Component", () => {
       // Required stub properties:
       mapConfig: initialConfig,
       setMapConfig: jest.fn(),
-      selectedVersion: { id: "v1", version: "Version 1", active: false },
+      selectedVersion: { id: "v1", version: 1, active: false } as any,
       saveVersion: jest.fn(),
       publishVersion: jest.fn(),
       hasChanges: jest.fn().mockReturnValue(false),
       searchCategories: [],
       defaultTemplate: null,
       versions: [],
-      settings: {},
+      settings: {} as any,
       unalteredVersion: null,
       setSearchCategories: jest.fn(),
       setDefaultTemplate: jest.fn(),
@@ -130,7 +122,7 @@ describe("AdvancedSettingsModal Component", () => {
       ObjectToJSON: jest.fn(),
       handleChange: jest.fn(),
       updateSelectedVersion: jest.fn(),
-    };
+    } as unknown as SettingsStore;
 
     const mockUseSettingsStore = useSettingsStore as unknown as jest.Mock;
     mockUseSettingsStore.mockImplementation((selector?: (store: SettingsStore) => unknown) => {
@@ -151,13 +143,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("renders modal with map configuration fields", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     expect(screen.getByDisplayValue("test-map")).toBeInTheDocument();
     expect(screen.getByDisplayValue("This is a test map")).toBeInTheDocument();
@@ -166,13 +152,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("updates map name and triggers validation", async () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const nameInput = screen.getByDisplayValue("test-map");
     fireEvent.change(nameInput, { target: { value: "new-map-name" } });
@@ -188,13 +168,7 @@ describe("AdvancedSettingsModal Component", () => {
       error: "Map name already exists",
     });
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const nameInput = screen.getByDisplayValue("test-map");
     fireEvent.change(nameInput, { target: { value: "existing-name" } });
@@ -205,13 +179,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("toggles security setting", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const toggle = screen.getByRole("checkbox", { name: /publicly accessible/i });
     expect(toggle).not.toBeChecked(); // is_secured: true means not publicly accessible
@@ -221,13 +189,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("updates description", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const descriptionTextarea = screen.getByDisplayValue("This is a test map");
     fireEvent.change(descriptionTextarea, { target: { value: "Updated description" } });
@@ -236,13 +198,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("shows role selectors for admin users", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     expect(screen.getByTestId("role-selector-audience")).toBeInTheDocument();
     expect(screen.getByTestId("role-selector-editors")).toBeInTheDocument();
@@ -257,13 +213,7 @@ describe("AdvancedSettingsModal Component", () => {
       },
     });
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     expect(screen.queryByTestId("role-selector-audience")).not.toBeInTheDocument();
     expect(screen.queryByTestId("role-selector-editors")).not.toBeInTheDocument();
@@ -272,13 +222,7 @@ describe("AdvancedSettingsModal Component", () => {
   it("saves changes when Save Changes button is clicked", async () => {
     (axiosInstance.put as jest.Mock).mockResolvedValue({ status: 200 });
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     // Make a change
     const nameInput = screen.getByDisplayValue("test-map");
@@ -293,7 +237,7 @@ describe("AdvancedSettingsModal Component", () => {
         "/map/1",
         expect.objectContaining({
           map_name: "updated-name",
-        })
+        }),
       );
       expect(mockOnSave).toHaveBeenCalled();
       expect(mockOnClose).toHaveBeenCalled();
@@ -303,13 +247,7 @@ describe("AdvancedSettingsModal Component", () => {
   it("shows confirmation dialog when map name changes", async () => {
     (axiosInstance.put as jest.Mock).mockResolvedValue({ status: 200 });
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     // Change map name
     const nameInput = screen.getByDisplayValue("test-map");
@@ -319,21 +257,13 @@ describe("AdvancedSettingsModal Component", () => {
     const saveButton = screen.getByText("Save Changes");
     fireEvent.click(saveButton);
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining("You are about to change the map name")
-    );
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("You are about to change the map name"));
   });
 
   it("cancels save when confirmation is rejected", async () => {
     (window.confirm as jest.Mock).mockReturnValue(false);
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     // Change map name
     const nameInput = screen.getByDisplayValue("test-map");
@@ -349,13 +279,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("closes modal when Cancel button is clicked", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const cancelButton = screen.getByText("Cancel");
     fireEvent.click(cancelButton);
@@ -364,13 +288,7 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("shows confirmation when canceling with unsaved changes", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     // Make a change
     const nameInput = screen.getByDisplayValue("test-map");
@@ -380,29 +298,19 @@ describe("AdvancedSettingsModal Component", () => {
     const cancelButton = screen.getByText("Cancel");
     fireEvent.click(cancelButton);
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      "You have unsaved changes. Are you sure you want to cancel?"
-    );
+    expect(window.confirm).toHaveBeenCalledWith("You have unsaved changes. Are you sure you want to cancel?");
   });
 
   it("deletes map when Delete Map button is clicked", async () => {
     const mockRouter = { push: jest.fn() };
     (useRouter as jest.Mock).mockReturnValue(mockRouter);
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const deleteButton = screen.getByText("Delete Map");
     fireEvent.click(deleteButton);
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining('Are you sure you want to delete "test-map"?')
-    );
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Are you sure you want to delete "test-map"?'));
 
     await waitFor(() => {
       expect(customStore.deleteMap).toHaveBeenCalled();
@@ -415,21 +323,13 @@ describe("AdvancedSettingsModal Component", () => {
     (customStore.deleteMap as jest.Mock).mockResolvedValue(false);
     window.alert = jest.fn();
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const deleteButton = screen.getByText("Delete Map");
     fireEvent.click(deleteButton);
 
     await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith(
-        "Failed to delete the map. Please try again."
-      );
+      expect(window.alert).toHaveBeenCalledWith("Failed to delete the map. Please try again.");
     });
   });
 
@@ -439,13 +339,7 @@ describe("AdvancedSettingsModal Component", () => {
       error: "Invalid name",
     });
 
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const nameInput = screen.getByDisplayValue("test-map");
     fireEvent.change(nameInput, { target: { value: "invalid-name" } });
@@ -457,15 +351,9 @@ describe("AdvancedSettingsModal Component", () => {
   });
 
   it("disables Save Changes button when there are no changes", () => {
-    render(
-      <AdvancedSettingsModal
-        mapConfig={initialConfig}
-        onClose={mockOnClose}
-        onSave={mockOnSave}
-      />
-    );
+    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
 
     const saveButton = screen.getByText("Save Changes");
     expect(saveButton).toBeDisabled();
   });
-}); 
+});

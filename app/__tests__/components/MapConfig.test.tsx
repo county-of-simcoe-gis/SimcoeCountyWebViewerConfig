@@ -1,9 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import MapConfig from "@/components/MapConfig";
-import { useSettingsStore } from "@/stores/settingsStore";
-// @ts-expect-error Store type is not directly exported
-import type { Store as SettingsStore } from "@/stores/settingsStore";
+import { useSettingsStore, SettingsStore } from "@/stores/settingsStore";
 import axiosInstance from "@/lib/axiosInstance";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
 import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
@@ -21,6 +19,9 @@ const initialConfig = {
   is_default: false,
   is_archived: false,
   description: "This is a test map",
+  has_active_version: false,
+  total_versions: 1,
+  active_version_count: 0,
 };
 
 let customStore: SettingsStore;
@@ -141,7 +142,7 @@ describe("MapConfig Component", () => {
     customStore = {
       mapConfig: initialConfig, // valid mapConfig ensures the component isn't in loading state
       setMapConfig: jest.fn(),
-      selectedVersion: { id: "v1", version: "Version 1", active: false },
+      selectedVersion: { id: "v1", version: 1, active: false } as any,
       saveVersion: jest.fn(),
       deleteMap: jest.fn().mockResolvedValue(true),
       publishVersion: jest.fn(),
@@ -155,7 +156,7 @@ describe("MapConfig Component", () => {
       settings: {
         General: { title: "Test Title" },
         Search: { municipality: "Test Municipality" },
-      },
+      } as any,
       unalteredVersion: null,
       setSearchCategories: jest.fn(),
       setDefaultTemplate: jest.fn(),
@@ -173,7 +174,7 @@ describe("MapConfig Component", () => {
       ObjectToJSON: jest.fn(),
       handleChange: jest.fn(),
       updateSelectedVersion: jest.fn(),
-    };
+    } as unknown as SettingsStore;
 
     const mockUseSettingsStore = useSettingsStore as unknown as jest.Mock;
     mockUseSettingsStore.mockImplementation((selector?: (store: SettingsStore) => unknown) => {
@@ -269,7 +270,7 @@ describe("MapConfig Component", () => {
     expect(customStore.setMapConfig).toHaveBeenCalledWith(
       expect.objectContaining({
         map_name: "updated-name",
-      })
+      }),
     );
   });
 
