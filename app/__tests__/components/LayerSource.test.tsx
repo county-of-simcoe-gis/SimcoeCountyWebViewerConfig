@@ -173,7 +173,7 @@ describe("LayerSource Component", () => {
       expect.objectContaining({
         sourceType: "ImageArcGISRest",
         source: "rest",
-      })
+      }),
     );
   });
 
@@ -222,7 +222,7 @@ describe("LayerSource Component", () => {
     expect(onSaveMock).toHaveBeenCalledWith(
       expect.objectContaining({
         groups: expect.arrayContaining(["Group1", "Group2", "Group3"]),
-      })
+      }),
     );
   });
 
@@ -336,7 +336,7 @@ describe("LayerSource Component", () => {
         layerUrl: "http://example.com",
         secure: true,
         primary: false,
-      })
+      }),
     );
 
     // Verify that layer-specific fields are NOT present in the saved object
@@ -394,7 +394,7 @@ describe("LayerSource Component", () => {
         layerUrl: "http://example.com",
         secure: true,
         primary: true,
-      })
+      }),
     );
 
     // Verify that layer-specific fields are NOT present in the saved object
@@ -432,5 +432,33 @@ describe("LayerSource Component", () => {
 
     // Verify that the select reverts to the original value after cancellation
     expect(typeSelect.value).toBe("layer");
+  });
+
+  test("show all fields checkbox calls onSave", () => {
+    const onSaveMock = jest.fn();
+    render(<LayerSource onSave={onSaveMock} />);
+
+    const showAllFieldsCheckbox = screen.getByLabelText("Show all fields in results") as HTMLInputElement;
+    expect(showAllFieldsCheckbox.checked).toBe(false);
+    fireEvent.click(showAllFieldsCheckbox);
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ showAllFields: true }));
+  });
+
+  test("show all fields is preserved when changing source type after confirmation", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "arcgis" as const,
+      layerUrl: "http://example.com/arcgis",
+      secure: false,
+      primary: false,
+      showAllFields: true,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "geoserver" } });
+    fireEvent.click(screen.getByText("Confirm"));
+
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ type: "geoserver", showAllFields: true }));
   });
 });

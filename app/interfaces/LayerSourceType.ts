@@ -5,6 +5,7 @@ export interface LayerSourceBase {
   primary: boolean;
   open?: boolean;
   useRedFolder?: boolean;
+  showAllFields?: boolean;
   group?: {
     name: string;
     displayName: string;
