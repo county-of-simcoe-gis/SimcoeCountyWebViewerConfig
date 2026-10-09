@@ -90,8 +90,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
   };
 
   const getCommonFields = (source: Partial<LayerSourceType>) => {
-    const { type, layerUrl, secure, primary, useRedFolder, open } = source;
-    return { type, layerUrl, secure, primary, useRedFolder, open };
+    const { type, layerUrl, secure, primary, useRedFolder, open, showAllFields } = source;
+    return { type, layerUrl, secure, primary, useRedFolder, open, showAllFields };
   };
 
   const handleTypeChangeAttempt = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -352,6 +352,12 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
           <label className="cursor-pointer label">
             <span className="label-text">Open</span>
             <input type="checkbox" className="checkbox" checked={localSource.open || false} onChange={(e) => handleFieldChange("open", e.target.checked)} />
+          </label>
+        </div>
+        <div className="form-control">
+          <label className="cursor-pointer label">
+            <span className="label-text">Show all fields in results</span>
+            <input type="checkbox" className="checkbox" checked={localSource.showAllFields || false} onChange={(e) => handleFieldChange("showAllFields", e.target.checked)} />
           </label>
         </div>
         {localSource.type === "arcgis" && isAdmin && (
