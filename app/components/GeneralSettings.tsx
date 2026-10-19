@@ -16,7 +16,20 @@ const MAX_MAP_ZOOM = 28;
 // Imagery tile caches stop at zoom 20
 const MAX_IMAGERY_ZOOM = 20;
 
-type ControlKey = "rotate" | "fullScreen" | "zoomInOut" | "currentLocation" | "zoomExtent" | "scale" | "scaleLine" | "basemap" | "gitHubButton" | "scaleSelector" | "showGrid" | "extentHistory";
+type ControlKey =
+  | "rotate"
+  | "fullScreen"
+  | "zoomInOut"
+  | "currentLocation"
+  | "followLocation"
+  | "zoomExtent"
+  | "scale"
+  | "scaleLine"
+  | "basemap"
+  | "gitHubButton"
+  | "scaleSelector"
+  | "showGrid"
+  | "extentHistory";
 
 const GeneralSettings: React.FC = () => {
   const { settings, handleChange } = useSettingsStore();
@@ -268,6 +281,17 @@ const GeneralSettings: React.FC = () => {
                   className={`checkbox`}
                   checked={settings?.General.controls?.currentLocation ?? false}
                   onChange={(e) => handleControlChange("currentLocation" as ControlKey, e.target.checked)}
+                />
+              </label>
+            </div>
+            <div key={"controls.followLocation"} className="form-control">
+              <label className="cursor-pointer label  justify-start gap-2">
+                {renderFieldLabel(`controls.followLocation`, "Follow Location", "Enables follow location control on the map")}
+                <input
+                  type="checkbox"
+                  className={`checkbox`}
+                  checked={settings?.General.controls?.followLocation ?? false}
+                  onChange={(e) => handleControlChange("followLocation" as ControlKey, e.target.checked)}
                 />
               </label>
             </div>
