@@ -150,6 +150,15 @@ const GeneralSettings: React.FC = () => {
             tooltip="Enter the URL of the header logo image"
           />
 
+          <URLInput
+            label="Splash Logo Image URL"
+            value={settings?.General.splashLogoImageName || ""}
+            onChange={(e) => handleLocalChange("splashLogoImageName", e.target.value)}
+            error={validationErrors.splashLogoImageName}
+            field="General.splashLogoImageName"
+            tooltip="Enter the URL of the splash logo image. Leave blank to use the header logo."
+          />
+
           <div className="form-control">
             <label className="label" htmlFor="viewer-mode-select">
               {renderFieldLabel("viewerMode", "Viewer Mode", "Choose between basic and advanced viewing modes")}

@@ -4,6 +4,7 @@ export const generalSettingsSchema = z.object({
   title: z.string().min(1, "Title is required"),
   municipality: z.string().optional(),
   headerLogoImageName: z.union([z.string().min(8).url("Header Logo URL must be a valid URL"), z.string().length(0)]).optional(),
+  splashLogoImageName: z.union([z.string().min(8).url("Splash Logo URL must be a valid URL"), z.string().length(0)]).optional(),
   viewerMode: z.enum(["basic", "advanced"]).optional(),
   maxZoom: z.number().min(1).max(28).optional(),
   helpUrl: z.union([z.string().min(8).url("Help URL must be a valid URL"), z.string().length(0)]).optional(),

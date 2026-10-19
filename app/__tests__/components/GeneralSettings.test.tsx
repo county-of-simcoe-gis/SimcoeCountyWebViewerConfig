@@ -18,6 +18,7 @@ jest.mock("@/stores/settingsStore", () => {
       favicon: "favicon.ico",
       title: "Test Title",
       headerLogoImageName: "https://logo.example.com/image.png",
+      splashLogoImageName: "",
       viewerMode: "basic",
       maxZoom: 18,
       defaultZoom: 10,
@@ -241,6 +242,7 @@ describe("GeneralSettings Component", () => {
       { label: "What's New URL", value: "https://whatsnew.example.com", key: "whatsNewUrl" },
       { label: "Terms URL", value: "https://terms.example.com", key: "termsUrl" },
       { label: "Header Logo Image URL", value: "https://logo1.example.com/image.png", key: "headerLogoImageName" },
+      { label: "Splash Logo Image URL", value: "https://splash1.example.com/image.png", key: "splashLogoImageName" },
     ];
 
     urlTests.forEach(({ label, value }) => {
