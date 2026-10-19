@@ -434,6 +434,50 @@ describe("LayerSource Component", () => {
     expect(typeSelect.value).toBe("layer");
   });
 
+  test("folder color picker shows the default when unset and saves the picked color", () => {
+    const onSaveMock = jest.fn();
+    render(<LayerSource onSave={onSaveMock} />);
+
+    const picker = screen.getByLabelText("Folder Color") as HTMLInputElement;
+    expect(picker.value).toBe("#e3b778");
+    fireEvent.change(picker, { target: { value: "#123456" } });
+    expect(onSaveMock).toHaveBeenLastCalledWith(expect.objectContaining({ folderColor: "#123456" }));
+  });
+
+  test("editing a source drops the legacy useRedFolder flag", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "arcgis" as const,
+      layerUrl: "http://example.com/arcgis",
+      secure: false,
+      primary: false,
+      useRedFolder: true,
+      folderColor: "#cc0000",
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    expect((screen.getByLabelText("Folder Color") as HTMLInputElement).value).toBe("#cc0000");
+    fireEvent.click(screen.getByLabelText("Secured"));
+    const saved = onSaveMock.mock.calls[0][0];
+    expect(saved).toEqual(expect.objectContaining({ folderColor: "#cc0000", secure: true }));
+    expect(saved).not.toHaveProperty("useRedFolder");
+  });
+
+  test("folder color reset removes folderColor", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "arcgis" as const,
+      layerUrl: "http://example.com/arcgis",
+      secure: false,
+      primary: false,
+      folderColor: "#123456",
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(onSaveMock.mock.calls[0][0].folderColor).toBeUndefined();
+  });
+
   test("show all fields checkbox calls onSave", () => {
     const onSaveMock = jest.fn();
     render(<LayerSource onSave={onSaveMock} />);

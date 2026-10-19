@@ -2,6 +2,7 @@ import * as helpers from "./helpers";
 import { LayerHelpers, OL_DATA_TYPES } from "./OLHelpers";
 import { get } from "./api";
 import { WMSCapabilities } from "ol/format.js";
+import { resolveFolderColor } from "../../lib/folderColor";
 
 // INDEX WHERE THE TOC LAYERS SHOULD START DRAWING AT
 const layerIndexStart = 100;
@@ -35,7 +36,7 @@ export function makeLayer(
   maxScale = 100000000000,
   liveLayer = false,
   styleUrl = "",
-  callback
+  callback,
 ) {
   let newLayer = layer;
 
@@ -138,6 +139,7 @@ export async function getMap(sources, tocType, callback) {
             appToken: source.appToken || "",
             open: source.open || false,
             useRedFolder: source.useRedFolder || false,
+            folderColor: source.folderColor,
             primary: source.primary || false,
             visibleLayers: source.visibleLayers || [],
           },
@@ -162,7 +164,7 @@ export async function getMap(sources, tocType, callback) {
                 defaultGroupName: default_group,
               });
             }
-          }
+          },
         );
         break;
       case "layer":
@@ -328,6 +330,7 @@ export function mergeGroups(originalGroups, newGroups, alphaSort = true) {
 
 // GET GROUPS FROM MAP SERVER
 export function getGroupsESRI(options, callback) {
+  const folderColor = resolveFolderColor(options);
   let defaultGroup = null;
   let groups = [];
   let groupsObj = {};
@@ -368,7 +371,7 @@ export function getGroupsESRI(options, callback) {
               url: options.url,
               secured: options.secured,
               primary: options.primary,
-              red: options.useRedFolder,
+              folderColor,
               prefix: "",
               defaultGroup: false,
               visibleLayers: "",
@@ -401,7 +404,7 @@ export function getGroupsESRI(options, callback) {
         url: options.url,
         secured: options.secured,
         primary: options.primary,
-        red: options.useRedFolder,
+        folderColor,
         prefix: "",
         defaultGroup: false,
         visibleLayers: "",
@@ -435,7 +438,7 @@ export function getGroupsESRI(options, callback) {
               },
               (result) => {
                 layerList.push(result);
-              }
+              },
             );
             layerIndex--;
             visibleLayers.push(currentLayer.name);
@@ -454,7 +457,7 @@ export function getGroupsESRI(options, callback) {
         visibleLayers: visibleLayers,
         secured: currentGroup.secured,
         primary: currentGroup.primary,
-        red: options.useRedFolder,
+        folderColor,
         wmsGroupUrl: currentGroup.fullGroupUrl,
         layers: layerList,
         panelOpen: panelOpen,
@@ -525,9 +528,9 @@ export async function getSingleLayer(options, callback) {
               newGroup.layers.push(retLayer);
               groupArray.push(newGroup);
               if (groupArray.length >= groups.length) callback({ groups: groupArray, defaultLayerName: groups[0] });
-            }
+            },
           );
-        }
+        },
       );
     });
   });
@@ -809,7 +812,7 @@ export async function buildLayerByGroup(group, layer, layerIndex, tocType, secur
           // elementId: layerNameOnly + "_" + group.value,
         };
         callback(returnLayer);
-      }
+      },
     );
   }
 }
@@ -913,7 +916,7 @@ export function parseGeoServerKeywords(keywords) {
       DOWNLOAD: { keyword: "DOWNLOAD", type: "bool", value: false },
       NO_ATTRIBUTE_TABLE: { keyword: "NO_ATTRIBUTE_TABLE", type: "bool", value: false },
       STATIC_IMAGE_LEGEND: { keyword: "STATIC_IMAGE_LEGEND", type: "bool", value: false },
-    }
+    },
   );
   let returnKeywords = {};
   const keys = Object.keys(parseKeywords);
@@ -1205,11 +1208,11 @@ export function sortLayers(layers, sortAlpha = false) {
 export function sortGroups(groups, callback = undefined) {
   let primaryGroups = Object.assign(
     [],
-    groups.filter((item) => item.primary)
+    groups.filter((item) => item.primary),
   );
   let nonPrimaryGroups = Object.assign(
     [],
-    groups.filter((item) => !item.primary)
+    groups.filter((item) => !item.primary),
   );
   primaryGroups.sort(sortGroupAlphaCompare);
   nonPrimaryGroups.sort(sortGroupAlphaCompare);

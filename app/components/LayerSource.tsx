@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { LayerSourceArcGIS, LayerSourceBase, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceType } from "@/interfaces/LayerSourceType";
 import URLInput from "./URLInput";
 import { useSession } from "next-auth/react";
+import { toPickerColor } from "@/lib/folderColor";
 
 interface LayerSourceProps {
   onSave?: (source: LayerSourceType) => void;
@@ -49,8 +50,10 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     setUrlPlaceholder(getUrlPlaceholder(localSource.type, localSource.sourceType));
   }, [localSource.type, localSource.sourceType]);
 
+  // Any edit replaces the legacy useRedFolder flag, which folderColor already carries.
   const handleFieldChange = (field: string, value: LayerSourceType[keyof LayerSourceType]) => {
     const updated = { ...localSource, [field]: value };
+    delete updated.useRedFolder;
     setLocalSource(updated);
     if (onSave) {
       onSave(updated as LayerSourceType);
@@ -59,6 +62,7 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
 
   const handleBatchFieldChange = (updates: Partial<LayerSourceType>) => {
     const updated = { ...localSource, ...updates } as Partial<LayerSourceType>;
+    delete updated.useRedFolder;
     setLocalSource(updated);
     if (onSave) {
       onSave(updated as LayerSourceType);
@@ -90,8 +94,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
   };
 
   const getCommonFields = (source: Partial<LayerSourceType>) => {
-    const { type, layerUrl, secure, primary, useRedFolder, open, showAllFields } = source;
-    return { type, layerUrl, secure, primary, useRedFolder, open, showAllFields };
+    const { type, layerUrl, secure, primary, folderColor, open, showAllFields } = source;
+    return { type, layerUrl, secure, primary, folderColor, open, showAllFields };
   };
 
   const handleTypeChangeAttempt = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -341,13 +345,25 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="form-control">
-          <label className="cursor-pointer label">
-            <span className="label-text">Red Folders</span>
-            <input type="checkbox" className="checkbox" checked={localSource.useRedFolder || false} onChange={(e) => handleFieldChange("useRedFolder", e.target.checked)} />
-          </label>
+      <div className="form-control mb-2">
+        <label className="label" htmlFor="folderColor">
+          <span className="label-text">Folder Color</span>
+        </label>
+        <div className="flex gap-2 items-center">
+          <input
+            id="folderColor"
+            type="color"
+            className="input input-bordered h-10 w-20"
+            value={toPickerColor(localSource.folderColor)}
+            onChange={(e) => handleFieldChange("folderColor", e.target.value)}
+          />
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => handleFieldChange("folderColor", undefined)}>
+            Reset
+          </button>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
         <div className="form-control">
           <label className="cursor-pointer label">
             <span className="label-text">Open</span>

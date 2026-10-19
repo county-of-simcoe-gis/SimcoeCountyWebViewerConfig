@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SettingsType } from "@/interfaces/SettingsType";
+import { LayerSourceType } from "@/interfaces/LayerSourceType";
+import { migrateLegacyFolderSources } from "./folderColor";
 
 /**
  * Interface for mapping configuration that defines how to translate between
@@ -102,7 +104,10 @@ const translationTable: { [section: string]: Mapping } = {
       hideLayers: { sourceKey: "mainSidebarItems.hideLayers" },
       tocType: { sourceKey: "default_toc_style" },
       defaultGroup: { sourceKey: "default_group" },
-      sources: { sourceKey: "sources" },
+      sources: {
+        sourceKey: "sources",
+        transform: (src: unknown) => migrateLegacyFolderSources((src as { sources?: LayerSourceType[] }).sources),
+      },
       helpLink: { sourceKey: "toc.helpLink" },
     },
   },
