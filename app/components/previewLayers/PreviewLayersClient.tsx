@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { DEFAULT_FOLDER_COLOR } from "@/lib/folderColor";
 import * as TOCHelpers from "./TOCHelpers.js";
 import { LayerSourceType } from "@/interfaces/LayerSourceType";
 import { FaPaperclip } from "react-icons/fa";
@@ -31,7 +32,7 @@ interface TOCGroup {
   panelOpen?: boolean;
   primary?: boolean;
   secured?: boolean;
-  red?: boolean;
+  folderColor?: string;
 }
 
 interface TOCResult {
@@ -111,7 +112,7 @@ const LayerGroup: React.FC<{
   const layerCount = group.layers.length;
   const isSecuredGroup = group.secured;
   const isPrimaryGroup = group.primary;
-  const redFolder = group.red;
+  const folderColor = group.folderColor ?? DEFAULT_FOLDER_COLOR;
 
   return (
     <div className={`mb-4 border rounded-md overflow-hidden ${isPrimaryGroup ? "border-blue-400" : isSecuredGroup ? "border-yellow-400" : "border-gray-200"}`}>
@@ -125,9 +126,9 @@ const LayerGroup: React.FC<{
         >
           {tocType === "FOLDER" ? (
             expanded ? (
-              <FaFolderOpen className={redFolder ? "text-red-600" : "text-gray-600"} />
+              <FaFolderOpen style={{ color: folderColor }} />
             ) : (
-              <FaFolder className={redFolder ? "text-red-600" : "text-gray-600"} />
+              <FaFolder style={{ color: folderColor }} />
             )
           ) : expanded ? (
             <span className="text-sm font-bold">-</span>
