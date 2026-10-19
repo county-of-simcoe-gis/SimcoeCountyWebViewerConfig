@@ -5,7 +5,7 @@ export const generalSettingsSchema = z.object({
   municipality: z.string().optional(),
   headerLogoImageName: z.union([z.string().min(8).url("Header Logo URL must be a valid URL"), z.string().length(0)]).optional(),
   viewerMode: z.enum(["basic", "advanced"]).optional(),
-  maxZoom: z.number().min(1).max(20).optional(),
+  maxZoom: z.number().min(1).max(28).optional(),
   helpUrl: z.union([z.string().min(8).url("Help URL must be a valid URL"), z.string().length(0)]).optional(),
   feedback_contact: z.union([z.string().min(5).email(), z.string().length(0)]).optional(),
   feedbackUrl: z.union([z.string().min(8).url("Feedback URL must be a valid URL"), z.string().length(0)]).optional(),

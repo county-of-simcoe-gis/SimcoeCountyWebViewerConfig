@@ -11,6 +11,10 @@ import { FaMapMarkedAlt } from "react-icons/fa";
 import RevertButton from "@/components/RevertButton";
 
 const VIEWER_MODE_OPTIONS = ["basic", "advanced"] as const;
+// OpenLayers max zoom
+const MAX_MAP_ZOOM = 28;
+// Imagery tile caches stop at zoom 20
+const MAX_IMAGERY_ZOOM = 20;
 
 type ControlKey = "rotate" | "fullScreen" | "zoomInOut" | "currentLocation" | "zoomExtent" | "scale" | "scaleLine" | "basemap" | "gitHubButton" | "scaleSelector" | "showGrid" | "extentHistory";
 
@@ -104,7 +108,7 @@ const GeneralSettings: React.FC = () => {
           handleBatchChange({ centerCoords: coordinates, defaultZoom: defaultZoom });
         }}
         zoom={settings?.General.defaultZoom}
-      />
+      />,
     );
     setIsOpen(true);
   };
@@ -184,7 +188,7 @@ const GeneralSettings: React.FC = () => {
               id="max-zoom-range"
               type="range"
               min="1"
-              max="20"
+              max={MAX_MAP_ZOOM}
               value={settings?.General.maxZoom ?? 20}
               onChange={(e) => handleLocalChange("maxZoom", parseInt(e.target.value))}
               className="range range-primary"
@@ -192,12 +196,13 @@ const GeneralSettings: React.FC = () => {
               title="Max Zoom Level"
             />
             <div className="w-full flex justify-between text-xs px-2">
-              {Array.from({ length: 20 }, (_, i) => (
+              {Array.from({ length: MAX_MAP_ZOOM }, (_, i) => (
                 <span key={i} className="text-[6px] leading-none">
                   |
                 </span>
               ))}
             </div>
+            {(settings?.General.maxZoom ?? 20) > MAX_IMAGERY_ZOOM && <span className="text-warning text-sm mt-1">Zoom levels above {MAX_IMAGERY_ZOOM} are not supported by our imagery services</span>}
           </div>
         </div>
       </CollapsiblePanel>

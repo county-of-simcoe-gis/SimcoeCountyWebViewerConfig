@@ -10,6 +10,7 @@ const mockShowModal = jest.fn();
 const mockHideModal = jest.fn();
 const mockSetChildren = jest.fn();
 const mockSetIsOpen = jest.fn();
+let mockMaxZoom = 18;
 
 jest.mock("@/stores/settingsStore", () => {
   const mockSettings = {
@@ -62,7 +63,7 @@ jest.mock("@/stores/settingsStore", () => {
 
   return {
     useSettingsStore: () => ({
-      settings: mockSettings,
+      settings: { ...mockSettings, General: { ...mockSettings.General, maxZoom: mockMaxZoom } },
       handleChange: mockUpdateSettings,
       isFieldChanged: () => false,
       revertField: jest.fn(),
@@ -88,13 +89,14 @@ const renderGeneralSettings = () => {
   return render(
     <SessionProvider session={null}>
       <GeneralSettings />
-    </SessionProvider>
+    </SessionProvider>,
   );
 };
 
 describe("GeneralSettings Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockMaxZoom = 18;
   });
 
   describe("Basic Information Section", () => {
@@ -146,6 +148,23 @@ describe("GeneralSettings Component", () => {
       await waitFor(() => {
         expect(mockUpdateSettings).toHaveBeenCalled();
       });
+    });
+
+    it("allows max zoom up to 28", () => {
+      renderGeneralSettings();
+      expect(screen.getByTitle("Max Zoom Level")).toHaveAttribute("max", "28");
+    });
+
+    it("shows imagery warning above zoom 20", () => {
+      mockMaxZoom = 25;
+      renderGeneralSettings();
+      expect(screen.getByText(/not supported by our imagery services/i)).toBeInTheDocument();
+    });
+
+    it("hides imagery warning at zoom 20 or below", () => {
+      mockMaxZoom = 20;
+      renderGeneralSettings();
+      expect(screen.queryByText(/not supported by our imagery services/i)).not.toBeInTheDocument();
     });
   });
 
