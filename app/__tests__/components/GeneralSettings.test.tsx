@@ -175,6 +175,7 @@ describe("GeneralSettings Component", () => {
       { label: "Full Screen", key: "fullScreen" },
       { label: "Zoom In/Out", key: "zoomInOut" },
       { label: "Current Location", key: "currentLocation" },
+      { label: "Follow Location", key: "followLocation" },
       { label: "Zoom Extent", key: "zoomExtent" },
       { label: "Scale", key: "scale" },
       { label: "Scale Line", key: "scaleLine" },

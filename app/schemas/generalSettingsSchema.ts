@@ -25,6 +25,7 @@ export const generalSettingsSchema = z.object({
       fullScreen: z.boolean().optional(),
       zoomInOut: z.boolean().optional(),
       currentLocation: z.boolean().optional(),
+      followLocation: z.boolean().optional(),
       zoomExtent: z.boolean().optional(),
       scale: z.boolean().optional(),
       scaleLine: z.boolean().optional(),
