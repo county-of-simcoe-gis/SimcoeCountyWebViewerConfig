@@ -138,6 +138,7 @@ interface MapConfigDetails {
   feedback_contact?: string;
   printLogo?: string;
   headerLogoImageName?: string;
+  splashLogoImageName?: string;
   showWhatsNewPopupOnStartup?: boolean;
   disableRightClickMenu?: boolean;
   mainSidebarItems?: MainSidebarItems;

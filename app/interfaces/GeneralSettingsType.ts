@@ -9,6 +9,7 @@ interface GeneralSettings {
   feedback_contact?: string;
   feedbackUrl?: string;
   headerLogoImageName?: string;
+  splashLogoImageName?: string;
   showWhatsNewPopupOnStartup?: boolean;
   whatsNewUrl?: string;
   showTermsOnStartup?: boolean;
