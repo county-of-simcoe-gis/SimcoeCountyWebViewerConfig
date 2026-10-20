@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SettingsType } from "@/interfaces/SettingsType";
+import { LayerSourceType } from "@/interfaces/LayerSourceType";
+import { migrateLegacyFolderSources } from "./folderColor";
 
 /**
  * Interface for mapping configuration that defines how to translate between
@@ -37,6 +39,7 @@ const translationTable: { [section: string]: Mapping } = {
       },
       allowIdentifyExport: { sourceKey: "allowIdentifyExport" },
       headerLogoImageName: { sourceKey: "headerLogoImageName" },
+      splashLogoImageName: { sourceKey: "splashLogoImageName" },
       viewerMode: { sourceKey: "viewerMode" },
       showWhatsNewPopupOnStartup: { sourceKey: "showWhatsNewPopupOnStartup" },
       whatsNewUrl: { sourceKey: "whatsNewUrl" },
@@ -71,6 +74,7 @@ const translationTable: { [section: string]: Mapping } = {
           fullScreen: { sourceKey: "controls.fullScreen", default: true },
           zoomInOut: { sourceKey: "controls.zoomInOut", default: true },
           currentLocation: { sourceKey: "controls.currentLocation", default: true },
+          followLocation: { sourceKey: "controls.followLocation", default: false },
           zoomExtent: { sourceKey: "controls.zoomExtent", default: true },
           scale: { sourceKey: "controls.scale", default: true },
           scaleLine: { sourceKey: "controls.scaleLine", default: true },
@@ -101,7 +105,10 @@ const translationTable: { [section: string]: Mapping } = {
       hideLayers: { sourceKey: "mainSidebarItems.hideLayers" },
       tocType: { sourceKey: "default_toc_style" },
       defaultGroup: { sourceKey: "default_group" },
-      sources: { sourceKey: "sources" },
+      sources: {
+        sourceKey: "sources",
+        transform: (src: unknown) => migrateLegacyFolderSources((src as { sources?: LayerSourceType[] }).sources),
+      },
       helpLink: { sourceKey: "toc.helpLink" },
     },
   },

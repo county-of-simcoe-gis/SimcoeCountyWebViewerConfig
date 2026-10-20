@@ -9,6 +9,7 @@ interface GeneralSettings {
   feedback_contact?: string;
   feedbackUrl?: string;
   headerLogoImageName?: string;
+  splashLogoImageName?: string;
   showWhatsNewPopupOnStartup?: boolean;
   whatsNewUrl?: string;
   showTermsOnStartup?: boolean;
@@ -23,6 +24,7 @@ interface GeneralSettings {
     fullScreen?: boolean;
     zoomInOut?: boolean;
     currentLocation?: boolean;
+    followLocation?: boolean;
     zoomExtent?: boolean;
     scale?: boolean;
     scaleLine?: boolean;
