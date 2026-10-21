@@ -177,6 +177,24 @@ describe("LayerSource Component", () => {
     );
   });
 
+  test("sets FeatureArcGISRest source type with rest source", () => {
+    const onSaveMock = jest.fn();
+    render(<LayerSource onSave={onSaveMock} />);
+
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "layer" } });
+
+    const sourceTypeSelect = screen.getByLabelText("Source Type") as HTMLSelectElement;
+    fireEvent.change(sourceTypeSelect, { target: { value: "FeatureArcGISRest" } });
+
+    expect(onSaveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceType: "FeatureArcGISRest",
+        source: "rest",
+      }),
+    );
+  });
+
   test("handles tiled checkbox for layer type", () => {
     const onSaveMock = jest.fn();
     const source = {
@@ -194,6 +212,67 @@ describe("LayerSource Component", () => {
 
     fireEvent.click(tiledCheckbox);
     expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ tiled: true }));
+  });
+
+  test("displays saved legend URL for layer type", () => {
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      secure: false,
+      primary: false,
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      legendUrl: "http://example.com/legend.png",
+    };
+    render(<LayerSource source={source} />);
+
+    const legendInput = screen.getByLabelText("Legend URL") as HTMLInputElement;
+    expect(legendInput).toHaveValue("http://example.com/legend.png");
+  });
+
+  test("calls onSave with legendUrl when legend URL changes", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      secure: false,
+      primary: false,
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    fireEvent.change(screen.getByLabelText("Legend URL"), { target: { value: "http://example.com/legend.png" } });
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ legendUrl: "http://example.com/legend.png" }));
+  });
+
+  test("clears legendUrl when legend URL is emptied", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com",
+      secure: false,
+      primary: false,
+      sourceType: "WMTS" as const,
+      source: "WMTS" as const,
+      legendUrl: "http://example.com/legend.png",
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    fireEvent.change(screen.getByLabelText("Legend URL"), { target: { value: "" } });
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ legendUrl: undefined }));
+  });
+
+  test("does not render legend URL for arcgis type", () => {
+    const source = {
+      type: "arcgis" as const,
+      layerUrl: "http://example.com/arcgis",
+      secure: false,
+      primary: false,
+    };
+    render(<LayerSource source={source} />);
+
+    expect(screen.queryByLabelText("Legend URL")).not.toBeInTheDocument();
   });
 
   test("handles layer groups functionality", () => {

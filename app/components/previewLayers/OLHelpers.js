@@ -52,6 +52,7 @@ export const OL_DATA_TYPES = {
   WMTS: "WMTS",
   TileWMS: "TileWMS",
   ImageArcGISRest: "ImageArcGISRest",
+  FeatureArcGISRest: "FeatureArcGISRest",
   LayerGroup: "LayerGroup",
   VectorTile: "VectorTile",
 };
@@ -433,10 +434,10 @@ export class LayerHelpers {
                 name: name,
                 rebuildParams: rebuildParams,
                 layers: layers,
-              })
+              }),
             );
           }
-        }
+        },
       );
     });
   }
@@ -508,7 +509,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.GML2:
@@ -523,7 +524,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.GPX:
@@ -538,7 +539,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.KML:
@@ -553,7 +554,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.OSMXML:
@@ -568,7 +569,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.EsriJSON:
@@ -584,7 +585,7 @@ export class LayerHelpers {
               crossOrigin: "anonymous",
             }),
             style: style,
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.GeoJSON:
@@ -599,7 +600,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.TopoJSON:
@@ -614,7 +615,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.IGC:
@@ -629,7 +630,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.Polyline:
@@ -644,7 +645,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.WKT:
@@ -659,7 +660,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.MVT:
@@ -674,7 +675,7 @@ export class LayerHelpers {
               loader: Vector_FileLoader,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.VectorTile:
@@ -731,7 +732,7 @@ export class LayerHelpers {
               crossOrigin: "anonymous",
               imageLoadFunction: securedImageWMS,
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.TileWMS:
@@ -754,7 +755,7 @@ export class LayerHelpers {
               serverType: "geoserver",
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.ImageArcGISRest:
@@ -785,9 +786,48 @@ export class LayerHelpers {
             rebuildParams: rebuildParams,
             name: name,
             source: new ImageArcGISRest(sourceParams),
-          })
+          }),
         );
         break;
+      case OL_DATA_TYPES.FeatureArcGISRest: {
+        const [featureBaseUrl, featureQuery = ""] = url.split("?");
+        const passthroughParams = featureQuery.split("&").filter((param) => param && !/^f=/i.test(param));
+        const featureFormat = new EsriJSON();
+        const featureLoader = async (extent, resolution, featureProjection, success, failure) => {
+          try {
+            const features = [];
+            let offset = 0;
+            let exceeded = true;
+            while (exceeded) {
+              const params = ["where=1%3D1", "outFields=*", "outSR=3857", "returnGeometry=true", `resultOffset=${offset}`, "f=json", ...passthroughParams];
+              const response = await fetch(`${featureBaseUrl}/query?${params.join("&")}`);
+              const json = await response.json();
+              if (json.error) throw new Error(json.error.message);
+              const page = featureFormat.readFeatures(json, { dataProjection: "EPSG:3857", featureProjection: featureProjection });
+              features.push(...page);
+              offset += page.length;
+              exceeded = json.exceededTransferLimit === true && page.length > 0;
+            }
+            success(features);
+          } catch (error) {
+            console.warn("Feature layer load failed: " + error.message);
+            failure();
+          }
+        };
+        callback(
+          new VectorLayer({
+            rebuildParams: rebuildParams,
+            name: name,
+            source: new Vector({
+              name: name,
+              strategy: LoadingStrategyAll,
+              loader: featureLoader,
+              crossOrigin: "anonymous",
+            }),
+          }),
+        );
+        break;
+      }
       case OL_DATA_TYPES.WMTS:
         const wmtsCap = (url, callback) => {
           get(url.indexOf("Capabilities") === -1 ? (/\?/.test(url) ? url + "&" : url + "?") + "REQUEST=GetCapabilities&SERVICE=WMTS" : url, { type: "text" }, (responseText) => {
@@ -813,7 +853,7 @@ export class LayerHelpers {
               rebuildParams: rebuildParams,
               name: name,
               source: new WMTS(wmtsOptions),
-            })
+            }),
           );
         });
         break;
@@ -827,7 +867,7 @@ export class LayerHelpers {
             rebuildParams: rebuildParams,
             name: name,
             source: new OSM(),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.XYZ:
@@ -840,7 +880,7 @@ export class LayerHelpers {
               //projection: projection ,
               crossOrigin: "anonymous",
             }),
-          })
+          }),
         );
         break;
       case OL_DATA_TYPES.TileImage:
@@ -867,7 +907,7 @@ export class LayerHelpers {
             name: name,
             projection: projection,
             source: source,
-          })
+          }),
         );
         break;
 

@@ -36,6 +36,8 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     else if (type === "geoserver") return "Enter GeoServer service URL (e.g. https://opengis.simcoe.ca/geoserver/simcoe/Config_Public_Default/ows?service=wms&version=1.3.0&request=GetCapabilities)";
     else if (type === "layer" && sourceType === "ImageArcGISRest") return "Enter ArcGIS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
     else if (type === "layer" && sourceType === "TileArcGISRest") return "Enter ArcGIS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
+    else if (type === "layer" && sourceType === "FeatureArcGISRest")
+      return "Enter ArcGIS feature layer URL (e.g. https://services.arcgis.com/wjcPoefzjpzCgffS/ArcGIS/rest/services/Active_Wildfire_Perimeters_in_Canada_View/FeatureServer/0)";
     else if (type === "layer" && sourceType === "ImageWMS") return "Enter WMS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
     else if (type === "layer" && sourceType === "TileWMS") return "Enter WMS service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
     else if (type === "layer" && sourceType === "XYZ") return "Enter XYZ service URL (e.g. https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/0)";
@@ -71,7 +73,7 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
 
   const getSourceOptions = (sourceType: string | undefined) => {
     if (sourceType === "WMTS") return "WMTS";
-    if (sourceType === "ImageArcGISRest" || sourceType === "TileArcGISRest") return "rest";
+    if (sourceType === "ImageArcGISRest" || sourceType === "TileArcGISRest" || sourceType === "FeatureArcGISRest") return "rest";
     if (sourceType === "ImageWMS" || sourceType === "TileWMS") return "WMS";
     if (sourceType === "XYZ") return "XYZ";
     return "";
@@ -84,6 +86,7 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
           { value: "WMTS", label: "WMTS" },
           { value: "ImageArcGISRest", label: "ImageArcGISRest" },
           { value: "TileArcGISRest", label: "TileArcGISRest" },
+          { value: "FeatureArcGISRest", label: "FeatureArcGISRest" },
           { value: "ImageWMS", label: "ImageWMS" },
           { value: "TileWMS", label: "TileWMS" },
           { value: "XYZ", label: "XYZ" },
@@ -246,6 +249,20 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
               className="input input-bordered w-full"
               value={(localSource as Partial<LayerSourceLayerBase>).projection || ""}
               onChange={(e) => handleFieldChange("projection", e.target.value)}
+            />
+          </div>
+
+          <div className="form-control mb-2">
+            <label className="label">
+              <span className="label-text">Legend URL</span>
+            </label>
+            <input
+              type="text"
+              aria-label="Legend URL"
+              placeholder="Enter legend image URL (optional)"
+              className="input input-bordered w-full"
+              value={(localSource as Partial<LayerSourceLayerBase>).legendUrl || ""}
+              onChange={(e) => handleFieldChange("legendUrl", e.target.value || undefined)}
             />
           </div>
 

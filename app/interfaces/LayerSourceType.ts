@@ -12,7 +12,7 @@ export interface LayerSourceBase {
     displayName: string;
     visibleLayers: string[];
   };
-  sourceType?: "WMTS" | "ImageWMS" | "TileWMS" | "TileArcGISRest" | "ImageArcGISRest" | "XYZ" | "OSM";
+  sourceType?: "WMTS" | "ImageWMS" | "TileWMS" | "TileArcGISRest" | "ImageArcGISRest" | "FeatureArcGISRest" | "XYZ" | "OSM";
   source?: string;
 }
 
@@ -31,6 +31,7 @@ export interface LayerSourceLayerBase extends LayerSourceBase {
   index?: number;
   projection?: string;
   tiled?: boolean;
+  legendUrl?: string;
 }
 
 export interface LayerSourceLayerWMTS extends LayerSourceLayerBase {
@@ -40,6 +41,12 @@ export interface LayerSourceLayerWMTS extends LayerSourceLayerBase {
 
 export interface LayerSourceLayerImageArcGISRest extends LayerSourceLayerBase {
   sourceType: "ImageArcGISRest";
+  appToken?: boolean;
+  source: "rest";
+}
+
+export interface LayerSourceLayerFeatureArcGISRest extends LayerSourceLayerBase {
+  sourceType: "FeatureArcGISRest";
   appToken?: boolean;
   source: "rest";
 }
@@ -75,6 +82,7 @@ export type LayerSourceType =
   | LayerSourceGeoserver
   | LayerSourceLayerWMTS
   | LayerSourceLayerImageArcGISRest
+  | LayerSourceLayerFeatureArcGISRest
   | LayerSourceLayerImageWMS
   | LayerSourceLayerTileWMS
   | LayerSourceLayerXYZ

@@ -71,7 +71,7 @@ interface Source {
     displayName: string;
     visibleLayers: string[];
   };
-  sourceType?: "WMTS" | "ImageArcGISRest";
+  sourceType?: "WMTS" | "ImageArcGISRest" | "FeatureArcGISRest";
   source?: "WMTS" | "rest";
   name?: string;
   layerName?: string;
@@ -79,6 +79,7 @@ interface Source {
   index?: number;
   projection?: string;
   urlType?: string;
+  legendUrl?: string;
 }
 
 interface Controls {
