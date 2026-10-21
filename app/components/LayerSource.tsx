@@ -253,6 +253,20 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
           </div>
 
           <div className="form-control mb-2">
+            <label className="label">
+              <span className="label-text">Legend URL</span>
+            </label>
+            <input
+              type="text"
+              aria-label="Legend URL"
+              placeholder="Enter legend image URL (optional)"
+              className="input input-bordered w-full"
+              value={(localSource as Partial<LayerSourceLayerBase>).legendUrl || ""}
+              onChange={(e) => handleFieldChange("legendUrl", e.target.value || undefined)}
+            />
+          </div>
+
+          <div className="form-control mb-2">
             <label className="cursor-pointer label">
               <span className="label-text">Tiled</span>
               <input type="checkbox" className="checkbox" checked={(localSource as Partial<LayerSourceLayerBase>).tiled || false} onChange={(e) => handleFieldChange("tiled", e.target.checked)} />

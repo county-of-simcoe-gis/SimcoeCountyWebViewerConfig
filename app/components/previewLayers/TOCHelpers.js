@@ -182,6 +182,7 @@ export async function getMap(sources, tocType, callback) {
           visible: source.visible,
           projection: source.projection,
           index: source.index,
+          legendUrl: source.legendUrl,
         };
 
         getSingleLayer(layerOptions, (layerGroupConfig) => {
@@ -522,7 +523,7 @@ export async function getSingleLayer(options, callback) {
             undefined,
             undefined,
             false,
-            undefined,
+            options.legendUrl || "",
             (retLayer) => {
               if (options.secure !== undefined && retLayer.layer !== undefined) retLayer.layer.setProperties({ secured: options.secure });
               newGroup.layers.push(retLayer);

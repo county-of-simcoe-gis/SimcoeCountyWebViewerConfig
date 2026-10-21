@@ -31,6 +31,7 @@ export interface LayerSourceLayerBase extends LayerSourceBase {
   index?: number;
   projection?: string;
   tiled?: boolean;
+  legendUrl?: string;
 }
 
 export interface LayerSourceLayerWMTS extends LayerSourceLayerBase {
