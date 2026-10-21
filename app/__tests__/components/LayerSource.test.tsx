@@ -177,6 +177,24 @@ describe("LayerSource Component", () => {
     );
   });
 
+  test("sets FeatureArcGISRest source type with rest source", () => {
+    const onSaveMock = jest.fn();
+    render(<LayerSource onSave={onSaveMock} />);
+
+    const typeSelect = screen.getByTitle("Select layer source type") as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: "layer" } });
+
+    const sourceTypeSelect = screen.getByLabelText("Source Type") as HTMLSelectElement;
+    fireEvent.change(sourceTypeSelect, { target: { value: "FeatureArcGISRest" } });
+
+    expect(onSaveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceType: "FeatureArcGISRest",
+        source: "rest",
+      }),
+    );
+  });
+
   test("handles tiled checkbox for layer type", () => {
     const onSaveMock = jest.fn();
     const source = {
