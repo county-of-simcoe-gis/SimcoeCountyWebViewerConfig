@@ -80,6 +80,7 @@ interface Source {
   projection?: string;
   urlType?: string;
   legendUrl?: string;
+  labelField?: string;
 }
 
 interface Controls {

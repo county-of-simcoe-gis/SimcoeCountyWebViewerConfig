@@ -472,6 +472,7 @@ export class LayerHelpers {
       extent: extent,
       name: name,
       background: background,
+      labelField: options.labelField,
     };
     let Vector_FileLoader = undefined;
     let style = undefined;

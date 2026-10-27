@@ -584,4 +584,60 @@ describe("LayerSource Component", () => {
 
     expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ type: "geoserver", showAllFields: true }));
   });
+
+  test("shows label field only for FeatureArcGISRest sources", () => {
+    const featureSource = {
+      type: "layer" as const,
+      layerUrl: "http://example.com/FeatureServer/0",
+      secure: false,
+      primary: false,
+      sourceType: "FeatureArcGISRest" as const,
+      source: "rest" as const,
+      labelField: "NAME",
+    };
+    const { unmount } = render(<LayerSource source={featureSource} />);
+    expect(screen.getByLabelText("Label Field")).toHaveValue("NAME");
+    unmount();
+
+    render(<LayerSource source={{ ...featureSource, sourceType: "ImageArcGISRest" as const, source: "rest" as const }} />);
+    expect(screen.queryByLabelText("Label Field")).not.toBeInTheDocument();
+  });
+
+  test("calls onSave with labelField when label field changes", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com/FeatureServer/0",
+      secure: false,
+      primary: false,
+      sourceType: "FeatureArcGISRest" as const,
+      source: "rest" as const,
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    fireEvent.change(screen.getByLabelText("Label Field"), { target: { value: "NAME" } });
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ labelField: "NAME" }));
+
+    fireEvent.change(screen.getByLabelText("Label Field"), { target: { value: "" } });
+    expect(onSaveMock).toHaveBeenLastCalledWith(expect.objectContaining({ labelField: undefined }));
+  });
+
+  test("clears labelField when source type changes away from FeatureArcGISRest", () => {
+    const onSaveMock = jest.fn();
+    const source = {
+      type: "layer" as const,
+      layerUrl: "http://example.com/FeatureServer/0",
+      secure: false,
+      primary: false,
+      sourceType: "FeatureArcGISRest" as const,
+      source: "rest" as const,
+      labelField: "NAME",
+    };
+    render(<LayerSource source={source} onSave={onSaveMock} />);
+
+    fireEvent.change(screen.getByLabelText("Source Type"), { target: { value: "ImageArcGISRest" } });
+    const saved = onSaveMock.mock.calls[onSaveMock.mock.calls.length - 1][0];
+    expect(saved.sourceType).toBe("ImageArcGISRest");
+    expect(saved.labelField).toBeUndefined();
+  });
 });
