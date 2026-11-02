@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { LayerSourceArcGIS, LayerSourceBase, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceType } from "@/interfaces/LayerSourceType";
+import { LayerSourceArcGIS, LayerSourceBase, LayerSourceGeoserver, LayerSourceLayerBase, LayerSourceLayerFeatureArcGISRest, LayerSourceType } from "@/interfaces/LayerSourceType";
 import URLInput from "./URLInput";
 import { useSession } from "next-auth/react";
 import { toPickerColor } from "@/lib/folderColor";
@@ -148,6 +148,7 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
     handleBatchFieldChange({
       sourceType,
       source: source || undefined,
+      ...(sourceType !== "FeatureArcGISRest" ? { labelField: undefined } : {}),
     });
   };
 
@@ -251,6 +252,22 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
               onChange={(e) => handleFieldChange("projection", e.target.value)}
             />
           </div>
+
+          {localSource.sourceType === "FeatureArcGISRest" && (
+            <div className="form-control mb-2">
+              <label className="label">
+                <span className="label-text">Label Field</span>
+              </label>
+              <input
+                type="text"
+                aria-label="Label Field"
+                placeholder="Field name or template, e.g. [WIND_SPEED] km/h ([WIND_CHILL]°F)"
+                className="input input-bordered w-full"
+                value={(localSource as Partial<LayerSourceLayerFeatureArcGISRest>).labelField || ""}
+                onChange={(e) => handleFieldChange("labelField", e.target.value || undefined)}
+              />
+            </div>
+          )}
 
           <div className="form-control mb-2">
             <label className="label">

@@ -183,6 +183,7 @@ export async function getMap(sources, tocType, callback) {
           projection: source.projection,
           index: source.index,
           legendUrl: source.legendUrl,
+          labelField: source.labelField,
         };
 
         getSingleLayer(layerOptions, (layerGroupConfig) => {
@@ -494,6 +495,7 @@ export async function getSingleLayer(options, callback) {
     style: style,
     //extent: [-8938992.401246801, 5456230.285257593, -8801900.781241283, 5610242.681997935],
     projection: options.projection ? options.projection : "EPSG:4326",
+    labelField: options.labelField,
   };
   LayerHelpers.getLayer(layerOptions, (newSingleLayer) => {
     let groups = options.groups;

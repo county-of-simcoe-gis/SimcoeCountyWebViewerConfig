@@ -49,6 +49,7 @@ export interface LayerSourceLayerFeatureArcGISRest extends LayerSourceLayerBase 
   sourceType: "FeatureArcGISRest";
   appToken?: boolean;
   source: "rest";
+  labelField?: string;
 }
 
 export interface LayerSourceLayerImageWMS extends LayerSourceLayerBase {
