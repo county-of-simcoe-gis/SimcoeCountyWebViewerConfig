@@ -111,7 +111,7 @@ describe("BaseMapSettings Component", () => {
     expect(screen.getByText("General Settings")).toBeInTheDocument();
     expect(screen.getByText("Imagery Services")).toBeInTheDocument();
 
-    const selectElement = screen.getByRole("combobox");
+    const selectElement = screen.getByDisplayValue("Imagery");
     expect(selectElement).toBeInTheDocument();
     // Saved defaultButton is "imagery" in the mock settings
     const imageryOption = screen.getByRole("option", { name: "Imagery" }) as HTMLOptionElement;
@@ -121,7 +121,7 @@ describe("BaseMapSettings Component", () => {
   it("updates default button selection", async () => {
     render(<BaseMapSettings />);
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "topo" } });
+    fireEvent.change(screen.getByDisplayValue("Imagery"), { target: { value: "topo" } });
 
     await waitFor(() => {
       expect(mockUpdateSettings).toHaveBeenCalled();
@@ -297,12 +297,74 @@ describe("BaseMapSettings Component", () => {
       render(<BaseMapSettings />);
 
       // Editing only the default button persists the displayed list as no overrides
-      fireEvent.change(screen.getByRole("combobox"), { target: { value: "imagery" } });
+      fireEvent.change(screen.getByDisplayValue("Topo"), { target: { value: "imagery" } });
 
       await waitFor(() => {
         expect(__getMockSettings().Basemaps.defaultButton).toBe("imagery");
       });
       expect(getPersistedNames()).toEqual([]);
+    });
+  });
+
+  describe("default imagery name", () => {
+    const SAVED = { defaultButton: "topo", defaultImageryName: "Custom A", imageryServices: [CUSTOM_ALPHA, CUSTOM_BETA] };
+    const getDefaultImagerySelect = () => screen.getByDisplayValue(/^(None|Custom A|Custom B)$/) as HTMLSelectElement;
+
+    it("shows the saved value and does not write to the store when browsing", () => {
+      __setMockSettings(SAVED);
+      render(<BaseMapSettings />);
+
+      expect(getDefaultImagerySelect().value).toBe("Custom A");
+      expect(mockUpdateSettings).not.toHaveBeenCalled();
+    });
+
+    it("persists a selected service name", async () => {
+      __setMockSettings({ ...SAVED, defaultImageryName: undefined });
+      render(<BaseMapSettings />);
+
+      fireEvent.change(getDefaultImagerySelect(), { target: { value: "Custom B" } });
+
+      await waitFor(() => {
+        expect(__getMockSettings().Basemaps.defaultImageryName).toBe("Custom B");
+      });
+    });
+
+    it("clears the value when None is selected", async () => {
+      __setMockSettings(SAVED);
+      render(<BaseMapSettings />);
+
+      fireEvent.change(getDefaultImagerySelect(), { target: { value: "" } });
+
+      await waitFor(() => {
+        expect(__getMockSettings().Basemaps.defaultImageryName).toBeUndefined();
+      });
+    });
+
+    it("drops the value when the named service is removed", async () => {
+      __setMockSettings(SAVED);
+      render(<BaseMapSettings />);
+      openImageryTab();
+
+      // Stored [Custom A, Custom B] displays reversed; "Custom A" is the second row
+      fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]);
+
+      await waitFor(() => {
+        expect(getPersistedNames()).toEqual(["Custom B"]);
+      });
+      expect(__getMockSettings().Basemaps.defaultImageryName).toBeUndefined();
+    });
+
+    it("drops the value when the named service is renamed", async () => {
+      __setMockSettings(SAVED);
+      render(<BaseMapSettings />);
+      openImageryTab();
+
+      fireEvent.change(screen.getAllByPlaceholderText("Service Name")[1], { target: { value: "Renamed" } });
+
+      await waitFor(() => {
+        expect(getPersistedNames()).toContain("Renamed");
+      });
+      expect(__getMockSettings().Basemaps.defaultImageryName).toBeUndefined();
     });
   });
 

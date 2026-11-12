@@ -290,6 +290,7 @@ const translationTable: { [section: string]: Mapping } = {
   Basemaps: {
     children: {
       defaultButton: { sourceKey: "defaultButton" },
+      defaultImageryName: { sourceKey: "baseMapServices.defaultImageryName" },
       imageryServices: { sourceKey: "baseMapServices.imageryServices", default: [] },
       topoServices: { sourceKey: "baseMapServices.topoServices", default: [] },
     },

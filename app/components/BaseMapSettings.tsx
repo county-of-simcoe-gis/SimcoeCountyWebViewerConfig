@@ -59,6 +59,7 @@ const cloneServices = (services: BasemapImageryService[]): BasemapImageryService
 // A missing Basemaps object is treated as an empty config with the default button.
 const areBasemapsEqual = (a?: BasemapSourceType, b?: BasemapSourceType): boolean => {
   if ((a?.defaultButton ?? "topo") !== (b?.defaultButton ?? "topo")) return false;
+  if ((a?.defaultImageryName || undefined) !== (b?.defaultImageryName || undefined)) return false;
   const aServices = a?.imageryServices ?? [];
   const bServices = b?.imageryServices ?? [];
   return aServices.length === bServices.length && aServices.every((service, idx) => areServicesEqual(service, bServices[idx]));
@@ -112,10 +113,13 @@ const BaseMapSettings: React.FC = () => {
   // exactly matches the defaults, an empty list is saved. The store is only touched when the
   // persisted value would actually differ, so simply browsing to this tab never modifies settings.
   useEffect(() => {
+    const imageryServices = toPersistedImageryServices(basemapConfig.imageryServices ?? []);
     const nextBasemaps: BasemapSourceType = {
       ...settings?.Basemaps,
       defaultButton: basemapConfig.defaultButton ?? DEFAULT_BASEMAP_CONFIG.defaultButton,
-      imageryServices: toPersistedImageryServices(basemapConfig.imageryServices ?? []),
+      // Dropped when it no longer names a displayed service (deleted or renamed)
+      defaultImageryName: (basemapConfig.imageryServices ?? []).some((service) => service.name === basemapConfig.defaultImageryName) ? basemapConfig.defaultImageryName : undefined,
+      imageryServices,
     };
 
     if (!areBasemapsEqual(nextBasemaps, settings?.Basemaps)) {
@@ -131,6 +135,14 @@ const BaseMapSettings: React.FC = () => {
     setBasemapConfig({
       ...basemapConfig,
       defaultButton: value,
+    });
+  };
+
+  // Handle default imagery change (empty string clears it)
+  const handleDefaultImageryChange = (value: string) => {
+    setBasemapConfig({
+      ...basemapConfig,
+      defaultImageryName: value || undefined,
     });
   };
 
@@ -257,6 +269,23 @@ const BaseMapSettings: React.FC = () => {
             <select className="select select-bordered w-full" value={basemapConfig.defaultButton || "topo"} onChange={(e) => handleDefaultButtonChange(e.target.value)}>
               <option value="topo">Topo</option>
               <option value="imagery">Imagery</option>
+            </select>
+          </div>
+
+          <div className="form-control">
+            <label className="label">
+              <span className="label-text flex items-center gap-2">
+                Default Imagery
+                <Tooltip text="Sets the imagery service that is shown when the imagery basemap is first activated" />
+              </span>
+            </label>
+            <select className="select select-bordered w-full" value={basemapConfig.defaultImageryName || ""} onChange={(e) => handleDefaultImageryChange(e.target.value)}>
+              <option value="">None</option>
+              {[...new Set((basemapConfig.imageryServices ?? []).map((service) => service.name).filter(Boolean))].map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
         </div>

@@ -9,5 +9,6 @@ export interface BasemapImageryService {
 // Basemap source combines all types
 export interface BasemapSourceType {
   defaultButton?: string;
+  defaultImageryName?: string;
   imageryServices?: BasemapImageryService[];
 }
