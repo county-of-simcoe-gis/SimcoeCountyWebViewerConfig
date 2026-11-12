@@ -39,6 +39,7 @@ interface TopoService {
 interface BaseMapServices {
   imageryServices: ImageryService[];
   topoServices: TopoService[];
+  defaultImageryName?: string;
 }
 
 interface SidebarToolComponent {
