@@ -364,12 +364,6 @@ const LayerSource: React.FC<LayerSourceProps> = ({ onSave, source }) => {
       )}
 
       <div className="grid grid-cols-2 gap-4 mb-2">
-        <div className="form-control">
-          <label className="cursor-pointer label">
-            <span className="label-text">Secured</span>
-            <input type="checkbox" className="checkbox" checked={localSource.secure || false} onChange={(e) => handleFieldChange("secure", e.target.checked)} />
-          </label>
-        </div>
 
         <div className="form-control">
           <label className="cursor-pointer label">

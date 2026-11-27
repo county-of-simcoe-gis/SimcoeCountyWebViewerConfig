@@ -1,6 +1,5 @@
 import { ThemeCommercialRealEstateType } from "./ThemeCommercialRealEstateType";
 import { ThemeZoningType } from "./ThemeZoningType";
-import { ThemeAvlType } from "./ThemeAvlType";
 
 export interface ThemeType {
   id: number;
@@ -13,5 +12,5 @@ export interface ThemeType {
   secure?: boolean;
   hideHeader?: boolean;
   title?: string;
-  config?: ThemeCommercialRealEstateType | ThemeZoningType | ThemeAvlType;
+  config?: ThemeCommercialRealEstateType | ThemeZoningType;
 }

@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
         map_name: data.map_name,
         changed_by: data.changed_by,
         is_default: data.is_default,
-        is_secured: data.is_secured,
+        is_secured: false,
         is_advertised: data.is_advertised ?? true,
         allowed_roles: rolesString,
         editor_roles: rolesString,

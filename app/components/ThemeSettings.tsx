@@ -2,20 +2,17 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsType } from "@/interfaces/SettingsType";
 import { ThemeType } from "@/interfaces/ThemeType";
-import { FaLock, FaLockOpen } from "react-icons/fa";
 import CommercialRealEstate from "./CommercialRealEstate";
 import { ThemeCommercialRealEstateType } from "@/interfaces/ThemeCommercialRealEstateType";
 import Zoning from "./Zoning";
 import { ThemeZoningType } from "@/interfaces/ThemeZoningType";
-import Avl from "./Avl";
 import RevertButton from "./RevertButton";
 import Tooltip from "./Tooltip";
 import axiosInstance from "@/lib/axiosInstance";
 import { tbl_opengis_sidebar_components } from "@prisma/client";
-// import { ThemeAvlType } from "@/interfaces/ThemeAvlType";
 
 const ThemeSettings: React.FC = () => {
-  const { settings, handleChange, mapConfig } = useSettingsStore();
+  const { settings, handleChange } = useSettingsStore();
 
   const [availableThemes, setAvailableThemes] = useState<tbl_opengis_sidebar_components[]>([]);
 
@@ -33,13 +30,6 @@ const ThemeSettings: React.FC = () => {
     componentName: string;
     disable: boolean;
     config?: ThemeZoningType | Record<string, unknown>;
-  } | null>(null);
-  const [selectedAvlTheme, setSelectedAvlTheme] = useState<string | null>(null);
-  const [selectedAvlComponent, setSelectedAvlComponent] = useState<{
-    id: number;
-    componentName: string;
-    disable: boolean;
-    config?: Record<string, unknown>;
   } | null>(null);
 
   const handleThemeChange = useCallback(
@@ -81,11 +71,11 @@ const ThemeSettings: React.FC = () => {
 
   useEffect(() => {
     const fetchThemes = async () => {
-      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=THEME${mapConfig?.is_secured ? "" : "&is_secure=false"}`);
+      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>("/sidebarComponents?component_type=THEME&is_secure=false");
       setAvailableThemes(response.data);
     };
     fetchThemes();
-  }, [mapConfig?.is_secured]);
+  }, []);
 
   const mergeThemeComponentsById = useCallback((components: ThemeType[]): ThemeType[] => {
     const merged = new Map<number, ThemeType>();
@@ -186,21 +176,18 @@ const ThemeSettings: React.FC = () => {
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           Available Themes
           <RevertButton field="Themes.sidebarThemeComponents" />
-          <Tooltip text="Check off any Themes you don't want included in your map. The lock symbol shows if this theme is secured and should not be included in a public map." />
+          <Tooltip
+            text={
+              "Check off any Themes you don't want included in your map."
+            }
+          />
         </h3>
         <ul className="space-y-2">
           {availableThemes.map((theme) => {
             const themeId = theme.component_id ?? 0;
             const themeComponentName = theme.component_name ?? "";
             const currentTheme = normalizedSidebarThemes.find((t) => t.componentName === themeComponentName || t.id === themeId);
-            let isDisabled = currentTheme?.disable === true;
-            if (
-              mapConfig?.is_secured &&
-              ["Campus", "OneCall", "AppTrack", "Five11LiveFeeds", "Broadband", "Zoning", "CommercialRealEstate", "RoadConstruction"].includes(theme.component_name ?? "") &&
-              currentTheme === undefined
-            ) {
-              isDisabled = true;
-            }
+            const isDisabled = currentTheme?.disable === true;
             return (
               <li key={theme.component_name} className={`flex items-center gap-4 p-2 bg-base-100 rounded ${isDisabled ? "opacity-50" : ""}`}>
                 <label className="flex items-center gap-2">
@@ -250,7 +237,6 @@ const ThemeSettings: React.FC = () => {
                   <span>Exclude</span>
                 </label>
                 <input type="text" value={theme.name ?? ""} readOnly className="input input-bordered input-sm flex-1" disabled={isDisabled} />
-                <div className="flex items-center gap-2">{theme.is_secure ? <FaLock className="text-lg" /> : <FaLockOpen className="text-lg" />}</div>
                 <input
                   type="text"
                   value={theme.description ?? ""}
@@ -298,31 +284,6 @@ const ThemeSettings: React.FC = () => {
                       setSelectedZoningTheme(theme.name);
                       setSelectedZoningComponent(
                         zoningComponent as {
-                          id: number;
-                          componentName: string;
-                          disable: boolean;
-                          config?: Record<string, unknown>;
-                        },
-                      );
-                    }}
-                  >
-                    Configure
-                  </button>
-                )}
-                {theme.component_name?.toLowerCase() === "avl" && !isDisabled && (
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => {
-                      // Create the component object for AVL
-                      const avlComponent = {
-                        id: theme.component_id ?? 0,
-                        componentName: theme.component_name,
-                        disable: false,
-                        config: settings?.Themes.sidebarThemeComponents?.find((t) => t.componentName === theme.component_name)?.config || {},
-                      };
-                      setSelectedAvlTheme(theme.name);
-                      setSelectedAvlComponent(
-                        avlComponent as {
                           id: number;
                           componentName: string;
                           disable: boolean;
@@ -434,41 +395,6 @@ const ThemeSettings: React.FC = () => {
         </dialog>
       )}
 
-      {selectedAvlTheme && selectedAvlComponent && (
-        <dialog className="modal modal-open">
-          <div className="modal-box max-w-4xl w-full relative">
-            <button
-              className="btn btn-sm btn-circle absolute right-2 top-2"
-              onClick={() => {
-                setSelectedAvlTheme(null);
-                setSelectedAvlComponent(null);
-              }}
-            >
-              ✕
-            </button>
-            <h3 className="font-bold text-lg mb-4">AVL Settings</h3>
-            <Avl
-              themeName={selectedAvlTheme}
-              themeComponent={selectedAvlComponent}
-              onClose={() => {
-                setSelectedAvlTheme(null);
-                setSelectedAvlComponent(null);
-              }}
-            />
-          </div>
-          <form method="dialog" className="modal-backdrop">
-            <button
-              name="btnCloseAvlSettings"
-              onClick={() => {
-                setSelectedAvlTheme(null);
-                setSelectedAvlComponent(null);
-              }}
-            >
-              Dismiss
-            </button>
-          </form>
-        </dialog>
-      )}
     </div>
   );
 };

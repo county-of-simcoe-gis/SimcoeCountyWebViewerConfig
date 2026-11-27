@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
         map_name: await generateUniqueMapName(existingMap.map_name || "new-map", isTemplate),
         changed_by: token.email || "unknown",
         is_default: false, // Never copy the is_default status
-        is_secured: true, // Always secure copied maps
+        is_secured: false,
         allowed_roles: createRolesString(token.locations as string[]),
         editor_roles: createRolesString(token.locations as string[]),
         is_archived: false,

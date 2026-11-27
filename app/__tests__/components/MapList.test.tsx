@@ -89,7 +89,6 @@ describe("MapList Component", () => {
     expect(screen.getByText("MAP NAME")).toBeInTheDocument();
     expect(screen.getByText("CHANGED DATE")).toBeInTheDocument();
     expect(screen.getByText("CHANGED BY")).toBeInTheDocument();
-    expect(screen.getByText("SECURED")).toBeInTheDocument();
     expect(screen.getByText("ADVERTISED")).toBeInTheDocument();
     expect(screen.getByText("ARCHIVED")).toBeInTheDocument();
     expect(screen.getByText("PUBLISHED")).toBeInTheDocument();

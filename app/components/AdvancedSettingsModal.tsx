@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
 import axiosInstance from "@/lib/axiosInstance";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import RoleSelector from "./RoleSelector";
 import Tooltip from "./Tooltip";
 import { FaSave, FaTimes, FaTrash } from "react-icons/fa";
 
@@ -16,48 +14,19 @@ interface AdvancedSettingsModalProps {
 
 const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig, onClose, onSave }) => {
   const { validateMapName, deleteMap } = useSettingsStore();
-  const { data: session } = useSession();
   const router = useRouter();
 
   // Local state for form values
   const [localMapName, setLocalMapName] = useState(mapConfig.map_name);
-  const [localIsSecured, setLocalIsSecured] = useState(mapConfig.is_secured);
   const [localIsAdvertised, setLocalIsAdvertised] = useState(mapConfig.is_advertised);
-  const [localAllowedRoles, setLocalAllowedRoles] = useState(mapConfig.allowed_roles || "");
-  const [localEditorRoles, setLocalEditorRoles] = useState(mapConfig.editor_roles || "");
   const [localDescription, setLocalDescription] = useState(mapConfig.description || "");
+  const localIsSecured = mapConfig.is_secured;
+  const localAllowedRoles = mapConfig.allowed_roles || "";
+  const localEditorRoles = mapConfig.editor_roles || "";
 
   // UI state
   const [nameError, setNameError] = useState<string>("");
-  const [availableRoles, setAvailableRoles] = useState<string[]>([]);
-  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
-  // Check if user is admin
-  useEffect(() => {
-    const userRoles = session?.user?.roles || [];
-    setIsAdmin(userRoles.includes("admin"));
-  }, [session]);
-
-  // Fetch available roles
-  useEffect(() => {
-    const fetchRoles = async () => {
-      setIsLoadingRoles(true);
-      try {
-        const response = await axiosInstance.get("/auth/roles");
-        if (response.status === 200 && Array.isArray(response.data.locations)) {
-          setAvailableRoles(response.data?.locations);
-        }
-      } catch (error) {
-        console.error("Error fetching roles:", error);
-      } finally {
-        setIsLoadingRoles(false);
-      }
-    };
-
-    fetchRoles();
-  }, []);
 
   const handleNameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value.toLowerCase();
@@ -75,9 +44,6 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
     }
   };
 
-  const handleSecurityToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setLocalIsSecured(!e.target.checked);
-  };
 
   const hasChanges = () => {
     return (
@@ -198,16 +164,6 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
           </label>
           <textarea className="textarea textarea-bordered" value={localDescription} onChange={(e) => setLocalDescription(e.target.value)} placeholder="Enter map description" />
         </div>
-        {/* Public Access Toggle */}
-        <div className="form-control">
-          <label className="label cursor-pointer">
-            <span className="label-text flex items-center gap-2">
-              Publicly accessible
-              <Tooltip text="When disabled, the map will require authentication and only be accessible to users with specific roles" />
-            </span>
-            <input type="checkbox" className="toggle toggle-primary" checked={!localIsSecured} onChange={handleSecurityToggle} />
-          </label>
-        </div>
         {/* Advertise Toggle */}
         <div className="form-control">
           <label className="label cursor-pointer">
@@ -218,36 +174,6 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
             <input type="checkbox" className="toggle toggle-primary" checked={localIsAdvertised} onChange={(e) => setLocalIsAdvertised(e.target.checked)} />
           </label>
         </div>
-        {/* Role Selectors - Only visible to admins */}
-        {isAdmin && (
-          <>
-            <RoleSelector
-              roles={localAllowedRoles}
-              onRolesChange={setLocalAllowedRoles}
-              availableRoles={availableRoles}
-              isLoading={isLoadingRoles}
-              isAdmin={isAdmin}
-              isEditing={true}
-              badgeColor="primary"
-              label="Audience"
-              tooltip="Specify which user roles can access this map when it requires authentication"
-              setIsEditing={() => {}} // No-op since we're always editing in this modal
-            />
-
-            <RoleSelector
-              roles={localEditorRoles}
-              onRolesChange={setLocalEditorRoles}
-              availableRoles={availableRoles}
-              isLoading={isLoadingRoles}
-              isAdmin={isAdmin}
-              isEditing={true}
-              badgeColor="secondary"
-              label="Editors"
-              tooltip="Specify which user roles can edit this map when it requires authentication"
-              setIsEditing={() => {}} // No-op since we're always editing in this modal
-            />
-          </>
-        )}
       </div>
 
       {/* Action buttons */}

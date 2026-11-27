@@ -4,7 +4,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import LayerSource from "./LayerSource";
 import CollapsiblePanel from "./CollapsiblePanel";
 import ReorderableList from "./ReorderableList";
-import { FaEdit, FaTrashAlt, FaBars, FaLock } from "react-icons/fa";
+import { FaEdit, FaTrashAlt, FaBars } from "react-icons/fa";
 import RevertButton from "./RevertButton";
 import PreviewLayers from "./previewLayers/PreviewLayers";
 import Tooltip from "./Tooltip";
@@ -129,7 +129,6 @@ const LayerSettings: React.FC = () => {
               />
               <span className="text-sm">Primary</span>
             </label>
-            {source.secure && <FaLock title="Secured" className="h-4 w-4 text-warning" />}
           </div>
         </div>
         <div className="space-x-2 ml-4">

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import axiosInstance from "@/lib/axiosInstance";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import Link from "next/link";
-import { FaLock, FaLockOpen, FaArchive, FaCheckCircle, FaExclamationTriangle, FaFileAlt, FaBullhorn } from "react-icons/fa";
+import { FaArchive, FaCheckCircle, FaExclamationTriangle, FaFileAlt, FaBullhorn } from "react-icons/fa";
 import { tbl_map_settings_json } from "@prisma/client";
 import { useRouter } from "next/navigation";
 
@@ -104,7 +104,16 @@ const MapList: React.FC = () => {
       <table className="table w-full whitespace-nowrap">
         <thead>
           <tr>
-            {["map_name", "changed_date", "changed_by", "is_secured", "is_advertised", "is_archived", "has_active_version", "total_versions", "actions"].map((key) => (
+            {[
+              "map_name",
+              "changed_date",
+              "changed_by",
+              "is_advertised",
+              "is_archived",
+              "has_active_version",
+              "total_versions",
+              "actions",
+            ].map((key) => (
               <th key={key}>
                 <div>
                   {key !== "actions" ? (
@@ -168,9 +177,6 @@ const MapList: React.FC = () => {
               <td>{new Date(mapConfig.changed_date).toLocaleDateString()}</td>
               <td>{mapConfig.changed_by}</td>
               <td>
-                <div className="flex justify-center">{mapConfig.is_secured ? <FaLock className="text-gray-600" title="Secured" /> : <FaLockOpen className="text-gray-400" title="Unsecured" />}</div>
-              </td>
-              <td>
                 <div className="flex justify-center">{mapConfig.is_advertised ? <FaBullhorn className="text-blue-500" title="Advertised" /> : <span className="text-gray-400">—</span>}</div>
               </td>
               <td>
@@ -204,7 +210,7 @@ const MapList: React.FC = () => {
                     onClick={() =>
                       window.open(
                         `${
-                          mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://opengis2.simcoe.ca" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"
+                          process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"
                         }?MAP_ID=${mapConfig.map_name}`,
                         "_blank",
                       )
