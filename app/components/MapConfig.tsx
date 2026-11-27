@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { MapConfigType } from "@/interfaces/MapConfig";
 import { useSettingsStore } from "@/stores/settingsStore";
 import DebugView from "./DebugView";
-import { FaLock, FaEllipsisV } from "react-icons/fa";
+import { FaEllipsisV } from "react-icons/fa";
 import { useModalStore } from "@/stores/modalStore";
 import { generalSettingsSchema } from "@/schemas/generalSettingsSchema";
 import { searchSettingsSchema } from "@/schemas/searchSettingsSchema";
@@ -197,7 +197,7 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
 
   const handlePreview = () => {
     if (!mapConfig) return;
-    const baseUrl = `${mapConfig.is_secured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://opengis2.simcoe.ca" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"}`;
+    const baseUrl = process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca";
     const versionParam = selectedVersion && !selectedVersion.active ? `&MAP_VERSION=${selectedVersion.id}` : "";
     window.open(`${baseUrl}?MAP_ID=${mapConfig.map_name}${versionParam}`, "_blank");
   };
@@ -243,7 +243,6 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold">
             {mapConfig.map_name}
-            {mapConfig.is_secured && <FaLock className="ml-2 inline" title="This map requires user authentication" />}
             {/* Variation 1: Outlined button with text and icon */}
           </h1>
         </div>
@@ -257,14 +256,6 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
       <div className="bg-card text-card-foreground rounded-lg shadow-sm mb-4">
         <div className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="label">
-                <span className="label-text font-semibold">Access Level</span>
-              </label>
-              <div className="flex items-center gap-2">
-                <span className={`badge ${mapConfig.is_secured ? "badge-warning" : "badge-success"}`}>{mapConfig.is_secured ? "Authentication Required" : "Public Access"}</span>
-              </div>
-            </div>
 
             {mapConfig.description && (
               <div>
@@ -275,39 +266,6 @@ const MapConfig: React.FC<MapConfigProps> = ({ mapConfig: initialConfig }) => {
               </div>
             )}
 
-            <div>
-              <label className="label">
-                <span className="label-text font-semibold">Audience</span>
-              </label>
-              <div className="flex flex-wrap gap-1">
-                {!mapConfig.is_secured ? (
-                  <span className="badge badge-success badge-sm">Public</span>
-                ) : mapConfig.allowed_roles ? (
-                  mapConfig.allowed_roles.split(",").map((role, index) => (
-                    <span key={index} className="badge badge-primary badge-sm">
-                      {role.trim()}
-                    </span>
-                  ))
-                ) : (
-                  <span className="badge badge-warning badge-sm">No roles assigned</span>
-                )}
-              </div>
-            </div>
-
-            {isAdmin && mapConfig.editor_roles && (
-              <div>
-                <label className="label">
-                  <span className="label-text font-semibold">Editors</span>
-                </label>
-                <div className="flex flex-wrap gap-1">
-                  {mapConfig.editor_roles.split(",").map((role, index) => (
-                    <span key={index} className="badge badge-secondary badge-sm">
-                      {role.trim()}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

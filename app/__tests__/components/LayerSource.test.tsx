@@ -144,11 +144,6 @@ describe("LayerSource Component", () => {
     const onSaveMock = jest.fn();
     render(<LayerSource onSave={onSaveMock} />);
 
-    // Secured Checkbox
-    const securedCheckbox = screen.getByLabelText("Secured") as HTMLInputElement;
-    expect(securedCheckbox.checked).toBe(false);
-    fireEvent.click(securedCheckbox);
-    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ secure: true }));
 
     // Primary Checkbox
     const primaryCheckbox = screen.getByLabelText("Primary") as HTMLInputElement;
@@ -536,9 +531,9 @@ describe("LayerSource Component", () => {
     render(<LayerSource source={source} onSave={onSaveMock} />);
 
     expect((screen.getByLabelText("Folder Color") as HTMLInputElement).value).toBe("#cc0000");
-    fireEvent.click(screen.getByLabelText("Secured"));
+    fireEvent.click(screen.getByLabelText("Primary"));
     const saved = onSaveMock.mock.calls[0][0];
-    expect(saved).toEqual(expect.objectContaining({ folderColor: "#cc0000", secure: true }));
+    expect(saved).toEqual(expect.objectContaining({ folderColor: "#cc0000", primary: true }));
     expect(saved).not.toHaveProperty("useRedFolder");
   });
 

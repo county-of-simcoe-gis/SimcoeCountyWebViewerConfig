@@ -4,14 +4,13 @@ import { SettingsType } from "@/interfaces/SettingsType";
 import { ToolUpdateType } from "@/interfaces/ToolType";
 import { ToolPrintType } from "@/interfaces/ToolPrintType";
 import PrintSettings from "./PrintSettings";
-import { FaLock, FaLockOpen } from "react-icons/fa";
 import RevertButton from "./RevertButton";
 import Tooltip from "./Tooltip";
 import axiosInstance from "@/lib/axiosInstance";
 import { tbl_opengis_sidebar_components } from "@prisma/client";
 
 const ToolSettings: React.FC = () => {
-  const { settings, handleChange, mapConfig } = useSettingsStore();
+  const { settings, handleChange } = useSettingsStore();
 
   type ToolComponentState = ToolUpdateType & { config?: ToolPrintType };
 
@@ -65,11 +64,11 @@ const ToolSettings: React.FC = () => {
 
   useEffect(() => {
     const fetchTools = async () => {
-      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>(`/sidebarComponents?component_type=TOOL${mapConfig?.is_secured ? "" : "&is_secure=false"}`);
+      const response = await axiosInstance.get<tbl_opengis_sidebar_components[]>("/sidebarComponents?component_type=TOOL&is_secure=false");
       setAvailableTools(response.data);
     };
     fetchTools();
-  }, [mapConfig?.is_secured]);
+  }, []);
 
   const mergeToolComponentsById = useCallback((components: ToolComponentState[]): ToolComponentState[] => {
     const merged = new Map<number, ToolComponentState>();
@@ -170,7 +169,11 @@ const ToolSettings: React.FC = () => {
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           Available Tools
           <RevertButton field="Tools.sidebarToolComponents" />
-          <Tooltip text='Check off any Tools you don&apos;t want included in your map. If you see "..." to the right of the Tool it means there are more options you can set. The lock symbol shows if this tool is secured and should not be included in a public map.' />
+          <Tooltip
+            text={
+              'Check off any Tools you don&apos;t want included in your map. If you see "..." to the right of the Tool it means there are more options you can set.'
+            }
+          />
         </h3>
         <ul className="space-y-2">
           {availableTools.map((tool) => {
@@ -227,7 +230,6 @@ const ToolSettings: React.FC = () => {
                   <span>Exclude</span>
                 </label>
                 <input type="text" value={tool.name ?? ""} readOnly className="input input-bordered input-sm flex-1" disabled={isDisabled} />
-                <div className="flex items-center gap-2">{tool.is_secure ? <FaLock className="text-lg" /> : <FaLockOpen className="text-lg" />}</div>
                 <input
                   type="text"
                   value={tool.description ?? ""}

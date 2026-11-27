@@ -214,14 +214,10 @@ describe("MapConfig Component", () => {
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("renders map name and secured lock icon", () => {
+  it("renders map name", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-
-    // Check map name is displayed
-    expect(screen.getByText("test-map")).toBeInTheDocument();
-
-    // The FaLock icon renders with a title attribute
-    expect(screen.getByTitle("This map requires user authentication")).toBeInTheDocument();
+      expect(screen.getByText("test-map")).toBeInTheDocument();
+    expect(screen.queryByTitle("This map requires user authentication")).not.toBeInTheDocument();
   });
 
   it("renders Access Control button", () => {
@@ -276,34 +272,10 @@ describe("MapConfig Component", () => {
 
   it("displays read-only map information", () => {
     render(<MapConfig mapConfig={initialConfig} />);
-
-    // Check Access Level section
-    expect(screen.getByText("Access Level")).toBeInTheDocument();
-    expect(screen.getByText("Authentication Required")).toBeInTheDocument();
-
-    // Check Description section
-    expect(screen.getByText("Description")).toBeInTheDocument();
+      expect(screen.getByText("Description")).toBeInTheDocument();
     expect(screen.getByText("This is a test map")).toBeInTheDocument();
-
-    // Check Audience section
-    expect(screen.getByText("Audience")).toBeInTheDocument();
-  });
-
-  it("shows public badge when map is not secured", () => {
-    const publicConfig = { ...initialConfig, is_secured: false };
-    customStore.mapConfig = publicConfig;
-
-    render(<MapConfig mapConfig={publicConfig} />);
-
-    expect(screen.getByText("Public Access")).toBeInTheDocument();
-    expect(screen.getByText("Public")).toBeInTheDocument();
-  });
-
-  it("shows role badges when map is secured", () => {
-    render(<MapConfig mapConfig={initialConfig} />);
-
-    expect(screen.getByText("Authentication Required")).toBeInTheDocument();
-    expect(screen.getByText("admin")).toBeInTheDocument();
+    expect(screen.queryByText("Access Level")).not.toBeInTheDocument();
+    expect(screen.queryByText("Audience")).not.toBeInTheDocument();
   });
 
   it("hides role information for non-admin users", () => {
@@ -322,22 +294,6 @@ describe("MapConfig Component", () => {
     expect(screen.queryByText("Editors")).not.toBeInTheDocument();
   });
 
-  it("shows role information for admin users", () => {
-    // Mock session with admin role (default in beforeEach)
-    (useSession as jest.Mock).mockReturnValue({
-      data: {
-        user: {
-          roles: ["admin"],
-        },
-      },
-    });
-
-    render(<MapConfig mapConfig={initialConfig} />);
-
-    // Should show editor roles section for admin
-    expect(screen.getByText("Editors")).toBeInTheDocument();
-    expect(screen.getByText("editor")).toBeInTheDocument();
-  });
 
   it("calls saveVersion when Save Draft is clicked with valid settings", async () => {
     (customStore.hasChanges as jest.Mock).mockReturnValue(true);
@@ -397,7 +353,7 @@ describe("MapConfig Component", () => {
     const previewBtn = screen.getByRole("button", { name: "Preview" });
     fireEvent.click(previewBtn);
 
-    const expectedUrl = `https://giswebdev.simcoe.ca/secure?MAP_ID=test-map&MAP_VERSION=v1`;
+    const expectedUrl = `https://giswebdev.simcoe.ca?MAP_ID=test-map&MAP_VERSION=v1`;
     expect(window.open).toHaveBeenCalledWith(expectedUrl, "_blank");
   });
 

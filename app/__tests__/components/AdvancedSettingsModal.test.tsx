@@ -147,7 +147,6 @@ describe("AdvancedSettingsModal Component", () => {
 
     expect(screen.getByDisplayValue("test-map")).toBeInTheDocument();
     expect(screen.getByDisplayValue("This is a test map")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: /publicly accessible/i })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /advertise/i })).toBeInTheDocument();
   });
 
@@ -178,15 +177,6 @@ describe("AdvancedSettingsModal Component", () => {
     });
   });
 
-  it("toggles security setting", () => {
-    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
-
-    const toggle = screen.getByRole("checkbox", { name: /publicly accessible/i });
-    expect(toggle).not.toBeChecked(); // is_secured: true means not publicly accessible
-
-    fireEvent.click(toggle);
-    expect(toggle).toBeChecked();
-  });
 
   it("updates description", () => {
     render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
@@ -197,12 +187,6 @@ describe("AdvancedSettingsModal Component", () => {
     expect(descriptionTextarea).toHaveValue("Updated description");
   });
 
-  it("shows role selectors for admin users", () => {
-    render(<AdvancedSettingsModal mapConfig={initialConfig} onClose={mockOnClose} onSave={mockOnSave} />);
-
-    expect(screen.getByTestId("role-selector-audience")).toBeInTheDocument();
-    expect(screen.getByTestId("role-selector-editors")).toBeInTheDocument();
-  });
 
   it("hides role selectors for non-admin users", () => {
     (useSession as jest.Mock).mockReturnValue({
