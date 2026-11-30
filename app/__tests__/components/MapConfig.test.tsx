@@ -128,8 +128,8 @@ describe("MapConfig Component", () => {
     window.open = jest.fn();
 
     // Mock environment variables
-    process.env.NEXT_PUBLIC_MAP_URL_SECURE = "https://giswebdev.simcoe.ca/secure";
-    process.env.NEXT_PUBLIC_MAP_URL_UNSECURE = "https://giswebdev.simcoe.ca";
+    process.env.NEXT_PUBLIC_MAP_URL_SECURE = "https://maps.example.com/secure";
+    process.env.NEXT_PUBLIC_MAP_URL_UNSECURE = "https://maps.example.com";
 
     // Mock axios get for roles endpoint
     (axiosInstance.get as jest.Mock).mockResolvedValue({
@@ -353,7 +353,7 @@ describe("MapConfig Component", () => {
     const previewBtn = screen.getByRole("button", { name: "Preview" });
     fireEvent.click(previewBtn);
 
-    const expectedUrl = `https://giswebdev.simcoe.ca?MAP_ID=test-map&MAP_VERSION=v1`;
+    const expectedUrl = `https://maps.example.com?MAP_ID=test-map&MAP_VERSION=v1`;
     expect(window.open).toHaveBeenCalledWith(expectedUrl, "_blank");
   });
 

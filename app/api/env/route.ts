@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    // Check both possible database URL sources
-    const databaseUrl = process.env.DATABASE_URL || "";
-
-    // Determine environment based on server URL
-    const isProduction = databaseUrl.includes("db.example.com");
+    const isProduction = process.env.APP_ENV === "prod";
 
     const env = isProduction ? "prod" : "dev";
 

@@ -135,9 +135,6 @@ export const authOptions: NextAuthOptions = {
       if (profile) {
         const groups = profile?.groups || [];
         const authorization = await AuthorizeUser(groups);
-        if (authorization && authorization.roles.includes("admin") && extendedToken.email?.endsWith("@simcoe.ca") && !authorization.locations.includes("COUNTY OF SIMCOE")) {
-          authorization.locations.push("COUNTY OF SIMCOE");
-        }
         extendedToken.roles = authorization.roles;
         extendedToken.locations = authorization.locations;
       }
