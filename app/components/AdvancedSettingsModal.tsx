@@ -64,7 +64,7 @@ const AdvancedSettingsModal: React.FC<AdvancedSettingsModalProps> = ({ mapConfig
     try {
       // Show URL change warning if map name changed
       if (localMapName !== mapConfig.map_name) {
-        const baseUrl = `${localIsSecured ? process.env.NEXT_PUBLIC_MAP_URL_SECURE || "https://opengis2.simcoe.ca" : process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca"}`;
+        const baseUrl = process.env.NEXT_PUBLIC_MAP_URL_UNSECURE || "https://opengis.simcoe.ca";
         const previewUrl = `${baseUrl}?MAP_ID=${localMapName}`;
 
         const message = `Warning: URL Change\n\nYou are about to change the map name from:\n${mapConfig.map_name}\n\nto:\n${localMapName}\n\nThis will immediately update the map URL to:\n${previewUrl}\n\nAre you sure you want to continue?`;

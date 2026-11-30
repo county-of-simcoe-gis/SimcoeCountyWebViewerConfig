@@ -10,8 +10,8 @@
 // Default configuration
 const defaultConfig = {
   securedArcGIS: {
-    appId: process.env.NEXT_PUBLIC_ESRI_APP_ID || "REDACTED_ESRI_APP_ID",
-    portalUrl: process.env.NEXT_PUBLIC_ESRI_PORTAL_URL || "https://portal.example.com/arcgis",
+    appId: process.env.NEXT_PUBLIC_ESRI_APP_ID,
+    portalUrl: process.env.NEXT_PUBLIC_ESRI_PORTAL_URL || "https://www.arcgis.com",
     maxActiveTime: 43200000, // 12 hours in ms
   },
   apiUrlSecured: "/api/",
@@ -45,7 +45,7 @@ const initialize = async (appId, portalUrl) => {
   if (typeof window === "undefined") return;
 
   if (!oauthInfo) {
-    console.log("Initializing ESRI auth with appId:", appId, "portalUrl:", portalUrl);
+    console.log("Initializing ESRI auth with portalUrl:", portalUrl);
 
     try {
       const { OAuthInfo, IdentityManager: IdentityManagerModule } = await loadEsriModules();
