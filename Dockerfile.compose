@@ -1,0 +1,76 @@
+# syntax=docker/dockerfile:1
+# Multi-stage build used by the SimcoeCountyWebViewerNextJS docker-compose stack.
+# (The plain Dockerfile only packages a pre-built .next/standalone for the pipelines.)
+
+FROM node:22-bookworm-slim AS base
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# libssl3 is required at runtime by the Prisma query engine (debian-openssl-3.0.x)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libssl3 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM base AS trust
+# Optional corporate proxy CA for npm/prisma/Google Fonts downloads behind a TLS-inspecting proxy.
+# The `certs` build context is supplied by docker-compose (the viewer's ./certs directory).
+ARG CORP_CA=false
+ARG CORP_CA_FILE=
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+RUN --mount=type=bind,from=certs,target=/certs \
+    if [ "$CORP_CA" = "true" ] && [ -n "$CORP_CA_FILE" ] && [ -f "/certs/$CORP_CA_FILE" ]; then \
+        cp "/certs/$CORP_CA_FILE" /usr/local/share/ca-certificates/corporate-ca.crt \
+        && update-ca-certificates \
+        && npm config set cafile /etc/ssl/certs/ca-certificates.crt; \
+    fi
+
+FROM trust AS deps
+COPY package.json package-lock.json ./
+COPY prisma ./prisma
+RUN npm ci \
+    && npx prisma generate --no-hints
+
+# Hot-reload target used by docker-compose.dev.yml
+FROM trust AS dev
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+ENV NODE_ENV=development \
+    CHOKIDAR_USEPOLLING=true \
+    WATCHPACK_POLLING=true
+EXPOSE 3000
+CMD ["npx", "next", "dev", "--webpack"]
+
+FROM trust AS builder
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# NEXT_PUBLIC_* values are inlined into the client bundle at build time
+ARG NEXT_PUBLIC_BASE_PATH=/config
+ARG NEXT_PUBLIC_MAP_URL_SECURE=
+ARG NEXT_PUBLIC_MAP_URL_UNSECURE=
+ARG NEXT_PUBLIC_ESRI_PORTAL_URL=
+ARG NEXT_PUBLIC_ESRI_APP_ID=
+ENV NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH} \
+    NEXT_PUBLIC_MAP_URL_SECURE=${NEXT_PUBLIC_MAP_URL_SECURE} \
+    NEXT_PUBLIC_MAP_URL_UNSECURE=${NEXT_PUBLIC_MAP_URL_UNSECURE} \
+    NEXT_PUBLIC_ESRI_PORTAL_URL=${NEXT_PUBLIC_ESRI_PORTAL_URL} \
+    NEXT_PUBLIC_ESRI_APP_ID=${NEXT_PUBLIC_ESRI_APP_ID} \
+    NODE_ENV=production
+RUN npx next build --webpack
+
+FROM base AS runner
+ENV NODE_ENV=production \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000
+USER node
+
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD node -e "fetch('http://localhost:3000'+(process.env.NEXT_PUBLIC_BASE_PATH||'')+'/signin').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "server.js"]
