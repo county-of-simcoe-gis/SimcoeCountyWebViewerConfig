@@ -13,6 +13,11 @@ interface ExtendedToken extends JWT {
   email?: string;
 }
 
+// Secure (__Secure- prefixed) cookies only work over https. Derive it from NEXTAUTH_URL, as next-auth's
+// getToken does, so a production build served over plain http (e.g. local Docker) still finds its session.
+const useSecure = (process.env.NEXTAUTH_URL || "").startsWith("https://");
+const securePrefix = useSecure ? "__Secure-" : "";
+
 export const authOptions: NextAuthOptions = {
   providers: [
     AzureADProvider({
@@ -42,54 +47,54 @@ export const authOptions: NextAuthOptions = {
     maxAge: 30 * 24 * 60 * 60,
   },
   // Add these configuration options to properly handle basePath
-  useSecureCookies: process.env.NODE_ENV === "production",
+  useSecureCookies: useSecure,
   // Configure cookies to use the basePath instead of root path
   // This prevents cookies from being sent to other sites on the same domain
   cookies: {
     sessionToken: {
-      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.session-token`,
+      name: `${securePrefix}next-auth.session-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: useSecure,
       },
     },
     callbackUrl: {
-      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.callback-url`,
+      name: `${securePrefix}next-auth.callback-url`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: useSecure,
       },
     },
     csrfToken: {
-      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.csrf-token`,
+      name: `${securePrefix}next-auth.csrf-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: useSecure,
       },
     },
     state: {
-      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.state`,
+      name: `${securePrefix}next-auth.state`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: useSecure,
         maxAge: 900, // 15 minutes
       },
     },
     pkceCodeVerifier: {
-      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.pkce.code_verifier`,
+      name: `${securePrefix}next-auth.pkce.code_verifier`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: useSecure,
         maxAge: 900, // 15 minutes
       },
     },
@@ -111,6 +116,9 @@ export const authOptions: NextAuthOptions = {
         const hasRequiredRole = authorization.roles.some((role) => role.toLowerCase() === "admin" || role.toLowerCase() === "editor");
 
         if (!hasRequiredRole) {
+          if (process.env.NODE_ENV !== "production") {
+            console.warn(`AccessDenied: token has ${groups.length} group(s) [${groups.join(", ")}], matched roles [${authorization.roles.join(", ")}]. Map one of these group ids to an admin/editor row for app ${process.env.AZURE_AD_CLIENT_ID} in tbl_security_roles (docker: SEED_ADMIN_GROUP_ID).`);
+          }
           // User doesn't have required roles, deny access
           // NextAuth will redirect to the error page with error=AccessDenied
           throw new Error("AccessDenied");
