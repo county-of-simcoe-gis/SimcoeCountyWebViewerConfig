@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules
+.next
+out
+coverage
+npm-debug.log*
+
+# Secrets never enter the image
+.env
+.env.*
+
+# Version control / IDE
+.git
+.gitignore
+.vscode
+.cursor
+
+# Docker / CI files
+Dockerfile
+Dockerfile.compose
+.dockerignore
+azure-pipelines*.yml
+public-pipeline.yml
+github-publish-pipeline.yml
+Build.ps1
+*.bat
+
+# Misc
+-p
+*.tsbuildinfo
+scripts
