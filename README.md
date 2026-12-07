@@ -30,14 +30,14 @@ Database scripts are in [scripts/](./scripts).
 
 ## Docker
 
-The Config app runs as the `config` service of the `SimcoeCountyWebViewerNextJS` Docker Compose stack (clone both repositories side by side). It is built with [Dockerfile.compose](./Dockerfile.compose) (the plain `Dockerfile` only packages a pre-built `.next/standalone` for the pipelines) and shares the viewer's PostgreSQL `tabular` database.
+The Config app runs as the `config` service of the `SimcoeCountyWebViewerNextJS` demo stack (`docker-compose.demo.yml`; clone both repositories side by side). It is built with [Dockerfile.compose](./Dockerfile.compose) (the plain `Dockerfile` only packages a pre-built `.next/standalone` for the pipelines) and shares the viewer's PostgreSQL `tabular` database.
 
 ```bash
 cd ../SimcoeCountyWebViewerNextJS
-npm run docker:up   # then open http://localhost:3100/config
+npm run docker:demo   # then open http://localhost:3100/config
 ```
 
-Configure it with the `CONFIG_*` values in the viewer's `.env.docker` (non-secret defaults) and `.env` (secrets: `CONFIG_AZURE_AD_CLIENT_SECRET`, `CONFIG_NEXTAUTH_SECRET`). Sign-in needs an Azure AD app registration with the redirect URI `http://localhost:3100/config/api/auth/callback/azure-ad`, and your account must be in an Azure AD group mapped to `admin` or `editor` (set `SEED_ADMIN_GROUP_ID` before the first start). See the "Config app" section of the viewer's README for details.
+Configure it with the `CONFIG_*` values in the viewer's `.env.demo` (non-secret defaults) and `.env` (secrets: `CONFIG_AZURE_AD_CLIENT_SECRET`, `CONFIG_NEXTAUTH_SECRET`). Sign-in needs an Azure AD app registration with the redirect URI `http://localhost:3100/config/api/auth/callback/azure-ad`, and your account must be in an Azure AD group mapped to `admin` or `editor` (set `SEED_ADMIN_GROUP_ID` before the first start). See the "Config app" section of the viewer's README for details.
 
 This project's own `.env*` files are excluded from the image by [.dockerignore](./.dockerignore).
 
